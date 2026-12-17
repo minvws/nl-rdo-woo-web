@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service\Worker\Pdf;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Service\Worker\Pdf\Extractor\PagecountExtractor;
 use Shared\Service\Worker\Pdf\Tools\Pdftk\PdftkPageCountResult;
@@ -38,7 +39,7 @@ final class PagecountExtractorTest extends UnitTestCase
         $this->entityStorageService
             ->expects('retrieveResourceEntity')
             ->with($this->entity)
-            ->andReturn($source = Utils::tryFopen('php://memory', 'r'));
+            ->andReturn($source = new StreamFactory(new HttpFactory())->createStream());
 
         $pdftkPageCountResult = new PdftkPageCountResult(
             exitCode: 0,
@@ -97,7 +98,7 @@ final class PagecountExtractorTest extends UnitTestCase
         $this->entityStorageService
             ->expects('retrieveResourceEntity')
             ->with($this->entity)
-            ->andReturn($source = Utils::tryFopen('php://memory', 'r'));
+            ->andReturn($source = new StreamFactory(new HttpFactory())->createStream());
 
         $pdftkPageCountResult = new PdftkPageCountResult(
             exitCode: 1,

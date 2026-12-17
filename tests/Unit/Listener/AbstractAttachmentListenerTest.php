@@ -9,11 +9,14 @@ use Shared\Domain\Event\DossierChangedEvent;
 use Shared\Domain\Listener\AbstractAttachmentListener;
 use Shared\Domain\Publication\Attachment\Entity\AbstractAttachment;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class AbstractAttachmentListenerTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testPostPersistExtractsDossierAndDispatches(): void
     {
         $wooDecision = WooDecisionFactory::createOne();

@@ -5,7 +5,7 @@ includes:
   s3: ./taskfiles/Taskfile.s3.yml
   api: ./taskfiles/Taskfile.api.yml
   certs: ./taskfiles/Taskfile.certs.yml
-  build: ./taskfiles/Taskfile.build.yml
+  bake: ./taskfiles/Taskfile.bake.yml
   composer: ./taskfiles/Taskfile.composer.yml
   pnpm: ./taskfiles/Taskfile.pnpm.yml
   ci: ./taskfiles/Taskfile.ci.yml
@@ -41,7 +41,6 @@ vars:
     - public
     - publication_api
     - worker
-    - shared
 
 # env:
 #   BUILDKIT_PROGRESS: plain
@@ -116,6 +115,8 @@ tasks:
       - task: dc:pull
       - task: certs:gen
       - task: composer:install
+      - task: pnpm:install
+      - task: pnpm:build
       - task: dc
         vars: { SUB_CMD: 'up -d' }
       - task: dc:exec:admin
@@ -136,9 +137,7 @@ tasks:
           TENANT: '{{ .ITEM }}'
           SUB_CMD: '{{ .ITEM }}-initial --read --write'
         for: { var: LOCAL_TENANTS }
-      - task: pnpm:install
-      - task: pnpm:script:build
-      - task: docs:build:local:all
+      - task: docs:build
 
   setup:if-not-exist:
     vars:
@@ -205,7 +204,6 @@ tasks:
       - task: down
       - task: down
       - rm -rf var
-      - rm -rf tests/robot_framework/secrets
       - task: dc:pull
       - task: dc:rebuild
       - task: up
@@ -231,7 +229,7 @@ tasks:
   reuse:lint:
     desc: Check REUSE compliance
     cmds:
-      - docker run --rm --volume "{{ .BASE_PATH }}":/data fsfe/reuse:6.2.0 lint
+      - docker run --rm --volume "{{ .BASE_PATH }}":/data fsfe/reuse:6.3.0 lint
 
   env:
     desc: Manage dotenvs
@@ -263,6 +261,7 @@ tasks:
     cmds:
       - task: stop
       - rm -rf var
+      - mkdir -p var/cache
       - task: d:create-cache-volumes
       - task: up
       - task: composer:install
@@ -273,8 +272,8 @@ tasks:
         vars: { TENANT: '{{ .ITEM }}' }
         for: { var: LOCAL_TENANTS }
       - task: pnpm:install
-      - task: pnpm:script:build
-      - task: docs:build:local:all
+      - task: pnpm:build
+      - task: docs:build
       - task: s3:create-buckets
       - task: postdeploy
         vars: { APPLICATION_ID: "{{ .ITEM }}" }

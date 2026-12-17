@@ -10,6 +10,7 @@ use Mockery;
 use Shared\Domain\Department\Department;
 use Shared\Domain\Publication\Dossier\Type\Covenant\Covenant;
 use Shared\Domain\Publication\Dossier\Type\DossierValidationGroup;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\DossierTitle;
 use Shared\ValueObject\PlainDate;
@@ -18,6 +19,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class CovenantTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testStartDateValidationAllowsADate10YearsBeforeCreationDate(): void
     {
         $department = Mockery::mock(Department::class);

@@ -1,0 +1,64 @@
+# Values of the woo chart for the local k3d cluster, shared by every tenant: the kube:woo:* tasks set tenant, image.tag
+# and existingSecret. Strings go through tpl, so {{ .Values.tenant }} is the tenant of the release.
+# The backing services are the woo-local-deps release in namespace woo-deps (task kube:deps:up), with the passwords of
+# compose.yml. Fine in a ConfigMap for a local cluster; a real environment puts them in the Secret.
+
+image:
+  registry: woo-registry.localhost:5050/minvws/nl-rdo-woo-web-private
+  # Rebuilding with uncommitted changes keeps the -dev tag, so always pull.
+  pullPolicy: Always
+
+hosts:
+  public: ['public-{{ .Values.tenant }}.localhost']
+  admin: ['admin-{{ .Values.tenant }}.localhost']
+
+# The Host header includes the port of the k3d load balancer, and TenantResolver matches it as is.
+extraHostMappings:
+  - 'public-{{ .Values.tenant }}.localhost:8280'
+  - 'admin-{{ .Values.tenant }}.localhost:8280'
+
+gateway:
+  parentRefs:
+    - name: traefik-gateway
+      namespace: kube-system
+
+migrations:
+  createDatabase: true
+
+env:
+  PUBLIC_BASE_URL: 'http://public-{{ .Values.tenant }}.localhost:8280'
+
+  DATABASE_URL: 'postgresql://postgres:postgres@postgres.woo-deps:5432/woo_{{ .Values.tenant }}?serverVersion=17&charset=utf8'
+
+  # A vhost and user per tenant, see the rabbitmq template of woo-local-deps.
+  HIGH_TRANSPORT_DSN: 'amqp://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:5672/{{ .Values.tenant }}/high'
+  INGESTOR_TRANSPORT_DSN: 'amqp://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:5672/{{ .Values.tenant }}/ingestor'
+  ESUPDATER_TRANSPORT_DSN: 'amqp://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:5672/{{ .Values.tenant }}/es_updates'
+  GLOBAL_TRANSPORT_DSN: 'amqp://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:5672/{{ .Values.tenant }}/global'
+  API_DOCUMENTS_TRANSPORT_DSN: 'amqp://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:5672/{{ .Values.tenant }}/api_documents'
+  RABBITMQ_URL: 'amqp://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:5672/{{ .Values.tenant }}'
+  RABBITMQ_STATS_URL: 'http://{{ .Values.tenant }}:secret@rabbitmq.woo-deps:15672'
+
+  REDIS_URL: redis://redis.woo-deps:6379
+
+  # The users of docker/elasticsearch/init, which only exist for minvws and minfin.
+  ELASTICSEARCH_HOST: http://elasticsearch.woo-deps:9200
+  ELASTICSEARCH_USER: '{{ .Values.tenant }}'
+  ELASTICSEARCH_PASS: secret
+
+  TIKA_HOST: http://tika.woo-deps:9998
+  CLAM_AV_ADDRESS: tcp://clamav.woo-deps:3310
+
+  STORAGE_DOCUMENT_ADAPTER: aws
+  STORAGE_BATCH_ADAPTER: aws
+  STORAGE_WOO_INDEX_ADAPTER: aws
+  STORAGE_UPLOAD_ADAPTER: aws
+  STORAGE_ASSETS_ADAPTER: aws
+  STORAGE_S3_ENDPOINT: http://rustfs.woo-deps:9000
+  STORAGE_S3_ACCESS_KEY: root
+  STORAGE_S3_SECRET_KEY: password
+  STORAGE_S3_DOCUMENT_BUCKET: '{{ .Values.tenant }}-doc-bucket'
+  STORAGE_S3_BATCH_BUCKET: '{{ .Values.tenant }}-batch-bucket'
+  STORAGE_S3_WOO_INDEX_BUCKET: '{{ .Values.tenant }}-woo-index-bucket'
+  STORAGE_S3_UPLOAD_BUCKET: '{{ .Values.tenant }}-upload-bucket'
+  STORAGE_S3_ASSETS_BUCKET: '{{ .Values.tenant }}-assets-bucket'

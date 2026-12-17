@@ -22,13 +22,13 @@ ${NEW_PREFIX}   ${EMPTY}
 *** Test Cases ***
 Manually Link Inquiry To Documents
   [Documentation]  Create a WooDecision without inquiries and manually link the documents
+  Click Publications
   Publish Test WooDecision
   ...  production_report=files/inquiries/productierapport3.xlsx
   ...  documents=files/inquiries/documenten3.zip
   ...  number_of_documents=3
   Click Inquiries
   Click Manual Inquiry Linking
-  Click Manual Woo Document Linking
   Link Inquiry To Documents  files/inquiries/linking3.xlsx  ${NEW_PREFIX}  expect_matter_notice=${TRUE}
   Open Inquiry  2022-01
   ${ids} =  Evaluate  [3201, 3202, 3203],[],[],[]
@@ -36,6 +36,7 @@ Manually Link Inquiry To Documents
 
 Production Report Inquiry Does Not Unlink
   [Documentation]  Unlinking using a production report should not be possible
+  Click Publications
   Publish Test WooDecision
   ...  production_report=files/inquiries/productierapport5.xlsx
   ...  documents=files/inquiries/documenten5.zip
@@ -49,18 +50,19 @@ Production Report Inquiry Does Not Unlink
 
 Manual Links Are Not Overwritten When Reuploading Production Report
   [Documentation]  Reuploading the original production report after manually linking documents should not be possible.
+  Click Publications
   Publish Test WooDecision
   ...  production_report=files/inquiries/productierapport6.xlsx
   ...  documents=files/inquiries/documenten6.zip
   ...  number_of_documents=2
   Click Inquiries
   Click Manual Inquiry Linking
-  Click Manual Woo Document Linking
   Link Inquiry To Documents  files/inquiries/linking6.xlsx  ${NEW_PREFIX}
   Open Inquiry  2020-01
   ${ids} =  Evaluate  [3501, 3502],[],[],[]
   Verify Inquiry Dossier  ${DOSSIER_REFERENCE}  ${ids}
   Go To Admin
+  Click Publications
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Documents Edit
   Click Replace Report
@@ -162,6 +164,7 @@ Replace The Production Report On The Published Dossier
 Verify Updated Document Name In Public Inventory
   [Arguments]  ${new_doc_name}  ${old_doc_name}
   Go To Admin
+  Click Publications
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Public URL
   ${inventory_file} =  Download WooDecision Inventory

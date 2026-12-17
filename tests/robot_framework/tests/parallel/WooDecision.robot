@@ -108,6 +108,25 @@ Create A Publication That Becomes Public In The Future
   Click  //*[@data-e2e-name="dossier-public-dossier-link"]
   Verify Page Error  404
 
+Find A WooDecision By Part Of Its Dossier Number
+  [Tags]  publication-search
+  Click Publications
+  Publish Generated Test WooDecision
+  ${matching_reference} =  Set Variable  ${DOSSIER_REFERENCE}
+  Click Publications
+  Publish Generated Test WooDecision
+  ${other_reference} =  Set Variable  ${DOSSIER_REFERENCE}
+  ${partial_query} =  Get Substring  robot-admin-${matching_reference}  6  -2
+  Click Publications
+  Wait Until Keyword Succeeds  10x  3s  Verify Publication Search Match
+  ...  robot-admin-${other_reference}  ${other_reference}
+  Wait Until Keyword Succeeds  10x  3s  Verify Publication Search Match
+  ...  ${partial_query}  ${matching_reference}
+  ${other_reference} =  Convert To Lower Case  ${other_reference}
+  Get Element Count
+  ...  //*[@data-e2e-name="search-previews-results"]//table[@data-e2e-name="table-dossier"]//a[contains(@href,'${other_reference}')]
+  ...  equal  0
+
 The Content Of The Published Pdf Should Not Show Up In The Admin Search
   ${prod_report}  ${docs}  ${_} =  Randomize Production Report
   ...  files/woodecision/halieborabotttejetoe/productierapport.xlsx
@@ -245,6 +264,16 @@ Suite Setup
 Suite Teardown
   No-Click Logout
   Close Browser
+
+Verify Publication Search Match
+  [Arguments]  ${query}  ${reference}
+  ${query} =  Convert To Lower Case  ${query}
+  ${reference} =  Convert To Lower Case  ${reference}
+  Fill Text  //*[@data-e2e-name="dossier-search"]//input  ${query}
+  Wait For Elements State
+  ...  //*[@data-e2e-name="search-previews-results"]//table[@data-e2e-name="table-dossier"]//a[contains(@href,'${reference}')]
+  ...  visible
+  ...  timeout=5s
 
 Verify Document Retraction
   [Arguments]  ${document_id}

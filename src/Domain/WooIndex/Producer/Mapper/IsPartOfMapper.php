@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Shared\Domain\WooIndex\Producer\Mapper;
 
 use Shared\Controller\Public\Dossier\DossierFileController;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\WooIndex\Producer\Repository\RawReferenceDto;
 use Shared\Domain\WooIndex\Producer\Repository\RawUrlDto;
 use Shared\Domain\WooIndex\Producer\UrlReference;
@@ -15,7 +15,7 @@ use Webmozart\Assert\Assert;
 final readonly class IsPartOfMapper
 {
     public function __construct(
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
     ) {
     }
 
@@ -35,7 +35,7 @@ final readonly class IsPartOfMapper
     {
         Assert::notNull($rawUrl->mainDocumentReference);
 
-        return $this->publicUrlGenerator->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
+        return $this->publicUrlBuilder->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
             'documentPrefix' => $rawUrl->documentPrefix,
             'dossierNumber' => $rawUrl->dossierNumber,
             'type' => $rawUrl->mainDocumentReference->source->value,

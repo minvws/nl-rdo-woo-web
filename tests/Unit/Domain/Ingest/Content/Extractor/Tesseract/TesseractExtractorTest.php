@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Domain\Ingest\Content\Extractor\Tesseract;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
 use Shared\Domain\Ingest\Content\Extractor\ContentExtractorKey;
@@ -13,6 +13,7 @@ use Shared\Domain\Ingest\Content\Extractor\Tesseract\TesseractService;
 use Shared\Domain\Ingest\Content\FileReferenceInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Publication\FileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Tests\Unit\UnitTestCase;
 
 use function sprintf;
@@ -34,7 +35,7 @@ final class TesseractExtractorTest extends UnitTestCase
     {
         $entity = Mockery::mock(EntityWithFileInfo::class);
 
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = new StreamFactory(new HttpFactory())->createStream();
 
         $fileReference = Mockery::mock(FileReferenceInterface::class);
         $fileReference->expects('getStream')->andReturn($source);

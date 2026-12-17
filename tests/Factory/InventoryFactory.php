@@ -10,6 +10,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Inventory\Inventory;
 use Shared\Domain\Publication\SourceType;
 use Shared\Service\Storage\StorageRootPathGenerator;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -55,15 +56,17 @@ final class InventoryFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this->afterInstantiate(function (Inventory $inventory): void {
-            $inventory
-                ->getFileInfo()
-                ->setPath(sprintf(
-                    '%s/%s',
-                    $this->storageRootPathGenerator->fromUuid($inventory->getId()),
-                    $inventory->getFileInfo()->getName(),
-                ));
-        });
+        return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
+            ->afterInstantiate(function (Inventory $inventory): void {
+                $inventory
+                    ->getFileInfo()
+                    ->setPath(sprintf(
+                        '%s/%s',
+                        $this->storageRootPathGenerator->fromUuid($inventory->getId()),
+                        $inventory->getFileInfo()->getName(),
+                    ));
+            });
     }
 
     public static function class(): string

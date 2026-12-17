@@ -19,6 +19,7 @@ use Shared\Doctrine\TimestampableTrait;
 use Shared\Domain\Organisation\Organisation;
 use Shared\Service\Security\LoginActivity\LoginActivity;
 use Shared\ValueObject\WooUuid;
+use SortDirection;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
@@ -27,7 +28,6 @@ use Webmozart\Assert\Assert;
 use function array_filter;
 use function array_unique;
 use function in_array;
-use function strtoupper;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -73,6 +73,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
 
     /** @var Collection<array-key,LoginActivity> */
     #[ORM\OneToMany(mappedBy: 'account', targetEntity: LoginActivity::class)]
+    #[ORM\OrderBy(['loginAt' => SortDirection::Ascending])]
     private Collection $loginActivities;
 
     public function __construct(
@@ -111,30 +112,58 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, TwoFact
     }
 
     /**
-     * @return array<array-key, string>
+     * @return array<array-key, value-of<Role>>
      */
     public function getRoles(): array
     {
-        $roles = $this->roles;
+        $roles = [];
+        foreach ($this->getRoleCollection()->toArray() as $role) {
+            $roles[] = $role->value;
+        }
 
         return array_unique($roles);
     }
 
-    public function hasRole(string $role): bool
+    public function hasOrganisationRole(): bool
     {
-        return in_array(strtoupper($role), $this->roles);
+        return $this->getRoleCollection()->hasOrganisationRole();
+    }
+
+    public function hasSitewideRole(): bool
+    {
+        return $this->getRoleCollection()->hasSitewideRole();
     }
 
     /**
-     * @param array<array-key, string> $roles
+     * @param array<array-key, value-of<Role>> $roles
      *
      * @return $this
      */
     public function setRoles(array $roles): static
     {
-        $this->roles = $roles;
+        $roleValues = [];
+        foreach ($roles as $role) {
+            $roleValues[] = Role::from($role)->value;
+        }
+
+        $this->roles = $roleValues;
 
         return $this;
+    }
+
+    private function getRoleCollection(): RoleCollection
+    {
+        $roles = [];
+        foreach ($this->roles as $roleValue) {
+            $role = Role::tryFrom($roleValue);
+            if ($role === null) {
+                continue;
+            }
+
+            $roles[] = $role;
+        }
+
+        return new RoleCollection(...$roles);
     }
 
     /**

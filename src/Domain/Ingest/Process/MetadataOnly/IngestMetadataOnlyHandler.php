@@ -47,6 +47,8 @@ final readonly class IngestMetadataOnlyHandler
                 'class' => $message->getEntityClass(),
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

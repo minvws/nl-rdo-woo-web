@@ -1,77 +1,17 @@
 {% extends 'admin/base.html.twig' %}
 
-{% macro table_row(hasAccess, route, linkText, description) %}
-    {% if hasAccess %}
-    <tr>
-        <td><a class="bhr-a" href="{{ route }}">{{ linkText }}</a></td>
-        <td>{{ description }}
-    </tr>
-    {% endif %}
-{% endmacro %}
-
 {% block body %}
 <div class="bhr-container">
-    <h1 class="bhr-title mb-6">{{ 'global.admin' | trans() }}</h1>
+    <h1 class="bhr-title mb-6">{{ 'admin.dashboard.title' | trans() }}</h1>
 
     <div class="bhr-card">
-        <table class="bhr-table table-fixed">
-            <thead>
-                <tr>
-                    <th class="w-56 text-left" scope="col">{{ 'global.link' | trans }}</th>
-                    <th class="text-left" scope="col">{{ 'global.description' | trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {{
-                    _self.table_row(
-                        matrix_has_permission('dossier.administration'),
-                        path('app_admin_dossier_administration'),
-                        'admin.decisions.manage' | trans,
-                        'admin.decisions.manage_help' | trans()
-                    )
-                }}
-                {{
-                    _self.table_row(
-                        matrix_has_permission('inquiry.administration'),
-                        path('app_admin_inquiry_administration'),
-                        'admin.inquiries.manage' | trans,
-                        'admin.inquiries.manage_help' | trans
-                    )
-                }}
-                {{
-                    _self.table_row(
-                        matrix_has_permission('stat.read'),
-                        path('app_admin_stats'),
-                        'admin.stats.manage' | trans,
-                        'admin.stats.manage_help' | trans
-                    )
-                }}
-                {{
-                    _self.table_row(
-                        matrix_has_permission('elastic.read'),
-                        path('app_admin_elastic'),
-                        'admin.elastic.manage' | trans,
-                        'admin.elastic.mange_help' | trans
-                    )
-                }}
-                {{
-                _self.table_row(
-                    matrix_has_permission('dossier.administration'),
-                    path('app_admin_dossier_downloads'),
-                    'admin.decisions.downloads' | trans,
-                    'admin.decisions.downloads_help' | trans
-                )
-                }}
-                {{
-                _self.table_row(
-                    matrix_has_permission('data_check.read'),
-                    path('app_admin_data_checks'),
-                    'admin.data_checks.manage' | trans,
-                    'admin.data_checks.manage_help' | trans
-                )
-                }}
-            </tbody>
-        </table>
+        {% include 'admin/shared/flash-messages.html.twig' %}
+
+        <p class="mb-8">{{ 'admin.dashboard.intro' | trans() }}</p>
+
+        <h2 class="bhr-title-sm mb-2">{{ 'admin.dashboard.documentation.title' | trans() }}</h2>
+        <p class="mb-2">{{ 'admin.dashboard.documentation.text' | trans() }}</p>
+        <a class="bhr-a" href="{{ PUBLIC_BASE_URL }}/documentatie/" data-e2e-name="dashboard-documentation-link">{{ 'admin.dashboard.documentation.link' | trans() }}</a>
     </div>
 </div>
 {% endblock %}

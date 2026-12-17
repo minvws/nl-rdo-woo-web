@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service;
 
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 use Shared\Domain\Publication\BatchDownload\BatchDownload;
 use Shared\Domain\Publication\BatchDownload\BatchDownloadStorage;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\DownloadFilenameGenerator;
 use Shared\Service\DownloadResponseHelper;
 use Shared\Service\Storage\EntityStorageService;
@@ -84,12 +88,7 @@ class DownloadResponseHelperTest extends UnitTestCase
         $entity->expects('getFileInfo->getSize')->andReturn(456);
         $entity->expects('getUpdatedAt->format')->andReturn('Wed, 27 Nov 2024 11:56:18 GMT');
 
-        $stream = fopen('php://memory', 'r+');
-        if ($stream === false) {
-            $this->fail('cannot open mock stream');
-        }
-        fwrite($stream, $expectedOutput = 'foo bar');
-        rewind($stream);
+        $stream = new StreamFactory(new HttpFactory())->createStream($expectedOutput = 'foo bar');
 
         $this->entityStorageService->expects('retrieveResourceEntity')->with($entity)->andReturn($stream);
 
@@ -126,6 +125,20 @@ class DownloadResponseHelperTest extends UnitTestCase
                 'mimetype' => 'application/msword',
             ],
         ];
+    }
+
+    public function testCreateStreamedResponseThrowsAndClosesStreamWhenReadStallsBeforeEof(): void
+    {
+        $stream = Mockery::mock(StreamInterface::class);
+        $stream->expects('eof')->andReturnFalse();
+        $stream->expects('read')->with(65_536)->andReturn('');
+        $stream->expects('close');
+
+        $response = $this->responseHelper->createStreamedResponse($stream);
+
+        $this->expectExceptionObject(new RuntimeException('Stream stalled before reaching EOF'));
+
+        $response->sendContent();
     }
 
     public function testGetResponseForBatchDownloadSuccessful(): void

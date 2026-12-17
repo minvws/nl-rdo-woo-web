@@ -18,9 +18,10 @@ tasks:
         -o {{.SPECTRAL_RULE_FILE}}
 
   openapi:export:
-    desc: Generate the Publication OpenAPI specification file
+    desc: Export the minvws OpenAPI specs and Scalar page into public/api/
     cmds:
-      - task: :composer:script:openapi:export
+      - task: :bake:openapi
+        vars: { TENANTS: minvws, OPENAPI_DEST: public/api }
 
   lint:
     desc: Lint the generated Publication OpenAPI specification using Spectral

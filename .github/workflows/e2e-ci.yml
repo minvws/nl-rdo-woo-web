@@ -26,6 +26,10 @@ on:
       api_runner:
         description: Github Runner tag for the API E2E job
         type: string
+      skip:
+        description: Skip the E2E jobs (they still report as skipped, so required checks pass)
+        type: boolean
+        default: false
 
   schedule:
     - cron: 0 0 * * *
@@ -40,12 +44,13 @@ jobs:
   e2e-tests-app:
     name: Run E2E tests on app
     runs-on: ${{ inputs.app_runner || 'ubuntu-26.04-l' }}
-    if: ${{ inputs.test_tag != 'api' }}
+    if: ${{ !inputs.skip && inputs.test_tag != 'api' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Setup Robot Framework test stack
         uses: ./.github/actions/setup-rf
+        timeout-minutes: 15
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Run Robot Framework tests
@@ -83,15 +88,17 @@ jobs:
     name: Run E2E tests on API
     runs-on: ${{ inputs.api_runner || 'ubuntu-26.04-m' }}
     if:
-      ${{ (github.event_name == 'schedule' && inputs.test_tag != 'limits') || inputs.test_tag == 'ci' ||
-      inputs.test_tag == 'api' }}
+      ${{ !inputs.skip && ((github.event_name == 'schedule' && inputs.test_tag != 'limits') || inputs.test_tag == 'ci' ||
+      inputs.test_tag == 'api') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Setup Robot Framework test stack
         uses: ./.github/actions/setup-rf
+        timeout-minutes: 15
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          docs: 'false'
       - name: Run Robot Framework tests
         run: |
           task rf:docker:run:api

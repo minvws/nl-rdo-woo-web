@@ -16,6 +16,7 @@ use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\DocumentNumber;
 use Symfony\Component\Uid\Uuid;
@@ -27,6 +28,8 @@ use function Zenstruck\Foundry\Persistence\save;
 
 final class WooDecisionRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private WooDecisionRepository $wooDecisionRepository;
 
     protected function setUp(): void

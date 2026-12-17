@@ -11,6 +11,7 @@ use ReflectionClass;
 use Shared\Domain\Publication\Attachment\Enum\AttachmentLanguage;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Attachment\WooDecisionAttachment;
 use Shared\Tests\Factory\FileInfoFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 use function array_key_exists;
@@ -52,6 +53,7 @@ final class WooDecisionAttachmentFactory extends PersistentObjectFactory
     protected function initialize(): static
     {
         return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
             ->afterInstantiate(function (WooDecisionAttachment $attachment, array $attributes): void {
                 if (array_key_exists('overwrite_id', $attributes)) {
                     $this->entityManager->detach($attachment);

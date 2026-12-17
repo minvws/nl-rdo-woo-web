@@ -256,6 +256,11 @@ abstract class AbstractDossier implements HasId
         return $this;
     }
 
+    public function isCreatedByApi(): bool
+    {
+        return $this->externalId instanceof ExternalId;
+    }
+
     public function getDossierNumber(): string
     {
         return $this->dossierNumber;

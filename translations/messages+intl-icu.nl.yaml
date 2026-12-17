@@ -171,7 +171,6 @@ global.accessibility.paragraph-3: "Wij waarborgen goede toegankelijkheid op vers
 global.accessibility.bullet-1: "Toegankelijkheid ‘by design’: toegankelijkheid is vanaf de start onderdeel van alle stappen in het ontwerp-, bouw en redactionele proces van deze website."
 global.accessibility.bullet-2: "Onderzoek: wij controleren regelmatig (onderdelen van) onze website op toegankelijkheid. Zowel voor de functioneel-technische onderdelen als de redactionele aspecten. Gevonden knelpunten lossen wij duurzaam op."
 global.accessibility.bullet-3: "Kennis medewerkers: onze medewerkers houden hun kennis over toegankelijkheid op peil en passen dit waar nodig toe."
-global.decision.dossier_number: "Besluitnummer"
 global.footer.label.accessibility: "Toegankelijkheid"
 global.footer.label.privacy: "Privacy"
 global.footer.label.contact: "Contact"
@@ -222,9 +221,51 @@ elastic.index.promote_confirmation: "Weet je zeker dat je dit de live index wilt
 elastic.ingest: "Ingest besluit"
 elastic.health: "Health"
 elastic.status: "Status"
-elastic.count_type: "Type"
 elastic.object_count: "Objecten"
-elastic.page_count: "Pagina's"
+elastic.page_count: "Documentpagina's"
+elastic.dossiers: "Dossiers"
+elastic.subtypes: "Documenten en bijlagen"
+elastic.subjects: "Onderwerpen"
+elastic.total: "Totaal"
+elastic.subtype.main_document: "Hoofddocument"
+elastic.subtype.attachment: "Bijlage"
+elastic.subtype.document: "Document"
+elastic.source.database: "Bron: database"
+elastic.source.elasticsearch: "Bron: Elasticsearch"
+elastic.source.calculated: "Berekend"
+elastic.column.type: "Type"
+elastic.column.subtype: "Subtype"
+elastic.column.db_total: "DB totaal"
+elastic.column.db_total_dossiers_subtitle: "alle statussen"
+elastic.column.db_total_objects_subtitle: "alle objecten"
+elastic.column.db_total_pages_subtitle: "alle pagina's"
+elastic.column.db_total_subjects_subtitle: "met landingspagina"
+elastic.column.db_concept: "DB concept"
+elastic.column.db_concept_subtitle: "nieuw + concept"
+elastic.column.db_scheduled: "DB ingepland"
+elastic.column.db_scheduled_subtitle: "publicatie gepland"
+elastic.column.db_public: "DB publiek"
+elastic.column.db_public_subtitle: "gepubliceerd + preview"
+elastic.column.db_excluded: "DB uitgesloten"
+elastic.column.db_excluded_objects_subtitle: "ingetrokken bijlagen"
+elastic.column.db_excluded_pages_subtitle: "van ingetrokken bijlagen"
+elastic.column.db_expected: "DB verwacht in ES"
+elastic.column.db_expected_subtitle: "totaal − uitgesloten"
+elastic.column.es: "ES"
+elastic.column.es_dossiers: "ES dossiers"
+elastic.column.es_subtitle: "in de index"
+elastic.column.difference: "Verschil"
+elastic.column.difference_total_subtitle: "DB totaal − ES"
+elastic.column.difference_expected_subtitle: "verwacht − ES"
+elastic.column.percentage: "%"
+elastic.column.percentage_total_subtitle: "ES / DB totaal"
+elastic.column.percentage_expected_subtitle: "ES / verwacht"
+elastic.queue.busy: "Indexering bezig"
+elastic.queue.waiting: "{total, plural, one {# bericht} other {# berichten}} in de wachtrij"
+elastic.queue.finished: "Indexering klaar"
+elastic.queue.empty: "geen berichten in de wachtrij"
+elastic.queue.unavailable: "Wachtrij niet beschikbaar"
+elastic.count_explanation: "Percentage = in index / verwacht in index. Verwacht is wat er volgens de database in de index hoort te staan: alle dossiers, ook concept en ingepland. Alleen ingetrokken bijlagen worden niet geïndexeerd."
 elastic.aliases: "Aliassen"
 elastic.options: "Opties"
 
@@ -267,7 +308,6 @@ admin.global.annual_report_on: "Jaarplan of jaarverslag over:"
 admin.global.danger_zone: "Gevarenzone"
 admin.global.edit: "Bewerken"
 admin.global.subject: "Onderwerp"
-admin.global.decision_number: "Besluitnummer"
 admin.global.publication_reason: "Type besluit"
 admin.global.no_record: "Niet opgegeven"
 admin.global.last_login: "Laatst ingelogd"
@@ -280,6 +320,11 @@ admin.global.yes: "Ja"
 admin.global.no: "Nee"
 admin.global.needs_action: "Actie vereist"
 admin.global.incomplete: "Incompleet"
+
+admin.navigation.list_title.content: "Content"
+admin.navigation.list_title.management: "Beheer"
+admin.navigation.list_title.organisation: "Organisatie"
+admin.navigation.list_title.platform_management: "Platformbeheer"
 
 admin.stats.last_updated: "Laatst bijgewerkt"
 admin.stats.msg_delivered_rate: "Msg Delivered Rate"
@@ -335,8 +380,9 @@ admin.subject.landing_page.status.concept: 'Concept'
 admin.subject.landing_page.status.published: 'Gepubliceerd'
 admin.subject.landing_page.modified: 'De landingspagina is aangepast.'
 
-admin.inquiries.manage: "Verzoekenbeheer"
-admin.inquiries.manage_details: "Verzoekenbeheer: details"
+admin.inquiries.manage: "Acties op zaken"
+admin.inquiries.link_documents: "Koppel zaaknummers aan Woo-documenten"
+admin.inquiries.manage_details: "Acties op zaken: details"
 admin.inquiries.manage_help: "Deze link biedt toegang tot beheerdersacties voor zaken."
 admin.inquiries.number_of_inquiries_added: "Er zijn {count} zaaknummers gekoppeld"
 admin.inquiries.back_to_overview: "Terug naar het overzicht"
@@ -344,11 +390,11 @@ admin.inquiries.generic_errors_title: "De volgende algemene fouten zijn opgetred
 admin.inquiries.row_errors_title: "Niet alle zaaknummers zijn gekoppeld om de volgende redenen"
 admin.inquiries.row: "Rij"
 admin.inquiries.matter_deprecated: 'We zien dat het geüploade bestand nog Matter-waarden bevat. Deze worden automatisch vervangen door publicatiecontext. Vanaf 1 januari 2027 wordt Matter niet meer ondersteund en wordt alleen publicatiecontext gebruikt.'
-admin.decisions.manage: "Publicatiebeheer"
-admin.decisions.manage_details: "Publicatiebeheer: details"
+admin.decisions.manage: "Acties op publicaties"
+admin.decisions.manage_details: "Acties op publicaties: details"
 admin.decisions.manage_help: "Deze link biedt toegang tot beheerdersacties voor publicaties."
-admin.decisions.downloads: "Woo-besluiten downloads"
-admin.decisions.downloads_details: "Woo-besluiten downloads: overzicht"
+admin.decisions.downloads: "Downloadarchieven"
+admin.decisions.downloads_details: "Downloadarchieven: overzicht"
 admin.decisions.downloads_help: "Deze link biedt toegang tot het download status overzicht voor woo-besluiten."
 admin.decisions.decision: "Besluit"
 admin.decisions.decision_help: "Hoe komen we tegemoet aan het verzoek?"
@@ -398,7 +444,7 @@ admin.account.user.is_deactivated: "Deze gebruiker is momenteel gedeactiveerd."
 admin.account.user.roles: "Toegangsrollen"
 admin.user.error.edit_own_account_not_allowed: "Het is niet mogelijk je eigen account aan te passen."
 admin.user.error.edit_other_organisation_account_not_allowed: "Je hebt niet de rechten om deze gebruiker aan te passen."
-admin.user.error.edit_super_admin_not_allowed: "Je hebt niet de rechten om deze gebruiker aan te passen."
+admin.user.error.edit_tenant_admin_not_allowed: "Je hebt niet de rechten om deze gebruiker aan te passen."
 admin.user.user_activated: "Account van {name} is geactiveerd."
 admin.user.user_deactivated: "Account van {name} is gedeactiveerd."
 admin.user.user_modified: "De gebruiker is gewijzigd."
@@ -411,6 +457,9 @@ admin.user.deactivated: "Gedeactiveerd"
 admin.user.name: "Voor- en achternaam"
 admin.user.name_help: "Minimaal 1 en maximaal 255 karakters. Bijvoorbeeld Jan de Vries."
 admin.user.roles: "Toegangsrollen"
+admin.user.roles.sitewide.title: "Sitebrede rollen"
+admin.user.roles.sitewide.help: "Gelden voor de hele site. Alleen een tenantbeheerder kan deze rollen toekennen."
+admin.user.roles.organisation.title: "Rollen binnen een organisatie"
 admin.user.roles_help: "Geef aan wat deze gebruiker mag doen, meerdere opties zijn mogelijk"
 admin.user.email_help: "Minimaal 4 en maximaal 180 karakters. Gebruikers identificeren zich met hun e-mailadres. We gebruiken het e-mailadres niet voor het delen van wachtwoord of andere login-gegevens."
 admin.user.password_current: "Huidig wachtwoord"
@@ -418,10 +467,14 @@ admin.user.password_new: "Nieuw wachtwoord"
 admin.user.password_repeat: "Herhaal nieuw wachtwoord"
 admin.user.password.edit_confirm: "Wachtwoord aanpassen"
 admin.user.none_found: "Geen {title} gevonden"
-admin.user.active_users: "Actieve gebruikers"
-admin.user.deactivated_users: "Gedeactiveerde gebruikers"
-admin.user.active_admins: "Actieve beheerders"
-admin.user.deactivated_admins: "Gedeactiveerde beheerders"
+admin.user.filter.search.label: "Zoeken"
+admin.user.filter.search.placeholder: "Naam of e-mailadres"
+admin.user.filter.all: "Alle"
+admin.user.filter.sitewide_only: "Alleen sitebrede rollen"
+admin.user.filter.status: "Status"
+admin.user.filter.active: "Actief"
+admin.user.filter.apply: "Filteren"
+admin.user.scope.sitewide: "sitebreed"
 admin.department.name: "Naam"
 admin.department.name_help: "Naam van het bestuursorgaan (minimaal 2 en maximaal 100 karakters)"
 admin.department.abbreviation: "Afkorting"
@@ -433,16 +486,19 @@ admin.department.public_help: "Schakelt landingspagina in en tonen in overzicht 
 admin.department.feedback_content.description: 'Tekst over contact opnemen'
 admin.department.responsibility_content.description: 'Tekst over verantwoordelijkheid'
 admin.department.landingpage_not_editable: "niet bewerkbaar"
-admin.user.role.super_admin: "Superbeheerder"
-admin.user.role.super_admin.desc: "Alle rechten (inclusief beheer van de Beheerder rol)."
+admin.department.landing_pages: "Landingspagina's"
+admin.user.role.tenant_admin: "Tenantbeheerder"
+admin.user.role.tenant_admin.desc: "Beheren van organisaties, bestuursorganen, gebruikers en onderwerpen, en toegang tot de publicaties van alle organisaties."
 admin.user.role.organisation_admin: "Organisatiebeheerder"
-admin.user.role.organisation_admin.desc: "Beheren van gebruikers en metadata binnen eigen organisatie."
+admin.user.role.organisation_admin.desc: "Binnen een Organisatie. Beheren van gebruikers en metadata binnen eigen organisatie."
 admin.user.role.decision_admin: "Publicatiebeheerder"
-admin.user.role.decision_admin.desc: "Beheren van publicaties."
+admin.user.role.decision_admin.desc: "Binnen een Organisatie. Beheren van publicaties."
 admin.user.role.read_only: "Alleen lezen"
-admin.user.role.read_only.desc: "Bekijken van (concept) besluiten en documenten."
+admin.user.role.read_only.desc: "Binnen een Organisatie. Bekijken van (concept) besluiten en documenten."
 admin.user.role.content_admin: "Contentbeheerder"
 admin.user.role.content_admin.desc: "Beheren van de contentpagina's van de site."
+admin.user.role.platform_admin: "Platformbeheerder"
+admin.user.role.platform_admin.desc: "Technisch beheer: Elasticsearch, datacontroles, statistieken, acties op publicaties en zaken en downloadarchieven."
 admin.department.created: "Het bestuursorgaan is aangemaakt"
 admin.department.edit: "Bestuursorgaan wijzigen"
 admin.department.modified: "Het bestuursorgaan is aangepast"
@@ -491,7 +547,7 @@ admin.publications.responsible_department: "Verantwoordelijk bestuursorgaan"
 admin.publications.responsible_department_placeholder: "Kies een bestuursorgaan"
 admin.publications.filters: "Filters"
 admin.publications.status: "Status"
-admin.publications.organisation_and_reference: 'Prefix & referentie'
+admin.publications.reference: 'Referentienummer'
 admin.publications.search_within: 'Zoeken in publicaties'
 admin.publications.status.concept: 'Concept'
 admin.publications.status.deleted: 'Verwijderd'
@@ -502,6 +558,11 @@ admin.publications.status.scheduled: 'Publicatie gepland'
 admin.publications.status.suspended: "Opgeschort"
 admin.publications.status.withdrawn: "Ingetrokken"
 admin.publications.status.incomplete: "Incompleet"
+admin.publications.status.upload_required: "Upload vereist"
+admin.dossiers.action_required.upload_required: "Upload vereist"
+admin.dossiers.action_required.incomplete: "Incompleet"
+admin.dossiers.action_required.withdrawn: "Ingetrokken"
+admin.dossiers.action_required.suspended: "Opgeschort"
 admin.publications.type: "Categorie"
 admin.publications.submit.filter: "Filteren"
 admin.publications.has_landingpage: "Landingspagina"
@@ -509,6 +570,15 @@ admin.publications.landingpage_url: "URL"
 admin.dossiers.public_date: "Documenten voor iedereen online op"
 admin.dossiers.public_link: "Publieke link"
 admin.dossiers.public_link_available: "De link is actief vanaf"
+admin.dossiers.main_document.title: "Hoofddocument"
+admin.dossiers.file.publication_status: "Publicatiestatus"
+admin.dossiers.file.public_url: "Publieke url"
+admin.dossiers.file.public_url_not_available: "Nog niet beschikbaar"
+admin.dossiers.file.type: "Type document"
+admin.dossiers.file.redacted_data: "Gelakte gegevens"
+admin.dossiers.file.download_type: "Type download"
+admin.dossiers.file.download_type_not_applicable: "niet van toepassing"
+admin.dossiers.file.download: "Download"
 admin.dossiers.all_dossiers: "Alle publicaties"
 admin.dossiers.category: "Categorie"
 admin.dossiers.new_dossier: "Nieuwe publicatie"
@@ -518,21 +588,17 @@ admin.dossiers.download_report: "Download productierapport"
 admin.dossiers.replace_report: "Vervang productierapport"
 admin.dossiers.replace_files: "Vervang bestanden..."
 admin.dossiers.documents_sortable: "Documenten bij dit besluit. Kolomkoppen met links zijn sorteerbaar."
-admin.dossiers.link_descision: "Koppel aan Woo-besluiten"
-admin.dossiers.link_documents: "Koppel aan Woo-documenten"
-admin.dossiers.link_inquiry: "Zaaknummer koppelen"
-admin.dossiers.link_inquiries_help: "Kies aan waar je de zaaknummers wilt koppelen en zie vervolgens in een nieuw scherm hoe je deze kunt koppelen."
 admin.dossiers.published_decisions: "Gepubliceerde besluiten"
 admin.dossiers.inquiries: "Zaaknummer(s)"
-admin.dossiers.inquiries.are_linked: "De zaaknummers worden gekoppeld"
-admin.dossiers.inquiries.help: "Scheid meerdere zaaknummers met komma's, bijvoorbeeld 100-2465, 102-2384"
 admin.dossiers.inquiries.link_documents: "Koppel zaaknummers aan eerder gepubliceerde Woo-documenten op het platform"
 admin.dossiers.inquiries.link_documents_help: "Upload een Excel document met daarin de documentnummers, matters en te koppelen zaaknummers (<a href=\"/documenten/voorbeeld_excel_extra_zaaknummers.xlsx\" class=\"bhr-a\">Bekijk voorbeeld</a>)."
-admin.dossiers.inquiries.link_dossiers_documents: "Koppel zaaknummers aan eerder gepubliceerde Woo-documenten op het platform of aan eerder gepubliceerde Woo-besluiten"
 admin.dossiers.attachment.withdraw.title: "Bijlage intrekken"
 admin.dossiers.attachment.withdraw.help: "Is er een nieuwere versie van de bijlage beschikbaar? Vervang dan de bijlage."
 admin.dossiers.attachment.withdraw.success: "De bijlage is ingetrokken."
 admin.dossiers.attachment.withdraw.impossible: "Intrekken van deze bijlage is niet mogelijk."
+admin.dossiers.attachment.title: "Bijlage"
+admin.dossiers.attachment.withdraw_reason: "Reden intrekking"
+admin.dossiers.attachment.withdraw_date: "Datum intrekking"
 
 #START notice_not_public
 global.dossiers.notice_not_public: "Mededeling niet-openbaar"
@@ -688,10 +754,13 @@ admin.dossiers.documents.number_to_upload: >-
 admin.dossiers.documents.needs_upload: "Nog te uploaden"
 admin.dossiers.documents.needs_work.title: 'Documenten vereisen aandacht'
 admin.dossiers.documents.needs_work.text: 'Bekijk de sectie "<a class="bhr-a" href="#documents">Documenten</a>" voor meer informatie over de status van de documenten.'
+admin.dossiers.not_editable: 'Dit dossier wordt beheerd via de API.'
+admin.dossiers.created_by_api_label: 'API'
 
 admin.inquiries.inquiry_number: "Zaaknummer"
 admin.inquiries.inquiry_numbers: "Alle zaaknummers"
-admin.inquiries.link_inquiry: "Zaaknummer aan Woo-besluiten of -documenten koppelen"
+admin.inquiries.link_inquiry: "Zaaknummer aan Woo-documenten koppelen"
+admin.inquiries.woo_decisions: "Woo-besluiten"
 admin.inquiries.link_to_inquiry: "Link naar zaak"
 admin.user.password_changed: "Wachtwoord succesvol gewijzigd"
 
@@ -812,8 +881,6 @@ public.footer.title.about: "Over deze site"
 public.footer.label.about_platform: "Over dit platform"
 public.footer.label.copyright: "Copyright"
 public.footer.label.cookies: "Cookies"
-public.footer.label.counter: "Counter"
-public.footer.label.logout: "Uitloggen"
 public.footer.label.sitemap: "Sitemap"
 
 public.search.hint: "Typ een zoekterm in"
@@ -840,6 +907,7 @@ public.subject.search: "Zoek op onderwerp \"{ subject }\""
 public.subject.search_result_type: "Onderwerp"
 public.subject.subject_pages_title: "Onderwerppagina's"
 public.subject.to_all_subject_pages: "Naar alle onderwerppagina's"
+public.toggle_or_collapse_all: "Alles in- of uitklappen"
 
 public.intro.label.oga: "WooPlatform"
 public.intro.description.oga: "Openbaar gemaakte informatie"
@@ -912,6 +980,11 @@ public.documents.viewer.back_to_document_preview: "Ga terug naar pagina-voorvert
 public.documents.viewer.page_not_yet_processed: "Deze pagina is nog niet verwerkt"
 public.documents.judgement: "Beoordeling"
 public.documents.explanation: "Toelichting"
+public.documents.links: >-
+  { count, plural,
+    =1{Link}
+    other{Links}
+  }
 public.documents.redacted_data: "Gelakte gegevens"
 public.documents.redacted_data.comments: "Komt u in dit document gegevens tegen waarvan u denkt dat deze gelakt hadden moeten worden? Of is het document slecht leesbaar?"
 public.documents.redacted_data.find_contact: "Contactgegevens zijn te vinden op: <a href='https://organisaties.overheid.nl'>organisaties.overheid.nl</a>."
@@ -985,6 +1058,8 @@ history.dossier_state_concept.private: 'Status aangepast naar concept'
 history.dossier_state_concept.public: null
 history.dossier_state_scheduled.private: 'Publicatie gepland'
 history.dossier_state_scheduled.public: null
+history.dossier_state_scheduled_on.private: 'Publicatie gepland op {date}'
+history.dossier_state_scheduled_on.public: null
 history.dossier_state_preview.private: 'Online voor verzoekers'
 history.dossier_state_preview.public: null
 history.dossier_state_published.private: 'Openbaar voor iedereen'
@@ -997,10 +1072,12 @@ history.dossier_update_inventory.private: 'Nieuwe inventarislijst toegevoegd ({f
 history.dossier_update_inventory.public: 'Inventarislijst vervangen'
 history.dossier_update_preview_date.private: 'Datum feitelijke verstrekking aangepast naar {date}'
 history.dossier_update_preview_date.public: null
-history.dossier_update_dossier_number.private: 'Besluitnummer aangepast van {oldNr} naar {newNr}'
-history.dossier_update_dossier_number.public: 'Besluitnummer aangepast van {oldNr} naar {newNr}'
+history.dossier_update_dossier_number.private: 'Referentienummer aangepast van {oldNr} naar {newNr}'
+history.dossier_update_dossier_number.public: 'Referentienummer aangepast van {oldNr} naar {newNr}'
 history.dossier_update_publication_date.private: 'Datum publicatie aangepast naar {date}'
 history.dossier_update_publication_date.public: null
+history.dossier_update_publication_date_from_to.private: 'Datum publicatie aangepast van {oldDate} naar {date}'
+history.dossier_update_publication_date_from_to.public: null
 history.dossier_inquiry_added.public: null
 history.dossier_inquiry_added.private: >-
   { count, plural,
@@ -1132,6 +1209,7 @@ publication.dossier.error.missing_document: "Document {documentNumber} mist in h
 publication.dossier.error.invalid_refers_to: "Ongeldig gerelateerd ID: {refersTo} (gebruik een puntkomma als scheidingsteken)"
 publication.dossier.error.document_not_unique: "Het documentnummer {documentNumber} is niet uniek binnen het productierapport"
 publication.dossier.error.maximum_processing_time_exceeded: "De verwerking van het productierapport heeft de maximale duur overschreden"
+publication.dossier.error.missing_public_link: 'Een publieke link is verplicht voor documenten met de beoordeling "Reeds openbaar"'
 publication.dossier.error.file_name_does_not_match_document_number: "De bestandsnaam {filename} komt niet overeen met documentnummer {documentNumber}"
 publication.dossier.error.productionreport_date_header: "Op {date} is een poging gedaan het productierapport te vervangen - dit is gefaald met de volgende fouten:"
 publication.dossier.error.productionreport_noop: "Het productierapport is niet vervangen en het originele productierapport is behouden."
@@ -1574,7 +1652,7 @@ admin.dossiers.action.confirmation.delete: 'De publicatie zal compleet verwijder
 admin.dossiers.action.action_is_executed: 'De actie wordt nu op de achtergrond uitgevoerd'
 admin.dossiers.action.withdraw_all_executing: 'Alle (deels) openbare documenten worden nu ingetrokken. Het kan even duren voor dit verwerkt is.'
 admin.dossiers.action.withdraw_document_executing: 'Het document wordt nu ingetrokken. Het kan even duren voor dit verwerkt is.'
-admin.dossiers.action.column.dossier_number: 'Dossiernummer'
+admin.dossiers.action.column.dossier_number: 'Referentienummer'
 admin.dossiers.action.column.type: 'Soort'
 admin.dossiers.action.column.status: 'Status'
 admin.dossiers.action.column.id: 'Database ID'
@@ -1588,7 +1666,7 @@ admin.dossiers.action.row.actual_uploads: 'Werkelijk aantal uploads'
 admin.dossiers.action.row.uploads_completed: 'Upload compleet'
 admin.dossiers.action.row.step_completed: 'Stap "{step}" compleet'
 
-admin.dossiers.downloads.column.dossier_number: 'Dossiernummer'
+admin.dossiers.downloads.column.dossier_number: 'Referentienummer'
 admin.dossiers.downloads.column.expected_count: 'Verwacht'
 admin.dossiers.downloads.column.file_count: 'Werkelijk'
 admin.dossiers.downloads.column.status: 'Status'
@@ -1627,6 +1705,12 @@ admin.content-page.title_help: "Deze wordt gebruikt als HTML titel"
 admin.content-page.content: "Inhoud"
 admin.content-page.modified: "De content is aangepast"
 admin.content-page.edit_title: "Wijzig {slug}"
+
+admin.dashboard.title: "Welkom in de Balie"
+admin.dashboard.intro: "In de Balie beheer je de publicaties op het platform voor Woo-publicaties. Via het menu aan de linkerkant ga je naar de onderdelen waar je toegang toe hebt."
+admin.dashboard.documentation.title: "Documentatie"
+admin.dashboard.documentation.text: "In de handleiding lees je hoe je met de Balie werkt."
+admin.dashboard.documentation.link: "Bekijk de documentatie"
 
 public.gpt.browser_title: "Woo-GPT (beta)"
 

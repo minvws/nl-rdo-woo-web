@@ -16,6 +16,14 @@
         <span data-e2e-name="dossier-status"><twig:Admin:DossierStatusBadge status="{{ dossier.status }}" /></span>
     </div>
 
+    {% if dossier.createdByApi %}
+        <div class="mb-4" data-e2e-name="dossier-not-editable">
+            <twig:Admin:Alert type="info">
+                {{ 'admin.dossiers.not_editable' | trans }}
+            </twig:Admin:Alert>
+        </div>
+    {% endif %}
+
     {% if notifications.hasAnyDocumentNotifications %}
         <div class="mb-4" data-e2e-name="has-document-notifications">
             <twig:Admin:Alert type="warning">
@@ -33,7 +41,7 @@
             <h2 class="bhr-title">{{ 'admin.dossiers.workflow.details' | trans() }}</h2>
 
             <twig:block name="right">
-                {% if matrix_has_permission('dossier.update') %}
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                 <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.detailsPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}" data-e2e-name="edit-basic-details">{{ 'admin.global.edit' | trans() }} <span class="sr-only">({{ 'admin.dossiers.workflow.details' | trans() }})</span></a>
                 {% endif %}
             </twig:block>
@@ -54,7 +62,7 @@
                 <span data-e2e-name="dossier-publicationReason">{{ dossier.publicationReason | trans }}</span>
             </twig:Admin:Definition>
 
-            <twig:Admin:Definition term="{{ 'admin.global.decision_number' | trans() }}">
+            <twig:Admin:Definition term="{{ 'global.ref_number' | trans }}">
                 <span data-e2e-name="dossier-dossierNumber">{{ dossier.dossierNumber }}</span>
             </twig:Admin:Definition>
 
@@ -73,7 +81,7 @@
             <h2 class="bhr-title">{{ 'global.decision' | trans }}</h2>
 
             <twig:block name="right">
-                {% if matrix_has_permission('dossier.update') %}
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                 {% if workflowStatus.isReadyForDecision %}
                 <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.decisionPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}" data-e2e-name="edit-decision">{{ 'admin.global.edit' | trans() }} <span class="sr-only">({{ 'admin.dossiers.workflow.details' | trans() }})</span></a>
                 {% endif %}
@@ -95,8 +103,8 @@
 
             <twig:Admin:Definition term="Bijlage met officieel besluit">
                 {% if mainDocument is defined and mainDocument is not null %}
-                    <twig:Admin:DownloadFile
-                        href="{{ mainDocument.downloadUrl }}"
+                    <twig:Admin:FileLink
+                        href="{{ path('app_admin_dossier_main_document', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}"
                         mimeType="{{ mainDocument.mimeType }}"
                         text="{{ mainDocument.name }}"
                     />
@@ -110,8 +118,8 @@
                 <ul>
                     {% for attachment in attachments %}
                         <li class="pt-0.5" data-e2e-name="dossier-decisionDownloadLink">
-                            <twig:Admin:DownloadFile
-                                href="{{ attachment.downloadUrl }}"
+                            <twig:Admin:FileLink
+                                href="{{ path('app_admin_dossier_attachment', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, attachmentId: attachment.id}) }}"
                                 mimeType="{{ attachment.mimeType }}"
                                 text="{{ attachment.name }}"
                             />
@@ -131,7 +139,7 @@
     </section>
 
     <section id="documents" class="bhr-card mt-10" data-e2e-name="documents-section">
-        {% set canEditDocuments = matrix_has_permission('dossier.update') and dossier.canProvideInventory and workflowStatus.isReadyForDocuments %}
+        {% set canEditDocuments = is_granted('AuthMatrix.dossier.update', dossier) and dossier.canProvideInventory and workflowStatus.isReadyForDocuments %}
         <twig:Admin:LeftAndRight>
             <h2 class="bhr-title">{{ 'global.documents' | trans }}{% if dossier.canProvideInventory and workflowStatus.isReadyForDocuments and dossier.inventory is not null %} ({{ uploadStatus.actualUploadCount }}/{{ uploadStatus.expectedUploadCount }}){%endif %}</h2>
 
@@ -167,10 +175,10 @@
                 <twig:Admin:Definition term="{{ 'global.documents' | trans() }}">
                     <p data-e2e-name="dossier-uploadCount">{{ uploadStatus.actualUploadCount }}{% if dossier.inventory is not null  %} van {{ uploadStatus.expectedUploadCount }}{% endif %} bestanden geüpload</p>
 
-                    {% if canEditDocuments %}
-                    <p class="mt-3">
+                    {% if is_granted('AuthMatrix.document.read', dossier) and (dossier.createdByApi or not dossier.status.isNewOrConcept) %}
+                    <p class="mt-3" data-e2e-name="documents-link">
                         <twig:Admin:IconLink
-                            href="{{ path(workflowStatus.documentsPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}"
+                            href="{{ path('app_admin_dossier_woodecision_documents_edit', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}"
                             icon="folder"
                             text="Naar documenten"
                         />
@@ -207,9 +215,9 @@
             </div>
 
             <twig:block name="right">
-                {% if matrix_has_permission('dossier.update') %}
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                 {% if workflowStatus.isReadyForPublication %}
-                    <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.publicationPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}">{{ 'admin.global.edit' | trans }} <span class="sr-only">({{ 'admin.global.publication' | trans }})</span></a>
+                    <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.publicationPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}" data-e2e-name="edit-publication">{{ 'admin.global.edit' | trans }} <span class="sr-only">({{ 'admin.global.publication' | trans }})</span></a>
                 {% endif %}
                 {% endif %}
             </twig:block>
@@ -257,8 +265,8 @@
         {% endif %}
     </section>
 
-    {% set canWithdrawDocuments = not workflowStatus.isConcept and uploadStatus.actualUploadCount > 0 %}
-    {% set canDeleteDossier = matrix_has_permission('dossier.delete') %}
+    {% set canWithdrawDocuments = is_granted('AuthMatrix.dossier.update', dossier) and not workflowStatus.isConcept and uploadStatus.actualUploadCount > 0 %}
+    {% set canDeleteDossier = is_granted('AuthMatrix.dossier.delete', dossier) %}
 
     {% if not dossier.canProvideInventory %}
         <section class="bhr-card mt-10" data-e2e-name="danger-zone">

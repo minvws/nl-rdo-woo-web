@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Admin\Form\User;
 
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Authorization\AuthorizationMatrix;
+use Shared\Service\Security\Authorization\AuthorizationMatrixFilter;
 use Shared\Service\Security\User;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
@@ -18,12 +18,6 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Webmozart\Assert\Assert;
-
-use function array_merge;
-use function in_array;
-use function str_replace;
-use function strtolower;
 
 /**
  * @template-extends AbstractType<UserInfoFormType>
@@ -31,7 +25,7 @@ use function strtolower;
 class UserInfoFormType extends AbstractType
 {
     public function __construct(
-        private readonly Security $security,
+        private readonly AuthorizationMatrix $authorizationMatrix,
     ) {
     }
 
@@ -62,22 +56,13 @@ class UserInfoFormType extends AbstractType
         $builder->addeventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) {
             $form = $event->getForm();
 
-            // It's possible that a user has multiple roles. We add all roles that are allowed to be assigned.
-            $allowedRoles = [];
-            $user = $this->security->getUser();
-            Assert::isInstanceOf($user, User::class);
-            foreach ($user->getRoles() as $role) {
-                $allowedRoles = array_merge($allowedRoles, Roles::getRoleHierarchy($role));
-            }
-
-            $roleDetails = Roles::roleDetails();
-            $choices = $this->createChoices($roleDetails, $allowedRoles);
+            $lockedTo = $this->authorizationMatrix->hasFilter('user', 'update', AuthorizationMatrixFilter::ORGANISATION_ONLY)
+                ? $this->authorizationMatrix->getActiveOrganisation()
+                : null;
+            $data = $event->getData();
+            UserOrganisationField::add($form, $data instanceof User ? $data->getOrganisation() : null, $lockedTo);
 
             $form->add('roles', RoleType::class, [
-                'choices' => $choices,
-                'choice_help_labels' => $this->createHelp(Roles::roleDetails()),
-                'multiple' => true,
-                'expanded' => true,
                 'label' => false,
                 'constraints' => [
                     new NotBlank(message: 'admin.user.roles.validation'),
@@ -89,42 +74,5 @@ class UserInfoFormType extends AbstractType
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([]);
-    }
-
-    /**
-     * @param array<array-key, array{role: string, description: string, help: string}> $roleDetails
-     * @param array<array-key, string> $allowedRoles
-     *
-     * @return array<string, string>
-     */
-    protected function createChoices(array $roleDetails, array $allowedRoles): array
-    {
-        $ret = [];
-        foreach ($roleDetails as $detail) {
-            if (! in_array($detail['role'], $allowedRoles)) {
-                continue;
-            }
-
-            $key = strtolower(str_replace('ROLE_', '', $detail['role']));
-            $ret[$detail['description']] = $key;
-        }
-
-        return $ret;
-    }
-
-    /**
-     * @param array<array-key, array{role: string, description: string, help: string}> $roleDetails
-     *
-     * @return array<string, string>
-     */
-    protected function createHelp(array $roleDetails): array
-    {
-        $ret = [];
-        foreach ($roleDetails as $detail) {
-            $key = strtolower(str_replace('ROLE_', '', $detail['role']));
-            $ret[$key] = $detail['help'];
-        }
-
-        return $ret;
     }
 }

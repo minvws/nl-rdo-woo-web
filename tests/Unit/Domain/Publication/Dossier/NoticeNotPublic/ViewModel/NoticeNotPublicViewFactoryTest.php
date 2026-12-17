@@ -15,7 +15,7 @@ use Shared\Domain\Publication\Dossier\Type\Advice\Advice;
 use Shared\Domain\Publication\Dossier\Type\DossierType;
 use Shared\Domain\Publication\Dossier\ViewModel\Ground;
 use Shared\Domain\Publication\Dossier\ViewModel\GroundViewFactory;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\PlainDate;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -75,7 +75,7 @@ final class NoticeNotPublicViewFactoryTest extends UnitTestCase
         $dossier->expects('getDossierNumber')->andReturn('2024-001');
         $dossier->expects('getType')->andReturn(DossierType::ADVICE);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $result = new NoticeNotPublicViewFactory($groundViewFactory, $translator, $dossierUrlGenerator)
             ->make($dossier);
 

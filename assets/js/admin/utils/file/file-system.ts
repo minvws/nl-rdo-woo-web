@@ -9,10 +9,10 @@ export const filterDataTransferFiles = async (
 
   Array.from(dataTransfer.items).forEach((item) => {
     const entry = getEntry(item);
-    if (entry && entry.isFile) {
+    if (entry?.isFile) {
       const file = item.getAsFile();
       files.push(file as File);
-    } else if (entry && entry.isDirectory) {
+    } else if (entry?.isDirectory) {
       directoryPromises.push(
         getFilesFromDirectoryEntry(
           entry as FileSystemDirectoryEntry,

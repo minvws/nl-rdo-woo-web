@@ -2,7 +2,7 @@
 import { formatFileSize } from '@js/admin/utils';
 
 interface Props {
-  files: File[];
+  files?: File[];
 }
 
 const props = withDefaults(defineProps<Props>(), {

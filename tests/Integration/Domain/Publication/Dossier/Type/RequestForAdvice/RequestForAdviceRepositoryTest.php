@@ -7,10 +7,13 @@ namespace Shared\Tests\Integration\Domain\Publication\Dossier\Type\RequestForAdv
 use Shared\ApplicationId;
 use Shared\Domain\Publication\Dossier\Type\RequestForAdvice\RequestForAdviceRepository;
 use Shared\Tests\Factory\Publication\Dossier\Type\RequestForAdvice\RequestForAdviceFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class RequestForAdviceRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGetSearchResultViewModel(): void
     {
         $dossier = RequestForAdviceFactory::createOne();

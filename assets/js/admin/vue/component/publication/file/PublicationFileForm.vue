@@ -25,12 +25,12 @@ interface Props {
   dateLabel?: string;
   endpoint: string;
   file: PublicationFile;
-  fileLimits: FileUploadLimit[];
+  fileLimits?: FileUploadLimit[];
   fileTypeLabel: string;
   fileTypeOptions: PublicationFileTypes;
-  groundOptions: GroundOptions;
+  groundOptions?: GroundOptions;
   isEditMode?: boolean;
-  languageOptions: SelectOptions;
+  languageOptions?: SelectOptions;
   maxLength?: number;
   shouldValidateExcelFiles?: boolean;
 }

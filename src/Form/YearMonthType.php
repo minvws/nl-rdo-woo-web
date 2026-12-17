@@ -67,18 +67,22 @@ class YearMonthType extends ChoiceType
         $now ??= PlainDate::today();
         $options = [];
 
-        $current = $minDate->addMonths(1)->firstOfMonth();
-        $end = $now->subMonths(1)->firstOfMonth()->addYears($plusYears);
+        $month = $minDate->firstOfMonth()->addMonths(1);
+        $lastSelectableMonth = $now->firstOfMonth();
+        if ($plusYears > 0) {
+            // Stop a month early, so the last day of the last month never exceeds the maximum date of today + $plusYears
+            $lastSelectableMonth = $lastSelectableMonth->addYears($plusYears)->subMonths(1);
+        }
 
-        while (! $current->isAfter($end)) {
-            $year = (int) $current->format('Y');
+        while (! $month->isAfter($lastSelectableMonth)) {
+            $year = (int) $month->format('Y');
             if (! array_key_exists($year, $options)) {
                 $options[$year] = [];
             }
 
             $date = $mode === self::MODE_TO
-                ? $current->lastOfMonth()
-                : $current->firstOfMonth();
+                ? $month->lastOfMonth()
+                : $month->firstOfMonth();
 
             $description = strval(IntlDateFormatter::formatObject(
                 new DateTimeImmutable($date->toString()),
@@ -87,7 +91,7 @@ class YearMonthType extends ChoiceType
             ));
             $options[$year][$description] = $date->format(PlainDate::DEFAULT_STRING_FORMAT);
 
-            $current = $current->addMonths(1);
+            $month = $month->addMonths(1);
         }
 
         if ($reverse) {
@@ -135,13 +139,13 @@ class YearMonthType extends ChoiceType
 
         $choiceOptions = [
             'mode' => $options[self::DAY_MODE],
-            'minDate' => PlainDate::today()->subYears($minYears),
+            'minDate' => PlainDate::today()->firstOfMonth()->subYears($minYears),
             'plusYears' => $options[self::PLUS_YEARS],
             'reverse' => $options[self::REVERSE],
         ];
 
         if (array_key_exists('dossier', $options) && $options['dossier'] instanceof AbstractDossier) {
-            $choiceOptions['minDate'] = PlainDate::create($options['dossier']->getCreatedAt()->format('Y-m-d'))->subYears($minYears);
+            $choiceOptions['minDate'] = PlainDate::create($options['dossier']->getCreatedAt()->format('Y-m-d'))->firstOfMonth()->subYears($minYears);
         }
 
         Assert::string($choiceOptions['mode']);

@@ -12,9 +12,9 @@ use PublicationApi\Domain\Upload\UploadValidationService;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\MainDocument\AbstractMainDocument;
 use Shared\Domain\Publication\MainDocument\Command\UpdateMainDocumentCommand;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Domain\Upload\StreamUpload;
 use Shared\Domain\Upload\UploadService;
-use Shared\Service\Storage\FileHashService;
 use Shared\Service\Uploader\UploadGroupId;
 use Symfony\Component\Messenger\HandleTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -28,6 +28,7 @@ class MainDocumentUploadProcessor
 
     public function __construct(
         private readonly MainDocumentUploadStatusService $mainDocumentUploadStatusService,
+        private readonly StreamHasher $streamHasher,
         private readonly UploadValidationService $uploadValidationService,
         private readonly UploadService $uploadService,
         MessageBusInterface $messageBus,
@@ -91,6 +92,8 @@ class MainDocumentUploadProcessor
             return false;
         }
 
-        return $mainDocumentHash === FileHashService::calculatePsrStreamHash($stream);
+        Assert::true($stream->isSeekable(), 'Hashing a non-seekable stream would consume the content needed for upload.');
+
+        return $mainDocumentHash === $this->streamHasher->hash($stream);
     }
 }

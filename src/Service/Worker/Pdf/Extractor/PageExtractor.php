@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Shared\Service\Worker\Pdf\Extractor;
 
+use Psr\Http\Message\StreamInterface;
 use Shared\Domain\Ingest\Process\PdfPage\PdfPageException;
 use Shared\Domain\Ingest\Process\PdfPage\PdfPageProcessingContext;
 use Shared\Service\Storage\EntityStorageService;
@@ -20,7 +21,7 @@ readonly class PageExtractor
     public function extractSinglePagePdf(PdfPageProcessingContext $context): void
     {
         $source = $this->entityStorageService->retrieveResourceEntity($context->getEntity());
-        if ($source === null) {
+        if (! $source instanceof StreamInterface) {
             throw PdfPageException::forCannotRead($context->getEntity());
         }
 

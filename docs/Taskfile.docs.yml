@@ -3,8 +3,7 @@ version: '3.50.0'
 
 vars:
   # See tags for latest version: https://hub.docker.com/r/davidanson/markdownlint-cli2/tags
-  MARKDOWNLINT_VERSION: v0.24.0
-  TENANT: '{{ .TENANT | default "minvws" }}'
+  MARKDOWNLINT_VERSION: v0.24.1
 
 tasks:
   lint:
@@ -59,66 +58,31 @@ tasks:
              pur --requirement requirements.txt;
              chown {{ .FIXUID }}:{{ .FIXGID }} requirements.txt'
 
-  build:local:
-    desc: Build the documentation for the local env
-    vars:
-      TENANT: '{{ .TENANT | default "minvws" }}'
-    cmds:
-      - task: build
-        vars:
-          TENANT: '{{ .TENANT }}'
-      - mkdir -p "{{.BASE_PATH}}/public/documentatie/{{ .TENANT }}"
-      - cp -r "{{.BASE_PATH}}/docs/_build/{{ .TENANT }}/html/." "{{.BASE_PATH}}/public/documentatie/{{ .TENANT }}"
-
-  build:local:all:
-    desc: Build the documentation for all local tenants
-    cmds:
-      - task: build:local
-        vars:
-          TENANT: '{{ .ITEM }}'
-        for: { var: LOCAL_TENANTS }
-
   build:
-    desc: Build the documentation
+    desc: Build the documentation for the local tenants into public/documentatie/<tenant>/
     cmds:
-      - task: do:build:cleanup
-        vars: { TENANT: '{{ .TENANT }}' }
-      - task: :d:create-cache-volumes
-      - task: do:sphinx-build
-        vars:
-          TENANT: '{{ .TENANT }}'
-    requires:
-      vars:
-        - name: TENANT
-          enum:
-            ref: .ALL_TENANTS
+      - rm -rf "{{ .BASE_PATH }}/public/documentatie"
+      - task: do:bake
+        vars: { TENANTS: '{{ .LOCAL_TENANTS | join "," }}', DEST: 'public/documentatie/%s' }
 
-  build:all:
-    desc: Build the documentation for all tenants
+  build:package:
+    desc: Build the documentation for all tenants into docs/_build/<tenant>/html/
     cmds:
-      - task: build
-        vars: { TENANT: '{{ .ITEM }}' }
-        for: { var: ALL_TENANTS }
+      - task: do:bake
+        vars: { TENANTS: '{{ .ALL_TENANTS | join "," }}', DEST: 'docs/_build/%s/html', CLEANUP: 'docs/_build/%s' }
 
-  do:build:cleanup:
-    desc: Remove the generated sphinx files
+  do:bake:
+    desc: Build the documentation with the docs-html bake targets, the same build as the docs images
     internal: true
+    vars:
+      CLEANUP: '{{ .CLEANUP | default "" }}'
     cmds:
-      - rm -rf "{{ .BASE_PATH }}/public/documentatie/{{ .TENANT }}"
-      - rm -rf "{{ .BASE_PATH }}/docs/_build/{{ .TENANT }}"
-    requires:
-      vars:
-        - name: TENANT
-
-  do:sphinx-build:
-    desc: Run the sphinx-build tool
-    internal: true
-    cmds:
-      - task: :dc
+      - for: { var: TENANTS, split: ',' }
+        cmd: rm -rf "{{ .BASE_PATH }}/{{ printf .CLEANUP .ITEM }}"
+        if: '[ -n "{{ .CLEANUP }}" ]'
+      - task: :bake:docs-html
         vars:
-          SUB_CMD: run --rm -e SPHINX_TENANT={{ .TENANT }} sphinx sphinx-build -M html gebruikershandleiding _build/{{ .TENANT }} --fail-on-warning {{ .CLI_ARGS }}
+          TENANTS: '{{ .TENANTS }}'
+          DOCS_HTML_DEST: '{{ .DEST }}'
     requires:
-      vars:
-        - name: TENANT
-          enum:
-            ref: .ALL_TENANTS
+      vars: [ TENANTS, DEST ]

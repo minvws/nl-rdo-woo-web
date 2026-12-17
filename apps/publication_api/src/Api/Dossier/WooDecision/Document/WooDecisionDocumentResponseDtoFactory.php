@@ -17,7 +17,7 @@ use Shared\Domain\Publication\Dossier\FileProvider\DossierFileType;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\Inquiry;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 
 use function array_map;
 use function array_values;
@@ -28,7 +28,7 @@ readonly class WooDecisionDocumentResponseDtoFactory
         private ApiUrlGenerator $apiUrlGenerator,
         private DocumentUploadStatusService $documentUploadStatusService,
         private InquiryLinkFactory $inquiryLinkFactory,
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
         private WooDecisionRelatedDocumentResponseDtoFactory $wooDecisionRelatedDocumentResponseDtoFactory,
     ) {
     }
@@ -104,7 +104,7 @@ readonly class WooDecisionDocumentResponseDtoFactory
         if ($wooDecision->getStatus()->isPublished()) {
             $linkCollection->set(
                 LinkCollection::PUBLIC,
-                new Link($this->publicUrlGenerator->buildUrlFromRoute(DocumentController::ROUTE_NAME_DOCUMENT_DETAIL, [
+                new Link($this->publicUrlBuilder->buildUrlFromRoute(DocumentController::ROUTE_NAME_DOCUMENT_DETAIL, [
                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
                     'dossierNumber' => $wooDecision->getDossierNumber(),
                     'documentNumber' => $document->getDocumentNumber()->toString(),
@@ -112,7 +112,7 @@ readonly class WooDecisionDocumentResponseDtoFactory
             );
             $linkCollection->set(
                 LinkCollection::FILE,
-                new Link($this->publicUrlGenerator->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
+                new Link($this->publicUrlBuilder->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
                     'dossierNumber' => $wooDecision->getDossierNumber(),
                     'type' => DossierFileType::DOCUMENT->value,

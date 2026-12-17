@@ -105,6 +105,11 @@ class CovenantWorkflow implements DossierWorkflowConfig
             'from' => DossierStatus::CONCEPT->value,
             'to' => DossierStatus::CONCEPT->value,
         ];
+        $transitions[] = [
+            'name' => DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC->value,
+            'from' => DossierStatus::CONCEPT->value,
+            'to' => DossierStatus::CONCEPT->value,
+        ];
 
         // Non-moving DELETE_ATTACHMENT transitions
         foreach ([DossierStatus::CONCEPT, DossierStatus::DELETED] as $status) {

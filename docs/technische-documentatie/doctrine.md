@@ -121,7 +121,10 @@ documents.
 `Organisation` is the tenancy boundary within a tenant: users, dossiers, inquiries and subjects all belong to one. Its
 single `Organisation.prefix` value is captured by new dossiers. Most authorization filters are expressed as "same
 organisation only" (see
-[access-roles.md](access-roles.md)).
+[access-roles.md](access-roles.md)). Organisations only exist in the Balie and are never shown on the public website.
+
+`Department` is the governing body (bestuursorgaan) a dossier is published for. It is what the public website shows,
+filters on and has landing pages for. An organisation can only attribute dossiers to its linked departments.
 
 The legacy prefix table and its schema-only entity have been retired. Each dossier keeps its own stored
 `dossier.document_prefix` snapshot, independent of `Organisation.prefix`. Existing dossier numbers, public URLs and

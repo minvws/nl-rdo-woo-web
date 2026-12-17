@@ -15,6 +15,13 @@ scheb_two_factor:
         enabled: false
         digits: 6
 
+when@dev:
+    parameters:
+        env(TWO_FACTOR_ENABLED): 'true'
+
+    scheb_two_factor:
+        two_factor_condition: Admin\Domain\Authentication\TwoFactorEnabledCondition
+
 when@test:
     scheb_two_factor:
         ip_whitelist:

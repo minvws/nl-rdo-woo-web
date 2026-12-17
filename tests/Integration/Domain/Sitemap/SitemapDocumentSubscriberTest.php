@@ -13,12 +13,15 @@ use Shared\Domain\Sitemap\SitemapDocumentSubscriber;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 use function sprintf;
 
 final class SitemapDocumentSubscriberTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     public function testDocumentIsListedOnceWhenLinkedToMultiplePublishedDossiers(): void
     {
         $firstPublishedDossier = WooDecisionFactory::new()->published()->create();

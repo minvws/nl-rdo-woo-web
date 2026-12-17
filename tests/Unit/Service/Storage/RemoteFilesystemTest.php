@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service\Storage;
 
+use GuzzleHttp\Psr7\HttpFactory;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnreadableFileEncountered;
 use Mockery;
 use Mockery\MockInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\RemoteFilesystem;
 use Shared\Tests\Unit\UnitTestCase;
 use Webmozart\Assert\Assert;
 
 use function fopen;
+use function fwrite;
+use function rewind;
 
 final class RemoteFilesystemTest extends UnitTestCase
 {
@@ -31,12 +36,14 @@ final class RemoteFilesystemTest extends UnitTestCase
         $this->documentStorage
             ->expects('readStream')
             ->with($location = 'remotePath')
-            ->andReturn($resoure = $this->getTempResource());
+            ->andReturn($this->getReadableResource('stream contents'));
 
         $remoteFilesystem = $this->getInstance();
         $result = $remoteFilesystem->readStream($location);
 
-        $this->assertSame($resoure, $result);
+        self::assertInstanceOf(StreamInterface::class, $result);
+        self::assertSame('stream contents', $result->getContents());
+        $result->close();
     }
 
     public function testFailedReadStream(): void
@@ -340,7 +347,11 @@ final class RemoteFilesystemTest extends UnitTestCase
         $documentStorage = Mockery::mock(FilesystemOperator::class);
         $documentStorage->expects('copy')->with($source, $destination);
 
-        $remoteFilesystem = new RemoteFilesystem(Mockery::mock(LoggerInterface::class), $documentStorage);
+        $remoteFilesystem = new RemoteFilesystem(
+            Mockery::mock(LoggerInterface::class),
+            $documentStorage,
+            $this->getStreamFactory(),
+        );
 
         self::assertTrue($remoteFilesystem->copy($source, $destination));
     }
@@ -366,15 +377,38 @@ final class RemoteFilesystemTest extends UnitTestCase
                 'exception' => $exceptionMessage,
             ]);
 
-        $remoteFilesystem = new RemoteFilesystem($logger, $documentStorage);
+        $remoteFilesystem = new RemoteFilesystem($logger, $documentStorage, $this->getStreamFactory());
 
         self::assertFalse($remoteFilesystem->copy($source, $destination));
     }
 
     private function getInstance(): RemoteFilesystem&MockInterface
     {
-        return Mockery::mock(RemoteFilesystem::class, [$this->logger, $this->documentStorage])
+        return Mockery::mock(RemoteFilesystem::class, [
+            $this->logger,
+            $this->documentStorage,
+            $this->getStreamFactory(),
+        ])
             ->makePartial();
+    }
+
+    private function getStreamFactory(): StreamFactory
+    {
+        return new StreamFactory(new HttpFactory());
+    }
+
+    /**
+     * @return resource
+     */
+    private function getReadableResource(string $contents)
+    {
+        $resource = fopen('php://memory', 'r+');
+
+        Assert::resource($resource, 'stream', 'The resource should be a stream');
+        fwrite($resource, $contents);
+        rewind($resource);
+
+        return $resource;
     }
 
     /**

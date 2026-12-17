@@ -8,11 +8,14 @@ use Mockery;
 use Shared\Domain\Event\DossierChangedEvent;
 use Shared\Domain\Listener\AbstractDossierListener;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class AbstractDossierListenerTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testPostPersistDispatchesEvent(): void
     {
         $wooDecision = WooDecisionFactory::createOne();

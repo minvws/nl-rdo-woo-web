@@ -15,37 +15,28 @@ readonly class RolloverService
 {
     public function __construct(
         private MessageBusInterface $messageBus,
-        private RolloverCounter $counter,
         private ElasticConfig $elasticConfig,
     ) {
     }
 
     /**
-     * @param array<array-key, ElasticIndexDetails> $indices
+     * @param array<array-key, ElasticIndexDetails> $elasticIndexDetailsList
      */
-    public function getDetailsFromIndices(array $indices): ?RolloverDetails
+    public function getRolloverElasticIndexDetails(array $elasticIndexDetailsList): ?ElasticIndexDetails
     {
-        foreach ($indices as $index) {
-            if (in_array($this->elasticConfig->readIndex, $index->aliases)) {
+        foreach ($elasticIndexDetailsList as $elasticIndexDetails) {
+            if (in_array($this->elasticConfig->readIndex, $elasticIndexDetails->aliases)) {
                 continue;
             }
 
-            if (! in_array($this->elasticConfig->writeIndex, $index->aliases)) {
+            if (! in_array($this->elasticConfig->writeIndex, $elasticIndexDetails->aliases)) {
                 continue;
             }
 
-            return $this->getDetails($index);
+            return $elasticIndexDetails;
         }
 
         return null;
-    }
-
-    public function getDetails(ElasticIndexDetails $index): RolloverDetails
-    {
-        return new RolloverDetails(
-            index: $index,
-            counts: $this->counter->getEntityCounts($index),
-        );
     }
 
     public function makeLive(string $indexName): void

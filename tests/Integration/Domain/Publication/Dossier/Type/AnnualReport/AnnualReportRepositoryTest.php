@@ -7,11 +7,14 @@ namespace Shared\Tests\Integration\Domain\Publication\Dossier\Type\AnnualReport;
 use Shared\ApplicationId;
 use Shared\Domain\Publication\Dossier\Type\AnnualReport\AnnualReportRepository;
 use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\PlainDate;
 
 final class AnnualReportRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGetSearchResultViewModel(): void
     {
         $dossier = AnnualReportFactory::createOne([

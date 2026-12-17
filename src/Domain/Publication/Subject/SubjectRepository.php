@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Shared\Domain\Publication\Subject;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 use Shared\Domain\Organisation\Organisation;
 use SortDirection;
 use Symfony\Component\Uid\Uuid;
+use Webmozart\Assert\Assert;
 
 use function array_key_exists;
 use function base64_decode;
@@ -187,5 +190,64 @@ class SubjectRepository extends ServiceEntityRepository
             ->addOrderBy('subject.name')
             ->getQuery()
             ->getResult();
+    }
+
+    public function countSubjectsWithUnnormalizedLandingPageSlug(): int
+    {
+        $count = $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM subject WHERE landing_page_slug <> lower(landing_page_slug)',
+        );
+
+        Assert::numeric($count);
+
+        return (int) $count;
+    }
+
+    /**
+     * @return list<array{
+     *     organisation_name: string,
+     *     name: string,
+     *     landing_page_slug: string,
+     *     normalized_landing_page_slug: string,
+     *     collisions: ?string,
+     * }>
+     *
+     * @throws Exception
+     */
+    public function getSubjectsWithUnnormalizedLandingPageSlug(int $limit): array
+    {
+        /**
+         * @var list<array{
+         *     organisation_name: string,
+         *     name: string,
+         *     landing_page_slug: string,
+         *     normalized_landing_page_slug: string,
+         *     collisions: ?string,
+         * }> $rows
+         */
+        $rows = $this->getEntityManager()
+            ->getConnection()
+            ->fetchAllAssociative(
+                "SELECT
+                    organisation.name AS organisation_name,
+                    s.name,
+                    s.landing_page_slug,
+                    lower(s.landing_page_slug) AS normalized_landing_page_slug,
+                    (
+                        SELECT string_agg(other.landing_page_slug, ', ' ORDER BY other.landing_page_slug)
+                        FROM subject other
+                        WHERE other.id <> s.id
+                        AND lower(other.landing_page_slug) = lower(s.landing_page_slug)
+                    ) AS collisions
+                FROM subject s
+                INNER JOIN organisation ON organisation.id = s.organisation_id
+                WHERE s.landing_page_slug <> lower(s.landing_page_slug)
+                ORDER BY organisation.name, s.name
+                LIMIT :limit",
+                ['limit' => $limit],
+                ['limit' => ParameterType::INTEGER],
+            );
+
+        return $rows;
     }
 }

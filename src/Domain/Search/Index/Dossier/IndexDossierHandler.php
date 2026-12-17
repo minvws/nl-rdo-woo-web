@@ -40,6 +40,8 @@ class IndexDossierHandler
                 'id' => $message->getUuid(),
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

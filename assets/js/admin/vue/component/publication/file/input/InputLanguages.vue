@@ -4,7 +4,7 @@ import { validators } from '@admin-fe/form';
 import type { SelectOptions } from '@admin-fe/form/interface';
 
 interface Props {
-  options: SelectOptions;
+  options?: SelectOptions;
   value?: string;
 }
 

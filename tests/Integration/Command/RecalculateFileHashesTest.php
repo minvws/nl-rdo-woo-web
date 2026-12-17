@@ -5,20 +5,23 @@ declare(strict_types=1);
 namespace Shared\Tests\Integration\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\NoSeekStream;
-use GuzzleHttp\Psr7\Utils;
 use Mockery;
 use Mockery\Matcher\Closure as EntityMatcher;
 use Mockery\MockInterface;
+use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 use Shared\Command\RecalculateFileHashes;
 use Shared\Domain\Publication\Dossier\Type\DraftDecision\DraftDecisionAttachment;
 use Shared\Domain\Publication\Dossier\Type\DraftDecision\DraftDecisionMainDocument;
 use Shared\Domain\Publication\EntityWithFileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\DraftDecision\DraftDecisionAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\DraftDecision\DraftDecisionMainDocumentFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -31,6 +34,8 @@ use function hash;
 
 final class RecalculateFileHashesTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testUpdatesMissingAndOutdatedHashes(): void
     {
         self::bootKernel();
@@ -46,12 +51,12 @@ final class RecalculateFileHashesTest extends SharedWebTestCase
         ]);
 
         $entityStorageService = $this->mockEntityStorageService();
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($mainDocument))
-            ->andReturn(new NoSeekStream(Utils::streamFor($mainDocumentContent)));
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+            ->andReturn(new NoSeekStream($this->createStream($mainDocumentContent)));
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($attachment))
-            ->andReturn(Utils::streamFor($attachmentContent));
+            ->andReturn($this->createStream($attachmentContent));
 
         $commandTester = $this->createCommandTester();
         $commandTester->execute([], ['interactive' => false]);
@@ -77,12 +82,12 @@ final class RecalculateFileHashesTest extends SharedWebTestCase
         ]);
 
         $entityStorageService = $this->mockEntityStorageService();
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($mainDocument))
             ->andReturnNull();
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($attachment))
-            ->andReturn(Utils::streamFor($attachmentContent));
+            ->andReturn($this->createStream($attachmentContent));
 
         $commandTester = $this->createCommandTester();
         $commandTester->execute([], ['interactive' => false]);
@@ -114,12 +119,12 @@ final class RecalculateFileHashesTest extends SharedWebTestCase
         ]);
 
         $entityStorageService = $this->mockEntityStorageService();
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($mainDocument))
             ->andThrow(new RuntimeException('Connection reset'));
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($attachment))
-            ->andReturn(Utils::streamFor($attachmentContent));
+            ->andReturn($this->createStream($attachmentContent));
 
         $commandTester = $this->createCommandTester();
         $commandTester->execute([], ['interactive' => false]);
@@ -146,9 +151,9 @@ final class RecalculateFileHashesTest extends SharedWebTestCase
         ]);
 
         $entityStorageService = $this->mockEntityStorageService();
-        $entityStorageService->expects('retrieveResourceEntityAsStream')
+        $entityStorageService->expects('retrieveResourceEntity')
             ->with(self::isEntity($mainDocument))
-            ->andReturn(Utils::streamFor($content));
+            ->andReturn($this->createStream($content));
 
         $commandTester = $this->createCommandTester();
         $commandTester->execute(['--dry-run' => true], [
@@ -174,6 +179,11 @@ final class RecalculateFileHashesTest extends SharedWebTestCase
         self::getContainer()->set(EntityStorageService::class, $entityStorageService);
 
         return $entityStorageService;
+    }
+
+    private function createStream(string $contents): StreamInterface
+    {
+        return new StreamFactory(new HttpFactory())->createStream($contents);
     }
 
     private static function isEntity(EntityWithFileInfo $expectedEntity): EntityMatcher

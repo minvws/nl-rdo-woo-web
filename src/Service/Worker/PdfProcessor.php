@@ -10,16 +10,12 @@ use Shared\Service\Worker\Pdf\Extractor\EntityMetaDataExtractor;
 readonly class PdfProcessor
 {
     public function __construct(
-        private EntityMetaDataExtractor $docContentExtractor,
+        private EntityMetaDataExtractor $metadataExtractor,
     ) {
     }
 
-    /**
-     * Processes a multi-page document
-     *    - extracts the content of the PDF.
-     */
-    public function processEntity(EntityWithFileInfo $entity): void
+    public function processEntity(EntityWithFileInfo $entity, bool $forceRefresh = false): void
     {
-        $this->docContentExtractor->extract($entity);
+        $this->metadataExtractor->extract($entity, $forceRefresh);
     }
 }

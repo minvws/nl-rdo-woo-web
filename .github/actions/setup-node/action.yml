@@ -3,8 +3,7 @@ description: Composite action that sets up node
 
 inputs:
   node-version:
-    description: The node version
-    default: "24"
+    description: The node version (defaults to the version in .nvmrc)
   github-token:
     description: Add a Github Token which will be used for fetching node
   run-pnpm-build:
@@ -18,10 +17,11 @@ runs:
       uses: pnpm/action-setup@v6
 
     - name: Setup node
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       id: setup-node
       with:
         node-version: ${{ inputs.node-version }}
+        node-version-file: .nvmrc
         cache: pnpm
         token: ${{ inputs.github-token }}
 

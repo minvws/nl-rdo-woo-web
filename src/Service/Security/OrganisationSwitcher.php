@@ -8,6 +8,7 @@ use RuntimeException;
 use Shared\Domain\Organisation\Organisation;
 use Shared\Domain\Organisation\OrganisationRepository;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Uid\Uuid;
 use Webmozart\Assert\Assert;
@@ -21,6 +22,7 @@ class OrganisationSwitcher
     public function __construct(
         private readonly OrganisationRepository $repository,
         private readonly RequestStack $requestStack,
+        private readonly AuthorizationCheckerInterface $authorizationChecker,
     ) {
     }
 
@@ -65,7 +67,7 @@ class OrganisationSwitcher
     public function switchToOrganisation(User $user, Organisation $organisation): void
     {
         if (! $this->isSwitchAllowed($user)) {
-            throw new AccessDeniedException('Only super-admins are allowed to switch organisations');
+            throw new AccessDeniedException('Only tenant admins are allowed to switch organisations');
         }
 
         $session = $this->requestStack->getSession();
@@ -74,7 +76,7 @@ class OrganisationSwitcher
 
     public function isSwitchAllowed(User $user): bool
     {
-        return $user->hasRole(Roles::ROLE_SUPER_ADMIN);
+        return $this->authorizationChecker->isGranted('AuthMatrix.organisation.switch');
     }
 
     public function getDefaultOrganisation(User $user): Organisation

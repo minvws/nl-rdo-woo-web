@@ -7,14 +7,21 @@ namespace Shared\Service;
 use Generator;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentRepository;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
+use Shared\Service\RevokedUrl\RevokedDocumentUrlProvider;
 use Shared\ValueObject\Url;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 readonly class RevokedUrlService
 {
+    /**
+     * @param iterable<RevokedDocumentUrlProvider> $revokedDocumentUrlProviders
+     */
     public function __construct(
         private DocumentRepository $documentRepository,
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
+        #[AutowireIterator('woo_platform.revoked_document_url_provider')]
+        private iterable $revokedDocumentUrlProviders,
     ) {
     }
 
@@ -44,18 +51,15 @@ readonly class RevokedUrlService
                 continue;
             }
 
-            $documentNumber = $document->getDocumentNumber()->toString();
-            $urlParams = [
+            yield $this->publicUrlBuilder->buildUrlFromRoute('app_document_detail', [
                 'documentPrefix' => $dossier->getDocumentPrefix(),
                 'dossierNumber' => $dossier->getDossierNumber(),
-                'documentNumber' => $documentNumber,
-            ];
+                'documentNumber' => $document->getDocumentNumber()->toString(),
+            ]);
 
-            yield $this->publicUrlGenerator->buildUrlFromRoute('app_document_detail', $urlParams);
-
-            unset($urlParams['documentPrefix']);
-
-            yield $this->publicUrlGenerator->buildUrlFromRoute('app_legacy_document_detail', $urlParams);
+            foreach ($this->revokedDocumentUrlProviders as $revokedDocumentUrlProvider) {
+                yield from $revokedDocumentUrlProvider->getUrls($document, $dossier);
+            }
         }
     }
 }

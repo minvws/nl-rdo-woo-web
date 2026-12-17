@@ -105,10 +105,11 @@ final class IngestTikaOnlyHandlerTest extends UnitTestCase
         $handler->__invoke($command);
     }
 
-    public function testInvokeSuccessfully(): void
+    public function testInvokeIndexesNonPaginatableFileAsPageOne(): void
     {
         $fileInfo = new FileInfo();
         $fileInfo->setUploaded(true);
+        $fileInfo->setPaginatable(false);
 
         $entity = Mockery::mock(Document::class);
         $entity->expects('getFileInfo')->andReturn($fileInfo);
@@ -136,26 +137,37 @@ final class IngestTikaOnlyHandlerTest extends UnitTestCase
             ))
             ->andReturn($text);
 
+        $indexedPages = [];
         $this->subTypeIndexer
             ->expects('index')
             ->with(
                 $entity,
                 [],
-                [
-                    [
-                        'page_nr' => 0,
-                        'content' => $text,
-                    ],
-                ],
+                Mockery::on(static function (array $pages) use (&$indexedPages): bool {
+                    $indexedPages = $pages;
+
+                    return true;
+                }),
             );
 
         $this->handler->__invoke($command);
+
+        self::assertSame(
+            [
+                [
+                    'page_nr' => 1,
+                    'content' => $text,
+                ],
+            ],
+            $indexedPages,
+        );
     }
 
     public function testInvokeLogsErrorWhenElasticIndexFails(): void
     {
         $fileInfo = new FileInfo();
         $fileInfo->setUploaded(true);
+        $fileInfo->setPaginatable(false);
 
         $entity = Mockery::mock(Document::class);
         $entity->expects('getFileInfo')->andReturn($fileInfo);
@@ -193,7 +205,7 @@ final class IngestTikaOnlyHandlerTest extends UnitTestCase
                 [],
                 [
                     [
-                        'page_nr' => 0,
+                        'page_nr' => 1,
                         'content' => $text,
                     ],
                 ],
@@ -207,6 +219,8 @@ final class IngestTikaOnlyHandlerTest extends UnitTestCase
                 'class' => $entity::class,
                 'exception' => $thrownException->getMessage(),
             ]);
+
+        $this->expectExceptionObject($thrownException);
 
         $this->handler->__invoke($command);
     }

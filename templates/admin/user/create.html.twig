@@ -7,8 +7,60 @@
     <h1 class="bhr-title mb-10">{{ page_title }}</h1>
 
     <div class="bhr-card">
-        {{ form(userForm) }}
+        {{ form_start(userForm) }}
+        {{ form_errors(userForm) }}
+
+        {{ form_row(userForm.name) }}
+
+        <div class="[&_.bhr-form-row]:mb-0">
+            {{ form_row(userForm.email) }}
+        </div>
+    </div>
+
+    <div class="bhr-card mt-8">
+        <h2 class="bhr-title-sm mb-4">{{ 'admin.account.user.roles' | trans() }}</h2>
+        {{ form_errors(userForm.roles) }}
+
+        {% set sitewide_roles = userForm.roles.vars.sitewide_roles %}
+        {% set sitewide_choices = userForm.roles | filter(role => role.vars.value in sitewide_roles) %}
+        {% set organisation_choices = userForm.roles | filter(role => role.vars.value not in sitewide_roles) %}
+
+        <div class="bhr-box bhr-box--blue">
+            <fieldset>
+                <legend class="bhr-label text-xl">{{ 'admin.user.roles.sitewide.title' | trans }}</legend>
+                <p class="bhr-form-help">{{ 'admin.user.roles.sitewide.help' | trans }}</p>
+
+                {% if sitewide_choices | length > 0 %}
+                    <div class="pt-4">
+                        {% for role in sitewide_choices %}
+                            <div class="[&_.bhr-form-row]:mb-0">
+                                {{ form_row(role) }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </fieldset>
+        </div>
+
+        <div class="bhr-box bhr-box--bordered mt-4">
+            <fieldset>
+                <legend class="bhr-label text-xl">{{ 'admin.user.roles.organisation.title' | trans }}</legend>
+
+                <div class="pt-4">
+                    {{ form_row(userForm.organisation) }}
+                </div>
+
+                {% for role in organisation_choices %}
+                    <div class="[&_.bhr-form-row]:mb-0">
+                        {{ form_row(role) }}
+                    </div>
+                {% endfor %}
+            </fieldset>
+        </div>
+
+        <div class="mt-4">
+            {{ form_end(userForm) }}
+        </div>
     </div>
 </div>
 {% endblock %}
-

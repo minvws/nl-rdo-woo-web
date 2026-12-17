@@ -29,7 +29,7 @@ class LegacyDocumentController extends AbstractController
         return $this->redirectToRoute(
             'app_document_detail',
             [
-                'prefix' => $dossier->getDocumentPrefix(),
+                'documentPrefix' => $dossier->getDocumentPrefix(),
                 'dossierNumber' => $dossier->getDossierNumber(),
                 'documentNumber' => $documentNumber,
             ],

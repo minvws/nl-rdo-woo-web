@@ -8,10 +8,13 @@ use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Workflow\DossierStatusTransition;
 use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflowManager;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class WooDecisionWorkflowTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testUpdateMainDocumentIsAllowedForWooDecisionWithPreviewStatus(): void
     {
         $wooDecision = WooDecisionFactory::createOne([

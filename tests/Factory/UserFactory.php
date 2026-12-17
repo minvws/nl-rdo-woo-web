@@ -6,8 +6,9 @@ namespace Shared\Tests\Factory;
 
 use DateTimeImmutable;
 use Override;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -27,38 +28,45 @@ final class UserFactory extends PersistentObjectFactory
         parent::__construct();
     }
 
-    public function asSuperAdmin(): self
+    public function asTenantAdmin(): self
     {
         return $this->with([
-            'roles' => [Roles::ROLE_SUPER_ADMIN],
+            'roles' => [Role::TENANT_ADMIN->value],
         ]);
     }
 
     public function asOrganisationAdmin(): self
     {
         return $this->with([
-            'roles' => [Roles::ROLE_ORGANISATION_ADMIN],
+            'roles' => [Role::ORGANISATION_ADMIN->value],
         ]);
     }
 
     public function asDossierAdmin(): self
     {
         return $this->with([
-            'roles' => [Roles::ROLE_DOSSIER_ADMIN],
+            'roles' => [Role::DOSSIER_ADMIN->value],
         ]);
     }
 
     public function asViewAccess(): self
     {
         return $this->with([
-            'roles' => [Roles::ROLE_VIEW_ACCESS],
+            'roles' => [Role::VIEW_ACCESS->value],
         ]);
     }
 
     public function asContentAdmin(): self
     {
         return $this->with([
-            'roles' => [Roles::ROLE_CONTENT_ADMIN],
+            'roles' => [Role::CONTENT_ADMIN->value],
+        ]);
+    }
+
+    public function asPlatformAdmin(): self
+    {
+        return $this->with([
+            'roles' => [Role::PLATFORM_ADMIN->value],
         ]);
     }
 
@@ -97,6 +105,7 @@ final class UserFactory extends PersistentObjectFactory
     protected function initialize(): static
     {
         return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
             ->afterInstantiate(function (User $user): void {
                 $user->setPassword($this->passwordHasher->hashPassword($user, $user->getPassword()));
             });

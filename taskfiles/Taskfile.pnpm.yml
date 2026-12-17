@@ -7,7 +7,14 @@ tasks:
     aliases: ["cmd:install"]
     desc: Install node dependencies
     cmds:
-      - task: cmd:ci
+      - rm -rf {{ .BASE_PATH }}/node_modules
+      - task: :bake:node-modules
+
+  build:
+    desc: Build the front-end assets
+    cmds:
+      - rm -rf {{ .BASE_PATH }}/public/build {{ .BASE_PATH }}/public/api/index.html {{ .BASE_PATH }}/public/api/assets
+      - task: :bake:assets
 
   cmd:*:
     desc: Run a pnpm command inside the admin service

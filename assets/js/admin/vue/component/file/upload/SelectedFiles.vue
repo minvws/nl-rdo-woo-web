@@ -8,7 +8,7 @@ import SelectedFile from './SelectedFile.vue';
 interface Props {
   allowMultiple: boolean;
   enableAutoUpload?: boolean;
-  files: Map<string, File>;
+  files?: Map<string, File>;
   payload?: Record<string, string>;
 }
 

@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service\Storage;
 
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Publication\FileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\LocalFilesystem;
 use Shared\Service\Storage\RemoteFilesystem;
 use Shared\Service\Storage\StorageRootPathGenerator;
 use Shared\Service\Storage\ThumbnailStorageService;
 use Shared\Tests\Unit\UnitTestCase;
-use Webmozart\Assert\Assert;
 
 use function dirname;
-use function fopen;
 use function sprintf;
 
 final class ThumbnailStorageServiceTest extends UnitTestCase
@@ -52,11 +53,11 @@ final class ThumbnailStorageServiceTest extends UnitTestCase
         $this->remoteFilesystem
             ->expects('readStream')
             ->with($remotePath)
-            ->andReturn($stream = $this->getTempResource());
+            ->andReturn($stream = new StreamFactory(new HttpFactory())->createStream('thumbnail'));
 
         $result = $this->getStorageService()->retrieveResource($entity, $pageNr);
 
-        $this->assertIsResource($result);
+        self::assertInstanceOf(StreamInterface::class, $result);
         $this->assertSame($stream, $result);
     }
 
@@ -246,17 +247,5 @@ final class ThumbnailStorageServiceTest extends UnitTestCase
         ])
             ->shouldAllowMockingProtectedMethods()
             ->makePartial();
-    }
-
-    /**
-     * @return resource
-     */
-    private function getTempResource()
-    {
-        $result = fopen('php://memory', 'r');
-
-        Assert::resource($result, 'stream', 'The resource should be a stream');
-
-        return $result;
     }
 }

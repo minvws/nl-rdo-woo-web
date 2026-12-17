@@ -7,11 +7,13 @@
     <div class="bhr-card">
         {% include 'admin/shared/flash-messages.html.twig' %}
 
-        {% if rolloverDetails %}
-            {% include 'admin/elastic/counts.html.twig' with {'details': rolloverDetails} %}
+        {% include 'admin/elastic/queue_status.html.twig' %}
+
+        {% if rolloverElasticIndexDetails %}
+            {% include 'admin/elastic/counts.html.twig' %}
 
             <p class="pt-6">
-                <a class="bhr-btn-filled-primary" href="{{ path('app_admin_elastic_live', {indexName: rolloverDetails.index.name}) }}">{{ "admin.elastic.promote_to_live" | trans() }}</a>
+                <a class="bhr-btn-filled-primary" href="{{ path('app_admin_elastic_live', {indexName: rolloverElasticIndexDetails.name}) }}">{{ "admin.elastic.promote_to_live" | trans() }}</a>
             </p>
         {% else %}
             <p class="text-center italic">{{ "admin.elastic.no_rollover" | trans() }}</p>
@@ -33,19 +35,19 @@
             </thead>
 
             <tbody>
-            {% for index in indices %}
+            {% for elasticIndexDetails in elasticIndexDetailsList %}
                 <tr>
-                    <td>{{ index.name }}</td>
-                    <td class="text-right">{{ index.docsCount }}</td>
-                    <td class="text-right">{{ index.storeSize }}</td>
-                    <td>{{ index.mappingVersion }}</td>
+                    <td>{{ elasticIndexDetails.name }}</td>
+                    <td class="text-right">{{ elasticIndexDetails.docsCount }}</td>
+                    <td class="text-right">{{ elasticIndexDetails.storeSize }}</td>
+                    <td>{{ elasticIndexDetails.mappingVersion }}</td>
                     <td>
-                        {% for alias in index.aliases %}
+                        {% for alias in elasticIndexDetails.aliases %}
                             <span>{{ alias }}</span>{% if not loop.last %},{% endif %}
                         {% endfor %}
                     </td>
                     <td>
-                        <a class="bhr-a" href="{{ path('app_admin_elastic_details', {indexName: index.name}) }}">{{ 'global.details' | trans() }}</a>
+                        <a class="bhr-a" href="{{ path('app_admin_elastic_details', {indexName: elasticIndexDetails.name}) }}">{{ 'global.details' | trans() }}</a>
                     </td>
                 </tr>
             {% endfor %}

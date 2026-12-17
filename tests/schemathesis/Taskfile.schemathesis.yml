@@ -6,7 +6,7 @@ tasks:
     desc: Run schemathesis tests
     cmds:
       - task: :up
-      - task: :composer:script:openapi:export
+      - task: :api:openapi:export
       - mkdir -p reports
       - task: :dc
         vars:

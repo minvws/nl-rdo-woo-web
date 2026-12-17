@@ -8,7 +8,7 @@ use Aws\S3\S3Client;
 use Shared\Domain\Publication\BatchDownload\Archiver\ArchiveNamer;
 use Shared\Domain\Publication\BatchDownload\Archiver\ZipStreamFactory;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
-use Shared\Domain\S3\StreamFactory;
+use Shared\Domain\S3\S3ObjectStreamFactory;
 use Shared\Service\DownloadFilenameGenerator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Webmozart\Assert\Assert;
@@ -19,7 +19,7 @@ readonly class OnDemandZipGenerator
 {
     public function __construct(
         private BatchDownloadService $batchDownloadService,
-        private StreamFactory $streamFactory,
+        private S3ObjectStreamFactory $streamFactory,
         private ZipStreamFactory $zipStreamFactory,
         private ArchiveNamer $archiveNamer,
         private DownloadFilenameGenerator $filenameGenerator,

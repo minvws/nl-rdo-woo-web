@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service\Worker\Pdf\Tools\Pdftk;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\ProcessFactory;
 use Shared\Service\Worker\Pdf\Tools\Pdftk\PdftkRuntimeException;
 use Shared\Service\Worker\Pdf\Tools\Pdftk\PdftkService;
@@ -16,13 +17,13 @@ final class PdftkServiceTest extends UnitTestCase
 {
     public function testExtractPage(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = $this->getStreamFactory()->createStream();
         $pageNr = $this->getFaker()->numberBetween(1, 100);
         $pageContents = $this->getFaker()->sha256();
         $exitCode = 0;
 
         $process = Mockery::mock(Process::class);
-        $process->expects('setInput')->with($source)->andReturnSelf();
+        $process->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $process->expects('run')->andReturn($exitCode);
         $process->expects('isSuccessful')->twice()->andReturn(true);
         $process->expects('getOutput')->andReturn($pageContents);
@@ -44,12 +45,12 @@ final class PdftkServiceTest extends UnitTestCase
 
     public function testExtractPageWhenItFails(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = $this->getStreamFactory()->createStream();
         $pageNr = $this->getFaker()->numberBetween(1, 100);
         $errorMessage = $this->getFaker()->sentence();
 
         $process = Mockery::mock(Process::class);
-        $process->expects('setInput')->with($source)->andReturnSelf();
+        $process->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $process->expects('run')->andReturn($exitCode = 1);
         $process->expects('isSuccessful')->twice()->andReturn(false);
         $process->expects('getErrorOutput')->andReturn($errorMessage);
@@ -67,10 +68,10 @@ final class PdftkServiceTest extends UnitTestCase
 
     public function testExtractNumberOfPages(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = $this->getStreamFactory()->createStream();
 
         $process = Mockery::mock(Process::class);
-        $process->expects('setInput')->with($source)->andReturnSelf();
+        $process->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $process->expects('run')->andReturn($exitCode = 0);
         $process->expects('isSuccessful')->times(2)->andReturn(true);
         $process->expects('getOutput')->andReturn($this->getMockDumpDataOutput($numberOfPages = 4));
@@ -89,10 +90,10 @@ final class PdftkServiceTest extends UnitTestCase
 
     public function testExtractNumberOfPagesWithInvalidOutput(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = $this->getStreamFactory()->createStream();
 
         $process = Mockery::mock(Process::class);
-        $process->expects('setInput')->with($source)->andReturnSelf();
+        $process->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $process->expects('run')->andReturn(0);
         $process->expects('isSuccessful')->andReturn(true);
         $process->expects('getOutput')->andReturn('Lorem ipsum yada yada yada');
@@ -136,5 +137,10 @@ final class PdftkServiceTest extends UnitTestCase
             PageMediaRect: 0 0 595.44 841.68
             PageMediaDimensions: 595.44 841.68
             EOT;
+    }
+
+    private function getStreamFactory(): StreamFactory
+    {
+        return new StreamFactory(new HttpFactory());
     }
 }

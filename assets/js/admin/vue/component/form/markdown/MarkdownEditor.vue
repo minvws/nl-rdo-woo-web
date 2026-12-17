@@ -13,7 +13,7 @@ interface Props {
 const props = defineProps<Props>();
 const markdown = defineModel<string>('value', {
   required: true,
-  get: (value) => value?.replace(/\r/g, '') ?? '',
+  get: (value) => value?.replaceAll('\r', '') ?? '',
 });
 const textarea = useTemplateRef<HTMLTextAreaElement>('textarea');
 const isDialogOpen = ref(false);
@@ -344,19 +344,16 @@ const processCurrentLine = (
   const hasEmptyLineBefore =
     !isFirstLine && textBeforeCursor[lastNewline - 1] === '\n';
 
-  const newText = hasList
-    ? markdown.value.substring(0, currentLineStart) +
-      newLine +
-      markdown.value.substring(cursorPosition)
-    : markdown.value.substring(0, currentLineStart) +
-      (isFirstLine || hasEmptyLineBefore ? '' : '\n') +
-      newLine +
-      markdown.value.substring(cursorPosition);
+  const shouldPrependNewline = !hasList && !isFirstLine && !hasEmptyLineBefore;
+  const lineSeparator = shouldPrependNewline ? '\n' : '';
 
-  const newCursorPosition =
-    cursorPosition +
-    offset +
-    (hasList || isFirstLine || hasEmptyLineBefore ? 0 : 1);
+  const newText =
+    markdown.value.substring(0, currentLineStart) +
+    lineSeparator +
+    newLine +
+    markdown.value.substring(cursorPosition);
+
+  const newCursorPosition = cursorPosition + offset + lineSeparator.length;
 
   markdown.value = newText;
   updateTextareaSelection(textarea, newCursorPosition, newCursorPosition);
@@ -377,14 +374,15 @@ const toggleList = (isNumberedList: boolean) => {
   }
 };
 
-const updateTextareaSelection = async (
+const updateTextareaSelection = (
   textarea: HTMLTextAreaElement,
   newSelectionStart: number,
   newSelectionEnd: number,
 ) => {
-  await nextTick();
-  textarea.setSelectionRange(newSelectionStart, newSelectionEnd);
-  textarea.focus();
+  void nextTick(() => {
+    textarea.setSelectionRange(newSelectionStart, newSelectionEnd);
+    textarea.focus();
+  });
 };
 
 const onBold = () => {

@@ -32,6 +32,10 @@ config:
       type: pem
       certificateFilePath: ../../certs/acc/client-minocw-combined.pem
       privateKeyFilePath: ../../certs/acc/client-minocw.key
+    - domain: "{{process.env.DOMAIN_ACC_MINIENW}}"
+      type: pem
+      certificateFilePath: ../../certs/acc/client-minienw-combined.pem
+      privateKeyFilePath: ../../certs/acc/client-minienw.key
 
 request:
   scripts:
@@ -39,6 +43,17 @@ request:
       code: |-
         if (!bru.getVar("sessionTimestamp")) {
           bru.setVar("sessionTimestamp", Date.now().toString());
+        }
+
+        // subjectId is optional: send null instead of an empty string when no subject is selected
+        if (!bru.getVar("subjectId") && !bru.getEnvVar("subjectId")) {
+          const body = req.getBody();
+          if (typeof body === "string") {
+            req.setBody(body.replace(/"subjectId":\s*"\{\{subjectId\}\}"/, '"subjectId": null'));
+          } else if (body && typeof body === "object" && body.subjectId === "{{subjectId}}") {
+            body.subjectId = null;
+            req.setBody(body);
+          }
         }
 bundled: false
 extensions:

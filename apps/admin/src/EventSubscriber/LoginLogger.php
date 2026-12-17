@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Admin\EventSubscriber;
 
-use Admin\Domain\Authentication\UserRouteHelper;
+use Admin\Controller\IndexController;
 use Psr\Log\LoggerInterface;
 use Shared\Service\Security\User;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -20,7 +20,6 @@ readonly class LoginLogger
     public function __construct(
         private LoggerInterface $logger,
         private RouterInterface $router,
-        private UserRouteHelper $userRouteHelper,
     ) {
     }
 
@@ -46,7 +45,7 @@ readonly class LoginLogger
             return;
         }
 
-        $landingUrl = $this->router->generate($this->userRouteHelper->getDefaultIndexRouteName());
+        $landingUrl = $this->router->generate(IndexController::ROUTE_NAME_INDEX);
 
         $event->setResponse(new RedirectResponse($landingUrl));
     }

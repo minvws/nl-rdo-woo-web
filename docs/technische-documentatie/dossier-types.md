@@ -33,9 +33,9 @@ The best way to develop a new dossier type is behind a feature flag that has the
 
 The feature flag check can be implemented in the `getSecurityExpression` method of the dossier type config: return `new Expression('false')` when the flag is disabled.
 
-Making the publication type available only to super-admins (`return new Expression('is_granted("ROLE_SUPER_ADMIN")');`) instead of using a feature flag can have unpleasant consequences.
-On the test environment it led to errors and other unwanted side effects when a super-admin created a dossier of a type that was only partially implemented.
-Moreover, another publication type remained disabled for users on production for a very long time because we forgot to also enable the type for non-super-admins.
+Making the publication type available only to tenant admins (`return new Expression('is_granted("ROLE_TENANT_ADMIN")');`) instead of using a feature flag can have unpleasant consequences.
+On the test environment it led to errors and other unwanted side effects when a tenant admin created a dossier of a type that was only partially implemented.
+Moreover, another publication type remained disabled for users on production for a very long time because we forgot to also enable the type for non-tenant-admins.
 
 ## Defining a new dossier type
 

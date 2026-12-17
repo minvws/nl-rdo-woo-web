@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Shared\Service\Worker\Pdf\Extractor;
 
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\HasId;
 use Shared\Domain\Publication\EntityWithFileInfo;
@@ -35,7 +36,7 @@ class PagecountExtractor implements EntityExtractorInterface, OutputExtractorInt
     protected function extractPageCountFromPdf(EntityWithFileInfo&HasId $entity): ?PdftkPageCountResult
     {
         $source = $this->entityStorageService->retrieveResourceEntity($entity);
-        if ($source === null) {
+        if (! $source instanceof StreamInterface) {
             $this->logger->error('Failed to read entity from storage for page count extraction', [
                 'id' => $entity->getId(),
                 'class' => $entity::class,

@@ -68,6 +68,7 @@ Create WooDecision  # robotcode: ignore
     VAR  ${PREVIOUS_REQUEST_BODY} =  ${body}  scope=test  # robotcode: ignore
   END
   ${response} =  Send Put Request WooDecision  ${external_id}  ${body}  ${expected_response_status}
+  VAR  ${PREVIOUS_RESPONSE_BODY} =  ${response}  scope=test  # robotcode: ignore
   IF  '${expected_response_status}' == '200'
     IF  $files["mainDocument"] is not None
       Upload Main Document
@@ -139,7 +140,7 @@ Generate Unique Document IDs
       IF  '${document}[publicationContext]' == '<ROBOT RANDOM CONTEXT>'
         Set To Dictionary  ${document}  publicationContext  ${PUBLICATION_CONTEXT}
       END
-      ${document_id} =  FakerLibrary.Random Int  min=100000  max=999999
+      ${document_id} =  FakerLibrary.Random Int  min=100000000  max=999999999
       ${document_id} =  Convert To String  ${document_id}
       IF  '${document}[documentId]' == '<ROBOT RANDOM INT>'
         Set To Dictionary  ${document}  documentId  ${document_id}
@@ -166,13 +167,65 @@ Send Put Request WooDecision
   ...  msg=WooDecision PUT returned ${put_response.status_code} while expecting ${expected_response_status}
   RETURN  ${put_response.json()}
 
-Verify WooDecision In Admin
+Verify WooDecision Is Complete In Admin
   [Documentation]    This is not unused, it's referenced from the YAML file.
-  Suite Setup Generic
-  Go To Admin
-  Login Admin
-  Select Organisation
+  Open Publications In Admin
+  Wait Until Keyword Succeeds  10x  3s  Publication Row Should Not Contain  ${DOSSIER_REFERENCE}  Incompleet
+
+Verify WooDecision Is Incomplete In Admin
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  Open Publications In Admin
+  Wait Until Keyword Succeeds  10x  3s  Publication Row Should Contain  ${DOSSIER_REFERENCE}  Incompleet
+
+Verify WooDecision Document Is Viewable In Admin
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  VAR  ${document_id} =  ${PREVIOUS_REQUEST_BODY}[documents][0][documentId]
+  Open Publications In Admin
+  Wait Until Keyword Succeeds  10x  3s  Search And Click Document  ${document_id}
+  Get Text  //*[@data-e2e-name="document-nr"]  contains  ${document_id}
+  Get Element Count  //*[@data-e2e-name="retract"]  ==  0
+
+Open WooDecision Documents In Admin
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  Open Publications In Admin
   Search For A Publication  ${DOSSIER_REFERENCE}
+  Click  //*[@data-e2e-name="documents-link"]//a
+  Wait For Elements State  //table[@data-e2e-name="dossier-documents"]  visible
+
+Verify WooDecision Documents Overview Is Read Only
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  Get Element Count  //*[@data-e2e-name="replace-report"]  ==  0
+  Get Element Count  //*[@data-e2e-name="replace-documents"]  ==  0
+
+Open WooDecision Document From Overview
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  VAR  ${document_id} =  ${PREVIOUS_REQUEST_BODY}[documents][0][documentId]
+  Click  //table[@data-e2e-name="dossier-documents"]//*[@data-e2e-name="doc-link"][contains(.,'${document_id}')]
+  Get Text  //*[@data-e2e-name="document-nr"]  contains  ${document_id}
+  Get Element Count  //*[@data-e2e-name="retract"]  ==  0
+  Go Back
+
+Find WooDecision Document Via Overview Search
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  VAR  ${document_id} =  ${PREVIOUS_REQUEST_BODY}[documents][1][documentId]
+  Wait Until Keyword Succeeds  10x  3s  Search And Click Document In Overview  ${document_id}
+  Get Text  //*[@data-e2e-name="document-nr"]  contains  ${document_id}
+
+Search And Click Document In Overview
+  [Arguments]  ${document_id}
+  Type Text  //input[@data-e2e-name="dossier-search-results"]  ${document_id}  delay=50 ms  clear=${TRUE}
+  Click
+  ...  //div[@data-e2e-name="search-previews-results"]//table[@data-e2e-name="table-document"]//tr[contains(.,'${document_id}')]//a
+
+Publication Row Should Contain
+  [Arguments]  ${dossier_reference}  ${text}
+  Click Publications
+  Get Text  //table[@data-e2e-name="dossiers-table"]//tr[contains(.,'${dossier_reference}')]  contains  ${text}
+
+Publication Row Should Not Contain
+  [Arguments]  ${dossier_reference}  ${text}
+  Click Publications
+  Get Text  //table[@data-e2e-name="dossiers-table"]//tr[contains(.,'${dossier_reference}')]  not contains  ${text}
 
 Verify WooDecision Document Processing
   [Documentation]    This is not unused, it's referenced from the YAML file.
@@ -339,13 +392,53 @@ UploadStatus Is No Upload Required
   [Documentation]    This is not unused, it's referenced from the YAML file.
   Verify WooDecision Document Processing  no_upload_required
 
-Public Document Page Should Show Link
+Public Document Page Should Show Links
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  [Arguments]  @{expected_links}
+  ${get_response} =  GET On Session
+  ...  alias=publication_api
+  ...  url=${URL_API}/api/publication/v1/organisation/${ORGANISATION_ID}/dossiers/woo-decision/external/${EXTERNAL_ID}
+  Suite Setup Generic
+  Go To  ${get_response.json()}[documents][0][_links][public][href]
+  Get Element Count  //td[@data-e2e-name="links"]//a  ==  ${{ len($expected_links) }}
+  FOR  ${link}  IN  @{expected_links}
+    Get Element Count  //td[@data-e2e-name="links"]//a[@href="${link}"]  ==  1
+  END
+  Get Element Count  //td[@data-e2e-name="remark"]//a  ==  0
+
+Public Document Notification Should Show Link
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  [Arguments]  ${expected_link}
+  Get Element Count  //*[@data-e2e-name="notifications"]//a[@href="${expected_link}"]  ==  1
+
+Remove Links From First Document
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  VAR  @{links} =  @{EMPTY}
+  Set To Dictionary  ${PREVIOUS_REQUEST_BODY}[documents][0]  links  ${links}
+
+Add Already Public Document Without Link
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  ${document} =  Copy Dictionary  ${PREVIOUS_REQUEST_BODY}[documents][0]  deepcopy=${TRUE}
+  ${external_id} =  FakerLibrary.Uuid 4
+  ${external_id} =  Convert To String  ${external_id}
+  ${document_id} =  FakerLibrary.Random Int  min=100000000  max=999999999
+  ${document_id} =  Convert To String  ${document_id}
+  VAR  @{links} =  @{EMPTY}
+  Set To Dictionary  ${document}  externalId=${external_id}  documentId=${document_id}  links=${links}
+  Append To List  ${PREVIOUS_REQUEST_BODY}[documents]  ${document}
+
+First Document Should Have Link
   [Documentation]    This is not unused, it's referenced from the YAML file.
   [Arguments]  ${expected_link}
   ${get_response} =  GET On Session
   ...  alias=publication_api
   ...  url=${URL_API}/api/publication/v1/organisation/${ORGANISATION_ID}/dossiers/woo-decision/external/${EXTERNAL_ID}
-  ${path} =  Remove String Using Regexp  ${get_response.json()}[documents][0][_links][public][href]  ^https?://[^/]+
-  Create Public Session
-  ${response} =  GET On Session  alias=public  url=${path}
-  Should Contain  ${response.text}  href="${expected_link}"
+  Should Contain  ${get_response.json()}[documents][0][links]  ${expected_link}
+
+WooDecision Should Have Document Count
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  [Arguments]  ${expected_count}
+  ${get_response} =  GET On Session
+  ...  alias=publication_api
+  ...  url=${URL_API}/api/publication/v1/organisation/${ORGANISATION_ID}/dossiers/woo-decision/external/${EXTERNAL_ID}
+  Length Should Be  ${get_response.json()}[documents]  ${expected_count}

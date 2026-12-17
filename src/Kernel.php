@@ -4,21 +4,13 @@ declare(strict_types=1);
 
 namespace Shared;
 
-use Doctrine\DBAL\Types\Type;
 use InvalidArgumentException;
 use Override;
-use Psr\Log\LoggerInterface;
 use ReflectionObject;
-use Shared\Doctrine\EncryptedArray;
-use Shared\Doctrine\EncryptedString;
-use Shared\Service\Encryption\EncryptionService;
-use Shared\Service\Encryption\EncryptionServiceInterface;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Kernel\BundleInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use UnitEnum;
@@ -48,14 +40,6 @@ class Kernel extends BaseKernel
         private TenantId $tenantId,
     ) {
         parent::__construct($environment, $debug);
-    }
-
-    #[Override]
-    public function boot(): void
-    {
-        parent::boot();
-
-        $this->injectEncryptionServiceIntoDbalTypes();
     }
 
     public function getApplicationId(): ApplicationId
@@ -271,24 +255,6 @@ class Kernel extends BaseKernel
         $fileName = new ReflectionObject($this)->getFileName();
         if ($fileName !== false) {
             $routes->import($fileName, 'attribute');
-        }
-    }
-
-    private function injectEncryptionServiceIntoDbalTypes(): void
-    {
-        Assert::isInstanceOf($this->container, ContainerInterface::class);
-
-        $serviceLocator = new ServiceLocator([
-            EncryptionServiceInterface::class => fn () => $this->container->get(EncryptionService::class),
-            LoggerInterface::class => fn () => $this->container->get(LoggerInterface::class),
-        ]);
-
-        if (! Type::hasType(EncryptedString::TYPE)) {
-            Type::addType(EncryptedString::TYPE, new EncryptedString($serviceLocator));
-        }
-
-        if (! Type::hasType(EncryptedArray::TYPE)) {
-            Type::addType(EncryptedArray::TYPE, new EncryptedArray($serviceLocator));
         }
     }
 

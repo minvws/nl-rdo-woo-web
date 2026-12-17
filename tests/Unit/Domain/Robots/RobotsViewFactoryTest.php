@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Domain\Robots;
 
 use Mockery;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Robots\RobotsViewFactory;
 use Shared\Domain\WooIndex\WooIndexSitemapService;
 use Shared\Tests\Unit\UnitTestCase;
@@ -22,12 +22,12 @@ final class RobotsViewFactoryTest extends UnitTestCase
         $wooIndexSitemapService->expects('getCurrentSitemapIndexUrl')
             ->andReturn($sitemapIndex);
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator->expects('buildUrlFromPath')
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder->expects('buildUrlFromPath')
             ->with('sitemap.xml')
             ->andReturn(Url::create($sitemap));
 
-        $robotsViewFactory = new RobotsViewFactory($wooIndexSitemapService, $publicUrlGenerator);
+        $robotsViewFactory = new RobotsViewFactory($wooIndexSitemapService, $publicUrlBuilder);
         $robotsViewModel = $robotsViewFactory->make();
 
         $this->assertSame($sitemapIndex, $robotsViewModel->wooIndexSitemap);

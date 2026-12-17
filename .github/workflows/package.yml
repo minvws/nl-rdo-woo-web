@@ -12,42 +12,31 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Set env
-        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
+        run: echo "RELEASE_VERSION=${GITHUB_REF#refs/*/}" >> "$GITHUB_ENV"
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Install Task
         uses: go-task/setup-task@v2
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Setup PHP
-        uses: ./.github/actions/setup-php
-        env:
-          APP_ENV: prod
+      # For the utils image that creates the tarball.
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          composer-options: --no-dev --classmap-authoritative
-      - name: Setup Node
-        uses: ./.github/actions/setup-node
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Run pnpm build script
-        run: pnpm run build
-      - name: Build the docs
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      # `task bake:package` sets REVISION and SOURCE_DATE_EPOCH from the commit, so the same commit gives the same tarball.
+      - name: Build the release package
         env:
-          GH_TOKEN: ${{ secrets.REPO_READ_ONLY_TOKEN }}
-        run: task docs:build:all
-      - name: Clean build
-        run: |
-          rm -r node_modules .git var/cache var/log || true
-          mkdir -p var/log
-          mkdir -p var/cache
-      - name: Create version.json
-        run: |
-          echo "{ \"version\": \"${{ env.RELEASE_VERSION }}\", \"git_ref\": \"$GITHUB_SHA\"}" > public/version.json
-      - name: Create tar
-        run: tar -czf woo-web_${{ env.RELEASE_VERSION }}.tar.gz ./apps ./tenants ./config ./public ./docs/_build ./src ./templates ./translations ./vendor ./.db_requirements ./var/cache ./var/log ./bin/console
+          VERSION: ${{ env.RELEASE_VERSION }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: task bake:package
       - name: Upload release tar
         uses: actions/upload-artifact@v7
         with:
           name: woo-web_${{ env.RELEASE_VERSION }}
-          path: woo-web_${{ env.RELEASE_VERSION }}.tar.gz
+          path: var/package/woo-web_${{ env.RELEASE_VERSION }}.tar.gz
+          if-no-files-found: error

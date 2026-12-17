@@ -1,0 +1,107 @@
+{#
+    Shared detail page for a file of a dossier, such as the main document or an attachment.
+    Child templates set `file` (a MainDocument or Attachment view model) and can fill the `actions` and `extra_rows` blocks.
+#}
+{% extends 'admin/base.html.twig' %}
+
+{% block actions %}{% endblock %}
+
+{% block body %}
+    <div class="bhr-container bhr-container--sm">
+        {% include 'admin/shared/page-title.html.twig' %}
+
+        <div class="bhr-card">
+            {% include 'admin/shared/flash-messages.html.twig' %}
+
+            <twig:Admin:LeftAndRight>
+                <h2 class="bhr-title" data-e2e-name="file-name">{{ file.name }}</h2>
+
+                <twig:block name="right">
+                    {{ block(outerBlocks.actions) }}
+                </twig:block>
+            </twig:Admin:LeftAndRight>
+
+            <table class="bhr-table">
+                <tbody>
+                    <tr>
+                        <th scope="row">{{ 'admin.dossiers.file.publication_status' | trans }}</th>
+                        <td data-e2e-name="publication-status">
+                            {% if file.withdrawn %}
+                                <span class="bhr-badge bhr-badge--red">{{ 'admin.publications.status.withdrawn' | trans }}</span>
+                            {% else %}
+                                <twig:Admin:DossierStatusBadge status="{{ dossier.status }}" />
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'global.document_name' | trans }}</th>
+                        <td class="font-bold">{{ file.name }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'admin.dossiers.file.public_url' | trans }}</th>
+                        <td>
+                            {% if publicUrl %}
+                                <a class="bhr-a" href="{{ publicUrl }}" data-e2e-name="public-url">{{ publicUrl }}</a>
+                            {% else %}
+                                {{ 'admin.dossiers.file.public_url_not_available' | trans }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'admin.dossiers.file.type' | trans }}</th>
+                        <td>{{ file.type | trans | capitalize }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'global.document_date' | trans }}</th>
+                        <td>{{ file.formalDate | format_date('long') }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'admin.dossiers.form.details.internal_reference_label' | trans }}</th>
+                        <td>{{ file.internalReference | default('admin.global.no_record' | trans) }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'admin.dossiers.file.redacted_data' | trans }}</th>
+                        <td>
+                            {% if file.grounds | length > 0 %}
+                                <ul>
+                                    {% for ground in file.grounds %}
+                                        <li>{{ ground.citation }} {{ ground.classification }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                {{ 'admin.global.no_record' | trans }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'admin.dossiers.file.download_type' | trans }}</th>
+                        <td data-e2e-name="download-type">
+                            {% if file.isDownloadable %}
+                                {{ file.sourceType | trans }}, {{ file.size | size }}
+                            {% else %}
+                                {{ 'admin.dossiers.file.download_type_not_applicable' | trans }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'admin.global.page_count' | trans }}</th>
+                        <td>{{ file.pageCount }}</td>
+                    </tr>
+                    {% block extra_rows %}{% endblock %}
+                    {% if file.isDownloadable %}
+                        <tr>
+                            <th scope="row">{{ 'admin.dossiers.file.download' | trans }}</th>
+                            <td data-e2e-name="download-link">
+                                <twig:Admin:FileLink
+                                    href="{{ file.downloadUrl }}"
+                                    mimeType="{{ file.mimeType }}"
+                                    text="{{ file.name }}"
+                                />
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

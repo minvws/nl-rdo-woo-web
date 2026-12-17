@@ -82,7 +82,7 @@ export const activeFilterPills = () => {
       listItemElement.remove();
     }
 
-    if (listElement && listElement.children.length === 0) {
+    if (listElement?.children.length === 0) {
       listElement.remove();
     }
 

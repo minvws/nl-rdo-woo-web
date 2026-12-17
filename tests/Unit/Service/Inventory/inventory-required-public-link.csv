@@ -1,0 +1,11 @@
+ID,Document,Beoordeling,Beoordelingsgrond,Publieke Link,Toelichting,PublicationContext,Opgeschort
+001,document-1.pdf,Reeds openbaar,,https://example.org/document,,context-1,
+002,document-2.pdf,Reeds openbaar,,,,context-1,
+003,document-3.pdf,Reeds openbaar,,   ,,context-1,
+004,document-4.pdf,Reeds openbaar,, | ,,context-1,
+005,document-5.pdf,Reeds openbaar,,not-a-valid-url,,context-1,
+006,document-6.pdf,Openbaar,,,,context-1,
+007,document-7.pdf,Deels openbaar,,,,context-1,
+008,document-8.pdf,Niet openbaar,,,,context-1,
+009,document-9.pdf,Reeds openbaar,,,https://example.org/legacy,context-1,
+010,document-10.pdf,Reeds openbaar,,,,context-1,ja

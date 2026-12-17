@@ -5,7 +5,7 @@ import type { PublicationSearchResult } from './interface';
 interface Props {
   columnResultId: string;
   hideResultId?: boolean;
-  results: PublicationSearchResult[];
+  results?: PublicationSearchResult[];
   title: string;
 }
 

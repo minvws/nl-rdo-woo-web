@@ -63,6 +63,9 @@ testcases:
         files:
           mainDocument:
         expected_publication_status: concept
+    - name: Check dossier is not editable in admin
+      keyword:
+        name: Verify API Dossier Is Not Editable In Admin
 
 - title: Create without attachments and without main document
   steps:

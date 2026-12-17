@@ -1,0 +1,110 @@
+# The tenant of this release, e.g. minvws. One release per tenant.
+tenant: ""
+
+image:
+  registry: ghcr.io/minvws/nl-rdo-woo-web-private
+  # Empty uses the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+# The host names per application. They make up HTTP_HOST_TO_TENANT_MAPPING and the default TRUSTED_HOSTS.
+hosts:
+  public: []
+  admin: []
+  publicationApi: []
+
+# More Host headers for HTTP_HOST_TO_TENANT_MAPPING only, e.g. with a port: public-minvws.localhost:8280.
+extraHostMappings: []
+
+# Environment variables of every component, in a ConfigMap. Values go through tpl, so "{{ .Values.tenant }}-doc-bucket"
+# works. Anything not set falls back to the .env defaults in the image.
+env: {}
+
+# Secret environment variables, in a Secret. Ignored when existingSecret names a Secret managed outside the chart.
+secretEnv: {}
+existingSecret: ""
+
+# Shared by every component. A component's podSecurityContext is merged over it.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+# The chart mounts emptyDirs where the images write (/tmp, the cache pools, Apache's run and lock directories, var/log
+# and var/working_copy), so the rest of the filesystem can stay read-only.
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+terminationGracePeriodSeconds: 60
+
+# The images run as a named user (woopie) or as nginx, so runAsNonRoot needs the numeric IDs.
+components:
+  admin:
+    enabled: true
+    replicas: 1
+    resources: {}
+    extraEnv: {}
+    podAnnotations: {}
+    podSecurityContext: &php
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+  public:
+    enabled: true
+    replicas: 1
+    resources: {}
+    extraEnv: {}
+    podAnnotations: {}
+    podSecurityContext: *php
+  # Disabled until it's settled where mTLS ends and which proxies are trusted.
+  publicationApi:
+    enabled: false
+    replicas: 1
+    resources: {}
+    extraEnv: {}
+    podAnnotations: {}
+    podSecurityContext: *php
+  worker:
+    enabled: true
+    replicas: 1
+    resources: {}
+    extraEnv: {}
+    podAnnotations: {}
+    podSecurityContext: *php
+    queues: [high, esupdater, ingestor, global, api_documents]
+    memoryLimit: 1G
+  docs:
+    enabled: true
+    replicas: 1
+    resources: {}
+    extraEnv: {}
+    podAnnotations: {}
+    podSecurityContext: &nginx
+      runAsUser: 101
+      runAsGroup: 101
+  apiDocs:
+    enabled: true
+    replicas: 1
+    resources: {}
+    extraEnv: {}
+    podAnnotations: {}
+    podSecurityContext: *nginx
+
+gateway:
+  # The Gateways the HTTPRoutes attach to, e.g. [{name: traefik-gateway, namespace: kube-system}].
+  parentRefs: []
+
+migrations:
+  enabled: true
+  # Creates the database first. Only for local clusters, where the Postgres user may do that.
+  createDatabase: false
+
+postDeploy:
+  enabled: true
+
+elasticIndex:
+  enabled: true

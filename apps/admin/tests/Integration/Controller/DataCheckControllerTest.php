@@ -10,12 +10,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class DataCheckControllerTest extends AdminWebTestCase
 {
-    public function testSuperAdminSeesTheAvailableChecks(): void
+    public function testPlatformAdminSeesTheAvailableChecks(): void
     {
         $client = static::createClient();
 
         $user = UserFactory::new()
-            ->asSuperAdmin()
+            ->asPlatformAdmin()
             ->isEnabled()
             ->create();
 
@@ -24,7 +24,7 @@ final class DataCheckControllerTest extends AdminWebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    public function testNonSuperAdminIsDenied(): void
+    public function testNonPlatformAdminIsDenied(): void
     {
         $client = static::createClient();
 

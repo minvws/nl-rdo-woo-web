@@ -14,12 +14,16 @@ use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportFacto
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\InvestigationReport\InvestigationReportFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Factory\Publication\Subject\SubjectFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 use function array_map;
 
 final class DossierRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private DossierRepository $repository;
 
     protected function setUp(): void
@@ -124,5 +128,26 @@ final class DossierRepositoryTest extends SharedWebTestCase
 
         self::assertTrue($this->repository->hasDossiers($organisationWithDossiers));
         self::assertFalse($this->repository->hasDossiers($organisationWithoutDossiers));
+    }
+
+    public function testCountDossiersWithoutSubject(): void
+    {
+        WooDecisionFactory::createOne(['subject' => SubjectFactory::new()]);
+        CovenantFactory::createOne(['subject' => null]);
+        WooDecisionFactory::new()->concept()->create(['subject' => null]);
+
+        self::assertSame(1, $this->repository->countDossiersWithoutSubject());
+    }
+
+    public function testGetDossiersWithoutSubject(): void
+    {
+        WooDecisionFactory::createOne(['subject' => SubjectFactory::new()]);
+        $dossier = CovenantFactory::createOne(['subject' => null]);
+        WooDecisionFactory::new()->concept()->create(['subject' => null]);
+
+        $rows = $this->repository->getDossiersWithoutSubject(100);
+
+        self::assertCount(1, $rows);
+        self::assertSame($dossier->getId(), $rows[0]->getId());
     }
 }

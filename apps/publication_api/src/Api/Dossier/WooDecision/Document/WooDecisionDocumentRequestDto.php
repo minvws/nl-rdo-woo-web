@@ -48,9 +48,13 @@ class WooDecisionDocumentRequestDto
         #[ApiProperty(description: 'The judgement made on the document: public, partially public, not public or already public.')]
         public Judgement $judgement,
         #[Assert\All([
-            new Assert\Url(requireTld: true),
+            new Assert\Sequentially([
+                new Assert\NotBlank(message: 'This value is not a valid URL.', normalizer: 'trim'),
+                new Assert\Url(requireTld: true),
+            ]),
         ])]
-        #[ApiProperty(description: 'References (URLs) associated with this document.')]
+        #[ApiProperty(description: 'References (URLs) associated with this document. At least one public link is required '
+            . 'when the judgement is already_public. Documents present before this requirement are excluded.')]
         public array $links,
         #[ApiProperty(schema: [
             'description' => 'The externalIds of other documents this document refers to. A document cannot refer to '

@@ -16,6 +16,6 @@ abstract class MinVwsWebTestCase extends WebTestCase
 
     protected static function getApplicationId(): ApplicationId
     {
-        return ApplicationId::SHARED;
+        return ApplicationId::PUBLIC;
     }
 }

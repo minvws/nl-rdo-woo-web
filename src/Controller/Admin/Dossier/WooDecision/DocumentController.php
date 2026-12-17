@@ -32,7 +32,7 @@ class DocumentController extends AbstractController
         self::ROUTE_NAME_DOSSIER_WOODECISION_DOCUMENT,
         methods: ['GET', 'POST'],
     )]
-    #[IsGranted('AuthMatrix.dossier.update', subject: 'dossier')]
+    #[IsGranted('AuthMatrix.document.read', subject: 'dossier')]
     public function document(
         Breadcrumbs $breadcrumbs,
         #[MapEntity(mapping: ['documentPrefix' => 'documentPrefix', 'dossierNumber' => 'dossierNumber'])] WooDecision $dossier,

@@ -1,0 +1,40 @@
+# The tenants that get a RabbitMQ vhost and user, and S3 buckets. kube:deps:up passes LOCAL_TENANTS.
+# Elasticsearch only has roles and users for minvws and minfin, from docker/elasticsearch/init.
+tenants: [minvws, minfin]
+
+# The images and passwords are the ones of compose.yml, synced by hand. Only for a local cluster.
+postgres:
+  enabled: true
+  image: postgres:17.12-trixie
+  storage: 5Gi
+
+redis:
+  enabled: true
+  image: ghcr.io/minvws/keydb:6.3.4-multi
+
+rabbitmq:
+  enabled: true
+  image: rabbitmq:3-management
+
+elasticsearch:
+  enabled: true
+  image: docker.elastic.co/elasticsearch/elasticsearch:8.19.25
+  heap: 1g
+  storage: 5Gi
+
+tika:
+  enabled: true
+  image: apache/tika:3.3.3.0
+
+clamav:
+  enabled: true
+  # The clamav bake target. kube:deps:up builds it and sets its tag.
+  image: woo-registry.localhost:5050/minvws/nl-rdo-woo-web-private/clamav:dev
+
+rustfs:
+  enabled: true
+  image: ghcr.io/rustfs/rustfs:1.0.7
+  storage: 5Gi
+  # Created for every tenant as <tenant>-<bucket>, like taskfiles/Taskfile.s3.yml.
+  buckets: [doc-bucket, batch-bucket, woo-index-bucket, upload-bucket, assets-bucket]
+  rcloneImage: rclone/rclone:1.76.0

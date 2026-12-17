@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Shared\Service\Storage;
 
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use SplFileInfo;
+use Webmozart\Assert\Assert;
 
 use function is_resource;
 
@@ -79,19 +81,20 @@ abstract class StorageService implements StorageAliveInterface
     protected function retrieve(string $remotePath, string $localPath): bool
     {
         $remoteStream = $this->remoteFilesystem->readStream($remotePath);
-        if (! is_resource($remoteStream)) {
+        if (! $remoteStream instanceof StreamInterface) {
             return false;
         }
 
         $localStream = $this->localFilesystem->createStream($localPath, 'w');
         if (! is_resource($localStream)) {
+            $remoteStream->close();
+
             return false;
         }
 
-        if (! $this->localFilesystem->copy($remoteStream, $localStream)) {
-            return false;
-        }
+        $resource = $remoteStream->detach();
+        Assert::resource($resource, 'stream');
 
-        return true;
+        return $this->localFilesystem->copy($resource, $localStream);
     }
 }

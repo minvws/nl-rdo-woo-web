@@ -12,17 +12,19 @@ use PublicationApi\Domain\Upload\UploadStatus;
 use PublicationApi\Domain\Upload\UploadValidationService;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Domain\Upload\StreamUpload;
 use Shared\Domain\Upload\UploadService;
-use Shared\Service\Storage\FileHashService;
 use Shared\Service\Uploader\UploadGroupId;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\ConstraintViolationList;
+use Webmozart\Assert\Assert;
 
 readonly class DocumentUploadProcessor
 {
     public function __construct(
         private DocumentUploadStatusService $documentUploadStatusService,
+        private StreamHasher $streamHasher,
         private UploadValidationService $uploadValidationService,
         private UploadService $uploadService,
     ) {
@@ -69,6 +71,8 @@ readonly class DocumentUploadProcessor
             return false;
         }
 
-        return $documentHash === FileHashService::calculatePsrStreamHash($stream);
+        Assert::true($stream->isSeekable(), 'Hashing a non-seekable stream would consume the content needed for upload.');
+
+        return $documentHash === $this->streamHasher->hash($stream);
     }
 }

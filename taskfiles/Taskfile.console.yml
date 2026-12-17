@@ -44,7 +44,7 @@ tasks:
       - task: cmd:woopie:user:create
         vars:
           TENANT: '{{ .TENANT }}'
-          CLI_ARGS: '{{ .CLI_ARGS | default "\"email@example.org\" \"full name\" --super-admin" }}'
+          CLI_ARGS: '{{ .CLI_ARGS | default "\"email@example.org\" \"full name\" --tenant-admin" }}'
 
   migrate:
     desc: Run (doctrine) database migrations

@@ -111,6 +111,58 @@ testcases:
   steps:
     - name: Create dossier
       request: {}
+    - name: Check dossier is complete in admin
+      keyword:
+        name: Verify WooDecision Is Complete In Admin
+    - name: Check dossier is not editable in admin
+      keyword:
+        name: Verify API Dossier Is Not Editable In Admin
+    - name: Open documents overview in admin
+      keyword:
+        name: Open WooDecision Documents In Admin
+    - name: Check documents overview is read only
+      keyword:
+        name: Verify WooDecision Documents Overview Is Read Only
+    - name: Open a document from the overview
+      keyword:
+        name: Open WooDecision Document From Overview
+    - name: Find a document via the overview search
+      keyword:
+        name: Find WooDecision Document Via Overview Search
+
+- title: Dossier with a missing document upload is incomplete in admin
+  steps:
+    - name: Create dossier without uploading the last document
+      request:
+        files:
+          documents:
+            - externalId: <PYTHON GUID>
+              file: files/dummy.txt
+              expected_response_status: 204
+            - externalId: <PYTHON GUID>
+              file: files/dummy.txt
+              expected_response_status: 204
+        expected_publication_status: concept
+    - name: Check dossier is incomplete in admin
+      keyword:
+        name: Verify WooDecision Is Incomplete In Admin
+    - name: Open documents overview in admin
+      keyword:
+        name: Open WooDecision Documents In Admin
+    - name: Check documents overview is read only
+      keyword:
+        name: Verify WooDecision Documents Overview Is Read Only
+    - name: Open a document from the overview
+      keyword:
+        name: Open WooDecision Document From Overview
+
+- title: Document of a published dossier is viewable in admin
+  steps:
+    - name: Create dossier
+      request: {}
+    - name: Open a document in admin
+      keyword:
+        name: Verify WooDecision Document Is Viewable In Admin
 
 - title: Happy flow with deep public validation
   steps:
@@ -127,9 +179,9 @@ testcases:
         files:
           mainDocument:
         expected_publication_status: concept
-    - name: Check in browser
+    - name: Check dossier is not editable in admin
       keyword:
-        name: Verify WooDecision In Admin
+        name: Verify API Dossier Is Not Editable In Admin
 
 - title: Create a non-public dossier
   steps:
@@ -665,11 +717,192 @@ testcases:
     - name: UploadStatus Is No Upload Required
       keyword:
         name: UploadStatus Is No Upload Required
-    - name: Public document page shows the public link
+    - name: Public document page shows the public link in the links field
       keyword:
-        name: Public Document Page Should Show Link
+        name: Public Document Page Should Show Links
         args:
           - https://voorbeeld.nl/reeds-openbaar
+    - name: Notification still shows the public link
+      keyword:
+        name: Public Document Notification Should Show Link
+        args:
+          - https://voorbeeld.nl/reeds-openbaar
+
+- title: Links of a document that is not already public are shown in their own field
+  steps:
+    - name: Create dossier
+      request:
+        body:
+          decision: not_public
+          documents:
+            - externalId: <PYTHON GUID>
+              inquiryNumbers: [E2E-CASE-001]
+              documentDate: "2020-06-01"
+              documentId: <ROBOT RANDOM INT>
+              familyId: 333
+              fileName: quality.doc
+              grounds: [<ROBOT RANDOMIZE>]
+              isSuspended: false
+              judgement: not_public
+              links: [https://voorbeeld.nl/eerste-link, https://voorbeeld.nl/tweede-link]
+              publicationContext: <ROBOT RANDOM CONTEXT>
+              refersTo: []
+              remark: "Niets op aan te merken"
+              sourceType: doc
+              threadId: 12345
+        files:
+          documents: []
+        expected_publication_status: published
+    - name: Public document page shows all links in the links field
+      keyword:
+        name: Public Document Page Should Show Links
+        args:
+          - https://voorbeeld.nl/eerste-link
+          - https://voorbeeld.nl/tweede-link
+
+- title: Already public document without a public link is rejected
+  steps:
+    - name: Create dossier
+      request:
+        body:
+          documents:
+            - externalId: <PYTHON GUID>
+              inquiryNumbers: [E2E-CASE-001]
+              documentDate: "2020-06-01"
+              documentId: <ROBOT RANDOM INT>
+              familyId: 333
+              fileName: quality.doc
+              grounds: [<ROBOT RANDOMIZE>]
+              isSuspended: false
+              judgement: already_public
+              links: []
+              publicationContext: <ROBOT RANDOM CONTEXT>
+              refersTo: []
+              remark: "Niets op aan te merken"
+              sourceType: doc
+              threadId: 12345
+        expected_response_status: 422
+    - name: Verify the missing public link is reported
+      keyword:
+        name: Previous Response Should Contain Violation
+        args:
+          - documents[0].links
+          - A public link is required for an already public document.
+
+- title: Already public document with an invalid public link is rejected
+  steps:
+    - name: Create dossier
+      request:
+        body:
+          documents:
+            - externalId: <PYTHON GUID>
+              inquiryNumbers: [E2E-CASE-001]
+              documentDate: "2020-06-01"
+              documentId: <ROBOT RANDOM INT>
+              familyId: 333
+              fileName: quality.doc
+              grounds: [<ROBOT RANDOMIZE>]
+              isSuspended: false
+              judgement: already_public
+              links: [not-a-valid-url]
+              publicationContext: <ROBOT RANDOM CONTEXT>
+              refersTo: []
+              remark: "Niets op aan te merken"
+              sourceType: doc
+              threadId: 12345
+        expected_response_status: 422
+    - name: Verify the invalid public link is reported
+      keyword:
+        name: Previous Response Should Contain Violation
+        args:
+          - documents[0].links[0]
+          - This value is not a valid URL.
+
+- title: Removing the public link of an already public document is rejected and keeps the link
+  steps:
+    - name: Create dossier
+      request:
+        body:
+          documents:
+            - externalId: <PYTHON GUID>
+              inquiryNumbers: [E2E-CASE-001]
+              documentDate: "2020-06-01"
+              documentId: <ROBOT RANDOM INT>
+              familyId: 333
+              fileName: quality.doc
+              grounds: [<ROBOT RANDOMIZE>]
+              isSuspended: false
+              judgement: already_public
+              links: [https://voorbeeld.nl/reeds-openbaar]
+              publicationContext: <ROBOT RANDOM CONTEXT>
+              refersTo: []
+              remark: "Niets op aan te merken"
+              sourceType: doc
+              threadId: 12345
+        files:
+          documents: []
+        expected_publication_status: published
+    - name: Remove the public link
+      keyword:
+        name: Remove Links From First Document
+    - name: Re-send without the public link
+      reuse_previous_request: true
+      request:
+        expected_response_status: 422
+    - name: Verify the missing public link is reported
+      keyword:
+        name: Previous Response Should Contain Violation
+        args:
+          - documents[0].links
+          - A public link is required for an already public document.
+    - name: Verify the public link is kept
+      keyword:
+        name: First Document Should Have Link
+        args:
+          - https://voorbeeld.nl/reeds-openbaar
+
+- title: Adding an already public document without a public link to an existing dossier is rejected
+  steps:
+    - name: Create dossier
+      request:
+        body:
+          documents:
+            - externalId: <PYTHON GUID>
+              inquiryNumbers: [E2E-CASE-001]
+              documentDate: "2020-06-01"
+              documentId: <ROBOT RANDOM INT>
+              familyId: 333
+              fileName: quality.doc
+              grounds: [<ROBOT RANDOMIZE>]
+              isSuspended: false
+              judgement: already_public
+              links: [https://voorbeeld.nl/reeds-openbaar]
+              publicationContext: <ROBOT RANDOM CONTEXT>
+              refersTo: []
+              remark: "Niets op aan te merken"
+              sourceType: doc
+              threadId: 12345
+        files:
+          documents: []
+        expected_publication_status: published
+    - name: Add a document without a public link
+      keyword:
+        name: Add Already Public Document Without Link
+    - name: Re-send with the new document
+      reuse_previous_request: true
+      request:
+        expected_response_status: 422
+    - name: Verify the missing public link is reported
+      keyword:
+        name: Previous Response Should Contain Violation
+        args:
+          - documents[1].links
+          - A public link is required for an already public document.
+    - name: Verify the new document was not added
+      keyword:
+        name: WooDecision Should Have Document Count
+        args:
+          - 1
 
 - title: Create dossier without a period
   steps:

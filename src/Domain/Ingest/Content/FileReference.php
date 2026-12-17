@@ -4,37 +4,31 @@ declare(strict_types=1);
 
 namespace Shared\Domain\Ingest\Content;
 
-use GuzzleHttp\Psr7\Utils;
-
-use function fwrite;
-use function rewind;
+use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\StreamInterface;
 
 readonly class FileReference implements FileReferenceInterface
 {
     public function __construct(
         private string $contents,
+        private StreamFactoryInterface $streamFactory,
     ) {
     }
 
-    public static function forContentExtractOptions(ContentExtractOptions $options): self
-    {
+    public static function forContentExtractOptions(
+        ContentExtractOptions $options,
+        StreamFactoryInterface $streamFactory,
+    ): self {
         $fileContents = $options->getFileContents();
         if ($fileContents === null) {
             throw ContentExtractException::forNoFileContentsInContentExtractOptions();
         }
 
-        return new self($fileContents);
+        return new self($fileContents, $streamFactory);
     }
 
-    /**
-     * @return resource
-     */
-    public function getStream()
+    public function getStream(): StreamInterface
     {
-        $stream = Utils::tryFopen('php://memory', 'r+');
-        fwrite($stream, $this->contents);
-        rewind($stream);
-
-        return $stream;
+        return $this->streamFactory->createStream($this->contents);
     }
 }

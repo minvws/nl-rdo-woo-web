@@ -1,0 +1,78 @@
+{{- if .Values.elasticsearch.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: elasticsearch
+  labels: {{- include "deps.labels" (list $ "elasticsearch") | nindent 4 }}
+data:
+  elasticsearch.yml: {{ .Files.Get "files/elasticsearch/elasticsearch.yml" | quote }}
+---
+# init.sh reaches it as elasticsearch:9200.
+apiVersion: v1
+kind: Service
+metadata:
+  name: elasticsearch
+  labels: {{- include "deps.labels" (list $ "elasticsearch") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "elasticsearch") | nindent 4 }}
+  ports:
+    - name: http
+      port: 9200
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: elasticsearch
+  labels: {{- include "deps.labels" (list $ "elasticsearch") | nindent 4 }}
+spec:
+  serviceName: elasticsearch
+  replicas: 1
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "elasticsearch") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "elasticsearch") | nindent 8 }}
+      annotations:
+        checksum/config: {{ .Files.Get "files/elasticsearch/elasticsearch.yml" | sha256sum }}
+    spec:
+      containers:
+        - name: elasticsearch
+          image: {{ .Values.elasticsearch.image }}
+          env:
+            - name: discovery.type
+              value: single-node
+            - name: ES_JAVA_OPTS
+              value: -Xms{{ .Values.elasticsearch.heap }} -Xmx{{ .Values.elasticsearch.heap }}
+            - name: xpack.security.enabled
+              value: "true"
+            # init.sh logs in with elastic:secret.
+            - name: ELASTIC_PASSWORD
+              value: secret
+          ports:
+            - name: http
+              containerPort: 9200
+          readinessProbe:
+            exec:
+              command:
+                - curl
+                - -fsS
+                - -o
+                - /dev/null
+                - -u
+                - elastic:secret
+                - http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/elasticsearch/data
+            - name: config
+              mountPath: /usr/share/elasticsearch/config/elasticsearch.yml
+              subPath: elasticsearch.yml
+      volumes:
+        - name: config
+          configMap:
+            name: elasticsearch
+  volumeClaimTemplates: {{- include "deps.dataClaim" .Values.elasticsearch.storage | nindent 4 }}
+{{- end }}

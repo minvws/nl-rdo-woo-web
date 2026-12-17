@@ -10,14 +10,18 @@ use Admin\Form\User\EnableUserFormType;
 use Admin\Form\User\ResetPasswordFormType;
 use Admin\Form\User\ResetTwoFactorAuthFormType;
 use Admin\Form\User\UserCreateFormType;
+use Admin\Form\User\UserFilterFormType;
 use Admin\Form\User\UserInfoFormType;
 use Shared\Domain\Organisation\Organisation;
+use Shared\Domain\Organisation\OrganisationRepository;
 use Shared\Service\PaginatorFactory;
 use Shared\Service\Security\Authorization\AuthorizationMatrix;
 use Shared\Service\Security\Authorization\AuthorizationMatrixFilter;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
+use Shared\Service\Security\UserFilter;
 use Shared\Service\Security\UserRepository;
+use Shared\Service\Security\ViewModel\UserViewFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\FormInterface;
@@ -25,7 +29,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Webmozart\Assert\Assert;
+
+use function is_string;
 
 class UserController extends AbstractController
 {
@@ -43,6 +51,8 @@ class UserController extends AbstractController
         private readonly AuthorizationMatrix $authorizationMatrix,
         private readonly PaginatorFactory $paginatorFactory,
         private readonly Security $security,
+        private readonly OrganisationRepository $organisationRepository,
+        private readonly UserViewFactory $userViewFactory,
     ) {
     }
 
@@ -57,46 +67,49 @@ class UserController extends AbstractController
             $request->getSession()->remove(self::RESET_USER_KEY);
         }
 
-        $organisation = $this->authorizationMatrix->getActiveOrganisation();
+        $isOrganisationOnly = $this->authorizationMatrix->hasFilter('user', 'read', AuthorizationMatrixFilter::ORGANISATION_ONLY);
+        $filterForm = $this->createForm(UserFilterFormType::class, null, [
+            'locked_organisation' => $isOrganisationOnly ? $this->authorizationMatrix->getActiveOrganisation() : null,
+        ]);
+        $filterForm->handleRequest($request);
 
-        $activeUsersPaginator = $this->paginatorFactory->createForQuery(
-            key: 'au',
-            query: $this->repository->findActiveUsersForOrganisationQuery($organisation),
+        $filter = $this->createFilter($filterForm);
+
+        $users = $this->paginatorFactory->createForQuery(
+            key: 'u',
+            query: $this->repository->findByFilterQuery($filter),
             defaultSortField: 'u.name',
         );
-
-        $deactivatedUsersPaginator = $this->paginatorFactory->createForQuery(
-            key: 'du',
-            query: $this->repository->findDeactivatedUsersForOrganisationQuery($organisation),
-            defaultSortField: 'u.name',
-        );
-
-        /** @var User $user */
-        $user = $this->getUser();
-        if ($user->hasRole('ROLE_SUPER_ADMIN') || $user->hasRole('ROLE_ADMIN')) {
-            $activeAdminsPaginator = $this->paginatorFactory->createForQuery(
-                key: 'aa',
-                query: $this->repository->findActiveAdminsQuery(),
-                defaultSortField: 'u.name',
-            );
-
-            $deactivatedAdminsPaginator = $this->paginatorFactory->createForQuery(
-                key: 'da',
-                query: $this->repository->findDeactivatedAdminsQuery(),
-                defaultSortField: 'u.name',
-            );
-        } else {
-            $activeAdminsPaginator = null;
-            $deactivatedAdminsPaginator = null;
-        }
+        Assert::allIsInstanceOf($users, User::class);
+        $users->setItems($this->userViewFactory->makeCollection($users));
 
         return $this->render('admin/user/index.html.twig', [
-            'activeUsers' => $activeUsersPaginator,
-            'deactivatedUsers' => $deactivatedUsersPaginator,
-            'activeAdmins' => $activeAdminsPaginator,
-            'deactivatedAdmins' => $deactivatedAdminsPaginator,
-            'role_descriptions' => Roles::roleDescriptions(),
+            'users' => $users,
+            'filterForm' => $filterForm,
         ]);
+    }
+
+    private function createFilter(FormInterface $form): UserFilter
+    {
+        $organisationId = $form->get('organisation')->getData();
+        $organisation = is_string($organisationId) && $organisationId !== UserFilterFormType::SITEWIDE_ONLY
+            ? $this->organisationRepository->find(Uuid::fromString($organisationId))
+            : null;
+
+        $search = $form->get('q')->getData();
+        $role = $form->get('role')->getData();
+
+        return new UserFilter(
+            search: is_string($search) && $search !== '' ? $search : null,
+            organisation: $organisation,
+            onlySitewideRoles: $organisationId === UserFilterFormType::SITEWIDE_ONLY,
+            role: is_string($role) ? $role : null,
+            isEnabled: match ($form->get('status')->getData()) {
+                UserFilterFormType::STATUS_ACTIVE => true,
+                UserFilterFormType::STATUS_DEACTIVATED => false,
+                default => null,
+            },
+        );
     }
 
     #[Route('/balie/gebruiker/new', self::ROUTE_NAME_USER_CREATE, methods: ['GET', 'POST'])]
@@ -107,13 +120,21 @@ class UserController extends AbstractController
 
         $userForm->handleRequest($request);
         if ($userForm->isSubmitted() && $userForm->isValid()) {
-            /** @var array{name: string, email: string, roles: array<array-key, string>, organisation: Organisation} $data */
-            $data = $userForm->getData();
+            $name = $userForm->get('name')->getData();
+            Assert::string($name);
+
+            $email = $userForm->get('email')->getData();
+            Assert::string($email);
+
+            $selectedOrganisation = $userForm->get('organisation')->getData();
+            $organisation = $selectedOrganisation instanceof Organisation
+                ? $selectedOrganisation
+                : $this->authorizationMatrix->getActiveOrganisation();
             ['plainPassword' => $plainPassword, 'user' => $user] = $this->userService->createUser(
-                name: $data['name'],
-                email: $data['email'],
-                roles: $data['roles'],
-                organisation: $this->authorizationMatrix->getActiveOrganisation(),
+                name: $name,
+                email: $email,
+                roles: $this->getSelectedRoles($userForm),
+                organisation: $organisation,
             );
 
             // We need to save the user id and password in the session so we can show it on the next page.
@@ -176,28 +197,27 @@ class UserController extends AbstractController
         }
 
         if (
-            $this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::ORGANISATION_ONLY)
-            && $user->getOrganisation() !== $this->authorizationMatrix->getActiveOrganisation()
+            $this->authorizationMatrix->hasFilter('user', 'update', AuthorizationMatrixFilter::ORGANISATION_ONLY)
+            && (! $user->hasOrganisationRole() || $user->getOrganisation() !== $this->authorizationMatrix->getActiveOrganisation())
         ) {
             $this->addFlash('backend', ['danger' => $this->translator->trans('admin.user.error.edit_other_organisation_account_not_allowed')]);
 
             return $this->redirectToRoute('app_admin_users');
         }
 
-        if ($user->hasRole(Roles::ROLE_SUPER_ADMIN) && ! $this->security->isGranted('AuthMatrix.super_admin.update')) {
-            $this->addFlash('backend', ['danger' => $this->translator->trans('admin.user.error.edit_super_admin_not_allowed')]);
-
-            return $this->redirectToRoute('app_admin_users');
+        $isReadOnly = $user->hasSitewideRole() && ! $this->security->isGranted('AuthMatrix.tenant_admin.update');
+        if ($isReadOnly && $request->isMethod('POST')) {
+            throw $this->createAccessDeniedException();
         }
 
-        $userInfoForm = $this->createForm(UserInfoFormType::class, $user);
+        $userInfoForm = $this->createForm(UserInfoFormType::class, $user, ['disabled' => $isReadOnly]);
         $userResetPasswordForm = $this->createForm(ResetPasswordFormType::class);
         $userResetTwoFactorAuthForm = $this->createForm(ResetTwoFactorAuthFormType::class);
         $userDisableForm = $this->createForm(DisableUserFormType::class);
         $userEnableForm = $this->createForm(EnableUserFormType::class);
 
         // Handle all forms that may be submitted
-        $response = $this->handleInfoForm($userInfoForm, $request, $user) ??
+        $response = $isReadOnly ? null : $this->handleInfoForm($userInfoForm, $request, $user) ??
             $this->handleResetPasswordForm($userResetPasswordForm, $request, $user) ??
             $this->handleResetTwoFactorAuthForm($userResetTwoFactorAuthForm, $request, $user) ??
             $this->handleDisableForm($userDisableForm, $request, $user) ??
@@ -208,6 +228,8 @@ class UserController extends AbstractController
 
         return $this->render('admin/user/edit.html.twig', [
             'user' => $user,
+            'user_view' => $this->userViewFactory->make($user),
+            'is_read_only' => $isReadOnly,
             'user_info' => $userInfoForm,
             'user_reset_password' => $userResetPasswordForm,
             'user_reset_two_factor_auth' => $userResetTwoFactorAuthForm,
@@ -228,10 +250,15 @@ class UserController extends AbstractController
         /** @var User $loggedInUser */
         $loggedInUser = $this->getUser();
 
-        /** @var array<array-key, string> $roles */
-        $roles = $form->get('roles')->getData();
+        $organisation = $form->get('organisation')->getData();
 
-        $this->userService->updateRoles($loggedInUser, $unchangedUser, $user, $roles);
+        $this->userService->updateRoles(
+            $loggedInUser,
+            $unchangedUser,
+            $user,
+            $this->getSelectedRoles($form),
+            $organisation instanceof Organisation ? $organisation : null,
+        );
 
         $this->addFlash('backend', ['success' => $this->translator->trans('admin.user.user_modified')]);
 
@@ -326,5 +353,22 @@ class UserController extends AbstractController
             'mode' => 'modified',
             'user' => $user,
         ]);
+    }
+
+    /**
+     * @return list<value-of<Role>>
+     */
+    private function getSelectedRoles(FormInterface $form): array
+    {
+        $roleValues = $form->get('roles')->getData();
+        Assert::isArray($roleValues);
+        Assert::allString($roleValues);
+
+        $roles = [];
+        foreach ($roleValues as $roleValue) {
+            $roles[] = Role::from($roleValue)->value;
+        }
+
+        return $roles;
     }
 }

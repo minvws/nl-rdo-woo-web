@@ -12,7 +12,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Shared\Domain\Organisation\Organisation;
 use Shared\Domain\Organisation\OrganisationRepository;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
 use Shared\Service\Totp;
 use Shared\Tests\Unit\UnitTestCase;
@@ -62,7 +62,7 @@ class UserCreateTest extends UnitTestCase
             ->andReturn($organisation);
         $this->organisationRepository->expects('getLimited')->never();
 
-        $this->expectUserCreated('foo', 'foo@bar.baz', Roles::ROLE_VIEW_ACCESS, $organisation);
+        $this->expectUserCreated('foo', 'foo@bar.baz', Role::VIEW_ACCESS->value, $organisation);
 
         $statusCode = $this->commandTester->execute(
             ['email' => 'foo@bar.baz', 'name' => 'foo'],
@@ -78,17 +78,17 @@ class UserCreateTest extends UnitTestCase
         self::assertStringContainsString(' - recovery-code', $display);
     }
 
-    public function testExecuteWithSuperAdminOptionCreatesSuperAdmin(): void
+    public function testExecuteWithTenantAdminOptionCreatesTenantAdmin(): void
     {
         $organisation = Mockery::mock(Organisation::class);
 
         $this->organisationRepository->expects('oldest')
             ->andReturn($organisation);
 
-        $this->expectUserCreated('foo', 'foo@bar.baz', Roles::ROLE_SUPER_ADMIN, $organisation);
+        $this->expectUserCreated('foo', 'foo@bar.baz', Role::TENANT_ADMIN->value, $organisation);
 
         $statusCode = $this->commandTester->execute(
-            ['email' => 'foo@bar.baz', 'name' => 'foo', '--super-admin' => true],
+            ['email' => 'foo@bar.baz', 'name' => 'foo', '--tenant-admin' => true],
             ['interactive' => false],
         );
 
@@ -104,7 +104,7 @@ class UserCreateTest extends UnitTestCase
         $this->organisationRepository->expects('getLimited')
             ->andReturn(new ArrayCollection([$organisation]));
 
-        $this->expectUserCreated('foo', 'foo@bar.baz', Roles::ROLE_VIEW_ACCESS, $organisation);
+        $this->expectUserCreated('foo', 'foo@bar.baz', Role::VIEW_ACCESS->value, $organisation);
 
         $statusCode = $this->commandTester->execute(['email' => 'foo@bar.baz', 'name' => 'foo']);
 
@@ -127,7 +127,7 @@ class UserCreateTest extends UnitTestCase
         $this->organisationRepository->expects('getLimited')
             ->andReturn(new ArrayCollection([$organisationA, $organisationB]));
 
-        $this->expectUserCreated('foo', 'foo@bar.baz', Roles::ROLE_VIEW_ACCESS, $organisationB);
+        $this->expectUserCreated('foo', 'foo@bar.baz', Role::VIEW_ACCESS->value, $organisationB);
 
         $this->commandTester->setInputs(['Organisation B']);
         $statusCode = $this->commandTester->execute(['email' => 'foo@bar.baz', 'name' => 'foo']);
@@ -147,7 +147,7 @@ class UserCreateTest extends UnitTestCase
             ->andReturn($organisation);
 
         $this->userService->expects('createUser')
-            ->with('foo', 'foo@bar.baz', [Roles::ROLE_VIEW_ACCESS], $organisation)
+            ->with('foo', 'foo@bar.baz', [Role::VIEW_ACCESS->value], $organisation)
             ->andThrow(Mockery::mock(UniqueConstraintViolationException::class));
 
         $statusCode = $this->commandTester->execute(

@@ -22,11 +22,12 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\Inquiry;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\DocumentId;
 use Shared\ValueObject\DocumentNumber;
 use Shared\ValueObject\ExternalId;
+use Shared\ValueObject\PublicationContext;
 use Shared\ValueObject\Url;
 
 final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
@@ -34,7 +35,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
     private ApiUrlGenerator&MockInterface $apiUrlGenerator;
     private DocumentUploadStatusService&MockInterface $documentUploadStatusService;
     private InquiryLinkFactory&MockInterface $inquiryLinkFactory;
-    private PublicUrlGenerator&MockInterface $publicUrlGenerator;
+    private PublicUrlBuilder&MockInterface $publicUrlBuilder;
     private WooDecisionRelatedDocumentResponseDtoFactory&MockInterface $relatedDocumentResponseDtoFactory;
     private WooDecisionDocumentResponseDtoFactory $factory;
 
@@ -45,14 +46,14 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
         $this->apiUrlGenerator = Mockery::mock(ApiUrlGenerator::class);
         $this->documentUploadStatusService = Mockery::mock(DocumentUploadStatusService::class);
         $this->inquiryLinkFactory = Mockery::mock(InquiryLinkFactory::class);
-        $this->publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
+        $this->publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
         $this->relatedDocumentResponseDtoFactory = Mockery::mock(WooDecisionRelatedDocumentResponseDtoFactory::class);
 
         $this->factory = new WooDecisionDocumentResponseDtoFactory(
             $this->apiUrlGenerator,
             $this->documentUploadStatusService,
             $this->inquiryLinkFactory,
-            $this->publicUrlGenerator,
+            $this->publicUrlBuilder,
             $this->relatedDocumentResponseDtoFactory,
         );
     }
@@ -63,7 +64,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
         $document = new Document();
         $document->setJudgement(Judgement::PUBLIC);
         $documentNumber = DocumentNumber::fromString('prefix-1-1');
-        $document->setDocumentNumber($documentNumber);
+        $document->setPublicationContext(PublicationContext::fromString('prefix-1'));
         $document->setDocumentId(DocumentId::create('1'));
         $wooDecision->addDocument($document);
 
@@ -71,7 +72,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
             ->expects('buildUrlFromRoute')
             ->andReturn(Url::create('https://example.com/upload'));
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->never();
 
@@ -88,7 +89,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
         $result = $this->factory->fromWooDecision($wooDecision);
 
         $this->assertCount(1, $result);
-        self::assertSame($documentNumber, $result[0]->documentNumber);
+        self::assertEquals($documentNumber, $result[0]->documentNumber);
 
         $halLinks = $result[0]->halLinks;
         $links = $halLinks->jsonSerialize();
@@ -104,7 +105,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
         $document = new Document();
         $document->setJudgement(Judgement::PUBLIC);
         $documentNumber = DocumentNumber::fromString('prefix-1-1');
-        $document->setDocumentNumber($documentNumber);
+        $document->setPublicationContext(PublicationContext::fromString('prefix-1'));
         $document->setDocumentId(DocumentId::create('1'));
         $wooDecision->addDocument($document);
 
@@ -116,7 +117,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
             ->once()
             ->andReturn(Url::create('https://example.com/upload'));
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->once()
             ->with(DocumentController::ROUTE_NAME_DOCUMENT_DETAIL, [
@@ -126,7 +127,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
             ])
             ->andReturn($publicUrl);
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->once()
             ->with(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, Mockery::type('array'))
@@ -145,7 +146,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
         $result = $this->factory->fromWooDecision($wooDecision);
 
         $this->assertCount(1, $result);
-        self::assertSame($documentNumber, $result[0]->documentNumber);
+        self::assertEquals($documentNumber, $result[0]->documentNumber);
 
         $halLinks = $result[0]->halLinks;
         $links = $halLinks->jsonSerialize();
@@ -163,7 +164,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
 
         $document = new Document();
         $document->setJudgement(Judgement::PUBLIC);
-        $document->setDocumentNumber(DocumentNumber::fromString('prefix-1-1'));
+        $document->setPublicationContext(PublicationContext::fromString('prefix-1'));
         $document->setDocumentId(DocumentId::create('1'));
         $document->addInquiry($inquiry);
 
@@ -206,7 +207,7 @@ final class WooDecisionDocumentResponseDtoFactoryTest extends UnitTestCase
         $wooDecision = $this->createWooDecision(DossierStatus::PREVIEW);
         $document = new Document();
         $document->setJudgement(Judgement::PUBLIC);
-        $document->setDocumentNumber(DocumentNumber::fromString('prefix-1-1'));
+        $document->setPublicationContext(PublicationContext::fromString('prefix-1'));
         $document->setDocumentId(DocumentId::create('1'));
         $wooDecision->addDocument($document);
 

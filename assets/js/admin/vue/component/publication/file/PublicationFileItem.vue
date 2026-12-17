@@ -13,7 +13,7 @@ import { findFileTypeLabelByValue } from './helper';
 import { PublicationFileTypes } from './interface';
 
 interface Props {
-  canDelete: boolean;
+  canDelete?: boolean;
   class?: Record<string, boolean> | string;
   id: string;
   date: string;

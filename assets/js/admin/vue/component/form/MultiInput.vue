@@ -12,16 +12,16 @@ interface Props {
   buttonText: string;
   buttonTextMultiple?: string;
   e2eName?: string;
-  errors: string[];
+  errors?: string[];
   helpText?: string;
   immutableValues?: string[];
-  isInvalid: boolean;
+  isInvalid?: boolean;
   legend: string;
   minLength?: number;
   maxLength?: number;
   name?: string;
-  options: string[];
-  values: string[];
+  options?: string[];
+  values?: string[];
 }
 
 interface Emits {

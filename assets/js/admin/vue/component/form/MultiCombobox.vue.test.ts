@@ -88,6 +88,11 @@ describe('The "<MultiCombobox />" component', () => {
   const getComboboxComponents = (component: VueWrapper) =>
     component.findAllComponents({ name: 'Combobox' });
 
+  beforeEach(() => {
+    mockedDeleteItem.mockClear();
+    mockedUpdateItem.mockClear();
+  });
+
   test('should display a <MultiInput /> component', async () => {
     const multiInputComponent = getMultiInputComponent(await createComponent());
 
@@ -110,11 +115,6 @@ describe('The "<MultiCombobox />" component', () => {
   ) => {
     await getComboboxComponents(component)[0].vm.$emit(eventName, value);
   };
-
-  beforeEach(() => {
-    mockedDeleteItem.mockClear();
-    mockedUpdateItem.mockClear();
-  });
 
   test('should display a <Combobox /> component for each of the provided values', async () => {
     const component = await createComponent();

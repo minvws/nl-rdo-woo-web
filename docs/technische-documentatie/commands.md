@@ -26,7 +26,6 @@
     - [Generate database key](#generate-database-key)
     - [Generate auditlog key](#generate-auditlog-key)
     - [Normalize document grounds](#normalize-document-grounds)
-    - [Generate publication context](#generate-publication-context)
   - [Development commands](#development-commands)
     - [SQL dump](#sql-dump)
     - [Clean sheet](#clean-sheet)
@@ -37,12 +36,13 @@
 
 `bin/console` takes two options that decide which kernel is booted:
 
-| Option           | Required | Values                                                   | Falls back to             |
-|------------------|----------|----------------------------------------------------------|---------------------------|
-| `--tenant`, `-T` | yes      | `minvws`, `minfin`, `minbuza`, `minocw`                  | nothing — it is mandatory |
-| `--id`, `-i`     | no       | `admin`, `public`, `publication_api`, `worker`, `shared` | `APP_ID`, then `shared`   |
+| Option           | Required             | Values                                         | Falls back to             |
+|------------------|----------------------|------------------------------------------------|---------------------------|
+| `--tenant`, `-T` | yes                  | `minvws`, `minfin`, `minbuza`, `minocw`        | nothing — it is mandatory |
+| `--id`, `-i`     | unless `APP_ID` set  | `admin`, `public`, `publication_api`, `worker` | `APP_ID`                  |
 
-`--tenant` is mandatory; the command exits with an error if it is missing.
+`--tenant` is mandatory; the command exits with an error if it is missing. `--id` is mandatory unless `APP_ID` is set;
+without either, or with an invalid value, the command exits with an error that lists the valid values.
 
 `--id` selects the application. It matters because `Shared\Kernel` compiles a separate container per (tenant,
 application, environment) and loads `apps/<id>/config` for that application only, so **a command defined inside an
@@ -138,7 +138,7 @@ Checks if there are pages that are not yet indexed in ElasticSearch.
 
 ```shell
 bin/console --tenant=minvws woopie:index:alias <index> <alias>
-bin/console --tenant=minvws woopie:index:create <name> [--read] [--write]
+bin/console --tenant=minvws woopie:index:create <name> [--read] [--write] [--if-not-exists]
 bin/console --tenant=minvws woopie:index:delete <index>
 ```
 
@@ -152,6 +152,10 @@ index straight away, which is what the local setup does:
 bin/console --tenant=minvws woopie:index:create minvws-initial --read --write
 ```
 
+The command fails when the index already exists. With `--if-not-exists` it succeeds without changes instead, and also
+when an alias it would set already exists, so after a rollover it doesn't move the aliases to a new, empty index. The
+Kubernetes chart runs it like that after every deploy.
+
 ### Ingestion
 
 ```shell
@@ -159,7 +163,8 @@ bin/console --tenant=minvws woopie:ingest:dossier <prefix> <dossierNumber> [--fo
 ```
 
 Starts the ingestion of a dossier. Both the document prefix and the dossier number are required. Add `--force-refresh`
-to skip any caching.
+to request reprocessing. For PDF documents in a Woo decision dossier, this also re-extracts metadata with Tika
+instead of reusing the result cached by file hash. Other PDF entity types continue to use the metadata cache.
 
 In order for this to run, you must have the workers/consumers running. This can be done with
 
@@ -174,11 +179,11 @@ from anywhere else add `--id=admin`, see
 [Selecting a tenant and an application](#selecting-a-tenant-and-an-application).
 
 ```shell
-bin/console --tenant=minvws woopie:user:create "<email>" "<fullname>" [--super-admin]
+bin/console --tenant=minvws woopie:user:create "<email>" "<fullname>" [--tenant-admin]
 ```
 
-Creates a new user with the given email address and name. When the `--super-admin` (`-s`) flag is given, the user is
-granted the super-admin role.
+Creates a new user with the given email address and name. When the `--tenant-admin` (`-t`) flag is given, the user is
+granted the tenant admin role.
 
 This command will generate a random password, 2fa token and 2fa recovery tokens. The password must be
 changed on first login and is only visible during this creation period.
@@ -189,6 +194,25 @@ bin/console --tenant=minvws woopie:user:view <email>
 
 Retrieves the 2fa token of the user with the given email address, and displays it as a QR code when `qrencode` is
 installed. Everything EXCEPT the password can be viewed.
+
+```shell
+bin/console --tenant=minvws woopie:user:totp-code <email>
+```
+
+Shows the current 2fa code of the user with the given email address, and how many seconds it stays valid. Useful in
+a local environment, such as the k3d cluster, where you don't want to add every test user to an authenticator app. It
+gives no access that `woopie:user:view` doesn't: that command already shows the 2fa token the codes are made from.
+
+```shell
+bin/console --tenant=minvws woopie:user:ensure <email> <fullname> --password=<password> [--totp-secret=<base32>] [--tenant-admin] [--platform-admin]
+```
+
+Creates the user when it doesn't exist, like `woopie:user:create`, or updates it when it does. Either way it gets the given
+password, which doesn't have to be changed at the next login, and with `--totp-secret` the given 2fa secret (at least 16
+base32 characters). Without it, a new user gets a random 2fa secret and an existing user keeps theirs. `--tenant-admin`
+and `--platform-admin` give the user those roles, together if both are given; an existing user keeps their other roles,
+and a new user without either gets read-only access. Meant for local
+environments: the k3d cluster runs it for a default tenant admin per tenant, see [kube/README.md](../../kube/README.md).
 
 ```shell
 bin/console --tenant=minvws woopie:user:reset <email>
@@ -249,8 +273,9 @@ publication API and worker applications, and each one runs its own post-deploy a
 happens. Locally, `task refresh` runs it for `worker`, `publication_api` and `admin` in turn; `task postdeploy
 APPLICATION_ID=<id>` runs a single one.
 
-For the admin application this currently only ensures all required `ContentPage` records exist, but more actions will be
-added in the future.
+For the worker application it ensures all required `ContentPage` records exist and, on a new environment, runs the
+initial tenant setup. The admin and publication API applications currently have nothing to do: the release package
+already holds the OpenAPI specs in `public/api/`.
 
 ### BatchDownload refresh
 
@@ -312,15 +337,6 @@ bin/console --tenant=minvws woopie:normalize-document-grounds <mapping> [--dry-r
 Normalize the 'grounds' values for woo-decision documents based on an Excel input file as mapping. The path to that
 spreadsheet is required. Changed documents are re-indexed by default; use `--no-dispatch-reindex` to disable that.
 Use `--dry-run` (`-d`) to see what would change without writing anything.
-
-### Generate publication context
-
-```shell
-bin/console --tenant=minvws woopie:document:generate-document-publication-context [--dry-run]
-```
-
-Generate the publicationContext of existing documents that do not have one yet. This is a temporary migration command and is no
-longer needed once every document has a publicationContext and the database enforces that value.
 
 ## Development commands
 

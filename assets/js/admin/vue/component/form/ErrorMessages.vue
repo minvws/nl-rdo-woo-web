@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 interface Props {
   id?: string;
-  messages: string[];
+  messages?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {

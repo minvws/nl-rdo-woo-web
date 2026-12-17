@@ -28,7 +28,7 @@ describe('The "Icon" component', () => {
   test('should render an svg element with the provided color and name', () => {
     const svgElement = getSvg(createComponent());
     expect(svgElement.classes()).toContain('mocked-color');
-    expect(svgElement.find('use').attributes('href')).toBe(
+    expect(svgElement.find('use').attributes('xlink:href')).toBe(
       `/img/admin/icons.svg?${__GIT_HASH__}#mocked-name`,
     );
   });

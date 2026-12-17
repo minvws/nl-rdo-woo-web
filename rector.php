@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Utils\Rector\AddArrayKeyToGenericArrayTypeRector;
 use Rector\Config\RectorConfig;
+use Rector\CodingStyle\Rector\FuncCall\StrictInArrayRector;
 use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
@@ -38,6 +39,7 @@ return RectorConfig::configure()
     ->withrules([
         AddArrayKeyToGenericArrayTypeRector::class,
         ExplicitNullableObjectInstanceRector::class,
+        StrictInArrayRector::class,
     ])
     ->withSkip([
         RemoveReflectionSetAccessibleCallsRector::class,

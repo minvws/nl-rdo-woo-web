@@ -14,6 +14,7 @@ use Shared\Domain\Publication\Dossier\Type\DossierType;
 use Shared\ValueObject\ExternalId;
 use SortDirection;
 use Symfony\Component\Uid\Uuid;
+use Webmozart\Assert\Assert;
 
 /**
  * @extends ServiceEntityRepository<AbstractDossier>
@@ -132,5 +133,40 @@ class DossierRepository extends ServiceEntityRepository
             ->setParameter('organisation', $organisation)
             ->getQuery()
             ->getOneOrNullResult() !== null;
+    }
+
+    public function countDossiersWithoutSubject(): int
+    {
+        $count = $this->createQueryBuilder('dos')
+            ->select('COUNT(dos.id)')
+            ->where('dos.subject IS NULL')
+            ->andWhere('dos.status <> :conceptStatus')
+            ->setParameter('conceptStatus', DossierStatus::CONCEPT)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        Assert::numeric($count);
+
+        return (int) $count;
+    }
+
+    /**
+     * @return array<int, AbstractDossier>
+     */
+    public function getDossiersWithoutSubject(int $limit): array
+    {
+        $dossiers = $this->createQueryBuilder('dos')
+            ->where('dos.subject IS NULL')
+            ->andWhere('dos.status <> :conceptStatus')
+            ->setParameter('conceptStatus', DossierStatus::CONCEPT)
+            ->orderBy('dos.documentPrefix')
+            ->addOrderBy('dos.dossierNumber')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+
+        Assert::allIsInstanceOf($dossiers, AbstractDossier::class);
+
+        return $dossiers;
     }
 }

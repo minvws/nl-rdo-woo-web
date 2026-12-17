@@ -97,6 +97,8 @@ class InventoryReader implements InventoryReaderInterface
      */
     public function getDocumentMetadataGenerator(WooDecision $dossier): Generator
     {
+        $documentPrefix = $dossier->getDocumentPrefix();
+
         foreach ($this->reader as $rowIdx => $row) {
             unset($row);
 
@@ -107,7 +109,7 @@ class InventoryReader implements InventoryReaderInterface
             $exception = null;
 
             try {
-                $documentMetadata = $this->mapRow($rowIdx, $dossier->getDocumentPrefix());
+                $documentMetadata = $this->mapRow($rowIdx, $documentPrefix);
             } catch (Exception $exception) {
                 // Exception occurred, but we still continue with the next row to discover and report any other errors
                 // To not break the generator yield instead of throwing the exception

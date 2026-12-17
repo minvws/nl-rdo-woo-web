@@ -1,0 +1,10 @@
+apiVersion: v2
+name: woo
+description: The Woo platform for one tenant (admin, public, publication API, worker and documentation)
+type: application
+# A release overrides both with helm package --version and --app-version, so a published chart pins its images.
+version: 0.0.0-dev
+appVersion: dev
+home: https://github.com/minvws/nl-rdo-woo-web-private
+sources:
+  - https://github.com/minvws/nl-rdo-woo-web-private

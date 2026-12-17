@@ -25,7 +25,7 @@ use Shared\Domain\Publication\FileInfo;
 use Shared\Domain\Publication\MainDocument\AbstractMainDocument;
 use Shared\Domain\Publication\MainDocument\ViewModel\MainDocument;
 use Shared\Domain\Publication\MainDocument\ViewModel\MainDocumentViewFactory;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\SourceType;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\PlainDate;
@@ -108,7 +108,7 @@ final class MainDocumentViewFactoryTest extends UnitTestCase
         $dossier->expects('getDossierNumber')->times(2)->andReturn($expectedDossierId);
         $dossier->expects('getType')->andReturn($dossierType);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $result = new MainDocumentViewFactory($urlGenerator, $groundViewFactory, $dossierUrlGenerator)
             ->make($dossier, $mainDocument, $applicationId);
 

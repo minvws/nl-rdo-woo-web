@@ -30,7 +30,7 @@
             </table>
         </div>
 
-        {% if rabbitmq_stats %}
+        {% if rabbitmq_queues %}
             <div class="pt-8">
                 <div class="bhr-responsive-table">
                     <table class="bhr-table" data-e2e-name="rabbitmq-stats">
@@ -50,17 +50,17 @@
                         </thead>
 
                         <tbody>
-                        {% for info in rabbitmq_stats %}
+                        {% for queue in rabbitmq_queues %}
                             <tr>
-                                <td>{{ info.node }}</td>
-                                <td><span class="inline-block break-all w-32">{{ info.name }}</span></td>
-                                <td class="text-right">{{ info.messages | default('not available') }}</td>
-                                <td class="text-right">{{ info.messages_ready | default('not available') }}</td>
-                                <td class="text-right">{{ info.messages_unacknowledged | default('not available') }}</td>
-                                <td class="text-right">{{ info.message_stats.publish | default('not available') }}</td>
-                                <td class="text-right">{{ info.message_stats.publish_details.rate | default('not available') }}</td>
-                                <td class="text-right">{{ info.message_stats.deliver_get | default('not available') }}</td>
-                                <td class="text-right">{{ info.message_stats.deliver_get_details.rate | default('not available') }}</td>
+                                <td>{{ queue.node }}</td>
+                                <td><span class="inline-block break-all w-32">{{ queue.name }}</span></td>
+                                <td class="text-right">{{ queue.messages | default('not available') }}</td>
+                                <td class="text-right">{{ queue.messagesReady | default('not available') }}</td>
+                                <td class="text-right">{{ queue.messagesUnacknowledged | default('not available') }}</td>
+                                <td class="text-right">{{ queue.published | default('not available') }}</td>
+                                <td class="text-right">{{ queue.publishRate | default('not available') }}</td>
+                                <td class="text-right">{{ queue.delivered | default('not available') }}</td>
+                                <td class="text-right">{{ queue.deliverRate | default('not available') }}</td>
                             </tr>
                         {% endfor %}
                         </tbody>

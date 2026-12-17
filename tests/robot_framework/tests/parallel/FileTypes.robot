@@ -14,6 +14,7 @@ Test Tags           ci  filetypes
 
 *** Test Cases ***
 Create A Dossier With Different Filetypes Using Individual Files, Zip And 7z
+  Click Publications
   Create New Dossier  woo-decision
   Fill Out Basic Details
   Fill Out WooDecision Details  Openbaarmaking
@@ -46,6 +47,7 @@ Create A Dossier With Different Filetypes Using Individual Files, Zip And 7z
 Verify Filetypes Of Uploaded Dossier
   Depends On Test  Create A Dossier With Different Filetypes Using Individual Files, Zip And 7z
   Wait For Queue To Empty
+  Click Publications
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Public URL
   Verify Document Filetype  16101  Word  DOCX

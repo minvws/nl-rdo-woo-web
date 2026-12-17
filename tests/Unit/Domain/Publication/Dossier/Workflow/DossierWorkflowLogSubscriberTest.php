@@ -13,6 +13,7 @@ use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflow;
 use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflowLogSubscriber;
 use Shared\Service\HistoryService;
 use Shared\Tests\Unit\UnitTestCase;
+use Shared\ValueObject\PlainDate;
 use stdClass;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Workflow\Event\EnteredEvent;
@@ -78,6 +79,33 @@ final class DossierWorkflowLogSubscriberTest extends UnitTestCase
 
         $this->workflowLog->log(
             $this->createEvent($this->dossier, DossierStatus::CONCEPT->value, DossierStatus::PUBLISHED->value),
+        );
+    }
+
+    public function testLogAddsTheScheduledPublicationDateWhenScheduling(): void
+    {
+        $dossierId = Uuid::v6();
+        $this->dossier->expects('getId')->twice()->andReturn($dossierId);
+        $this->dossier->expects('getPublicationDate')->andReturn(PlainDate::create('2026-08-24'));
+
+        $this->historyService->expects('addDossierEntry')->with(
+            $dossierId,
+            'dossier_state_scheduled_on',
+            [
+                'old' => '%' . DossierStatus::CONCEPT->value . '%',
+                'new' => '%' . DossierStatus::SCHEDULED->value . '%',
+                'date' => '24-08-2026',
+            ],
+        );
+
+        $this->logger->expects('info')->with('Dossier state changed', [
+            'dossier' => $dossierId,
+            'oldState' => DossierStatus::CONCEPT->value,
+            'newState' => DossierStatus::SCHEDULED->value,
+        ]);
+
+        $this->workflowLog->log(
+            $this->createEvent($this->dossier, DossierStatus::CONCEPT->value, DossierStatus::SCHEDULED->value),
         );
     }
 

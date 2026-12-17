@@ -37,14 +37,19 @@ class DossierEntityUpdateListenerTest extends UnitTestCase
         $preUpdateArgs = Mockery::mock(PreUpdateEventArgs::class);
         $dossier = Mockery::mock(WooDecision::class);
         $dossier->expects('getId')->times(3)->andReturn(Uuid::v6());
-        $dossier->expects('getPublicationDate')->andReturn(PlainDate::today());
+        $dossier->expects('getPublicationDate')->andReturn(PlainDate::create('2026-11-26'));
         $dossier->expects('getPreviewDate')->andReturn(PlainDate::today());
 
-        foreach (['decisionDate', 'title', 'summary', 'publicationDate', 'previewDate'] as $fieldName) {
+        foreach (['decisionDate', 'title', 'summary', 'previewDate'] as $fieldName) {
             $preUpdateArgs->expects('hasChangedField')->with($fieldName)->andReturnTrue();
             $preUpdateArgs->expects('getOldValue')->with($fieldName)->andReturn('foo');
             $preUpdateArgs->expects('getNewValue')->with($fieldName)->andReturn('bar');
         }
+
+        $preUpdateArgs->expects('hasChangedField')->with('publicationDate')->andReturnTrue();
+        $preUpdateArgs->expects('getOldValue')->with('publicationDate')->twice()
+            ->andReturn(PlainDate::create('2026-08-24'));
+        $preUpdateArgs->expects('getNewValue')->with('publicationDate')->andReturn(PlainDate::create('2026-11-26'));
 
         $this->listener->preUpdate($dossier, $preUpdateArgs);
 
@@ -55,13 +60,42 @@ class DossierEntityUpdateListenerTest extends UnitTestCase
         ));
 
         $this->entityManager->expects('persist')->with(Mockery::on(
-            static fn (History $history): bool => $history->getContextKey() === 'dossier_update_publication_date',
+            static fn (History $history): bool => $history->getContextKey() === 'dossier_update_publication_date_from_to',
         ));
 
         $this->entityManager->expects('persist')->with(Mockery::on(
             static fn (History $history): bool => $history->getContextKey() === 'dossier_update_preview_date',
         ));
 
+        $this->entityManager->expects('flush');
+
+        $this->listener->postUpdate($dossier, $postUpdateArgs);
+    }
+
+    public function testHistoryLoggingForPublicationDateContainsOldAndNewDate(): void
+    {
+        $preUpdateArgs = Mockery::mock(PreUpdateEventArgs::class);
+        $dossier = Mockery::mock(WooDecision::class);
+        $dossier->expects('getId')->andReturn(Uuid::v6());
+        $dossier->expects('getPublicationDate')->andReturn(PlainDate::create('2026-11-26'));
+
+        $preUpdateArgs->expects('hasChangedField')->with('publicationDate')->andReturnTrue();
+        $preUpdateArgs->expects('getOldValue')->with('publicationDate')->twice()
+            ->andReturn(PlainDate::create('2026-08-24'));
+        $preUpdateArgs->expects('getNewValue')->with('publicationDate')->andReturn(PlainDate::create('2026-11-26'));
+
+        foreach (['decisionDate', 'title', 'summary', 'previewDate'] as $fieldName) {
+            $preUpdateArgs->expects('hasChangedField')->with($fieldName)->andReturnFalse();
+        }
+
+        $this->listener->preUpdate($dossier, $preUpdateArgs);
+
+        $postUpdateArgs = Mockery::mock(PostUpdateEventArgs::class);
+
+        $this->entityManager->expects('persist')->with(Mockery::on(
+            static fn (History $history): bool => $history->getContextKey() === 'dossier_update_publication_date_from_to'
+                && $history->getContext() === ['oldDate' => '24-08-2026', 'date' => '26-11-2026'],
+        ));
         $this->entityManager->expects('flush');
 
         $this->listener->postUpdate($dossier, $postUpdateArgs);

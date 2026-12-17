@@ -15,6 +15,7 @@ readonly class NoticeNotPublicSynchronizer
 {
     public function __construct(
         private NoticeNotPublicService $noticeNotPublicService,
+        private NoticeNotPublicValidator $noticeNotPublicValidator,
     ) {
     }
 
@@ -42,6 +43,7 @@ readonly class NoticeNotPublicSynchronizer
             return;
         }
 
+        $this->noticeNotPublicValidator->validateDelete($dossier);
         $this->noticeNotPublicService->deleteFromDossier($dossier);
     }
 }

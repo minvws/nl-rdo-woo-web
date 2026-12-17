@@ -1,9 +1,16 @@
-import { VueWrapper, mount } from '@vue/test-utils';
+import {
+  VueWrapper,
+  enableAutoUnmount,
+  flushPromises,
+  mount,
+} from '@vue/test-utils';
 import { UploadValidationErrorReason } from '@js/admin/utils';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import UploadArea from './UploadArea.vue';
 
 describe('The "UploadArea" component', () => {
+  enableAutoUnmount(afterEach);
+
   const mockedMaxFileSize = 1000;
   const mockedAllowedMimeTypes = ['mocked-mime-type-1', 'mocked-mime-type-2'];
   const mockedFileLimits = [
@@ -123,6 +130,73 @@ describe('The "UploadArea" component', () => {
         expect(getDangerousFiles(component)).toEqual([]);
       },
     );
+  });
+
+  describe('when something is dragged', () => {
+    const createAttachedComponent = () =>
+      mount(UploadArea, {
+        attachTo: document.body,
+        props: {
+          endpoint: 'mocked-upload-endpoint',
+          fileLimits: mockedFileLimits,
+          id: 'mocked-id',
+          name: 'mocked-name',
+        },
+      });
+
+    const dispatchDragEnter = async (
+      component: VueWrapper,
+      target: Element,
+      types: string[],
+    ) => {
+      const event = new Event('dragenter', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { types } });
+      target.dispatchEvent(event);
+      await flushPromises();
+      await component.vm.$nextTick();
+    };
+
+    const isUploadVisualDisplayed = (component: VueWrapper) =>
+      component.find('.bhr-upload-visual').exists();
+
+    const getUploadAreaElement = (component: VueWrapper) =>
+      component.find('.bhr-upload-area').element;
+
+    test('should display the upload visual when files are dragged into the area', async () => {
+      const component = createAttachedComponent();
+
+      await dispatchDragEnter(component, getUploadAreaElement(component), [
+        'Files',
+      ]);
+
+      expect(isUploadVisualDisplayed(component)).toBe(true);
+    });
+
+    test('should not display the upload visual when something other than files is dragged into the area', async () => {
+      const component = createAttachedComponent();
+
+      await dispatchDragEnter(component, getUploadAreaElement(component), [
+        'text/plain',
+      ]);
+
+      expect(isUploadVisualDisplayed(component)).toBe(false);
+    });
+
+    test('should display the upload visual when files are dragged into the page', async () => {
+      const component = createAttachedComponent();
+
+      await dispatchDragEnter(component, document.body, ['Files']);
+
+      expect(isUploadVisualDisplayed(component)).toBe(true);
+    });
+
+    test('should not display the upload visual when something other than files is dragged into the page', async () => {
+      const component = createAttachedComponent();
+
+      await dispatchDragEnter(component, document.body, ['text/plain']);
+
+      expect(isUploadVisualDisplayed(component)).toBe(false);
+    });
   });
 
   test('should display the provided tip', () => {

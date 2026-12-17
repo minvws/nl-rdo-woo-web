@@ -9,7 +9,7 @@ use Shared\Controller\Public\Dossier\WooDecision\DocumentController;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentUrlGenerator;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\Url;
 
@@ -20,15 +20,15 @@ final class DocumentUrlGeneratorTest extends UnitTestCase
         $documentNumber = $this->getFaker()->documentNumber();
         $url = Url::create($this->getFaker()->url());
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with(DocumentController::ROUTE_NAME_DOCUMENT_CANONICAL, [
                 'documentNumber' => $documentNumber->toString(),
             ])
             ->andReturn($url);
 
-        self::assertSame($url, new DocumentUrlGenerator($publicUrlGenerator)->canonicalUrl($documentNumber));
+        self::assertSame($url, new DocumentUrlGenerator($publicUrlBuilder)->canonicalUrl($documentNumber));
     }
 
     public function testDetailUrl(): void
@@ -45,8 +45,8 @@ final class DocumentUrlGeneratorTest extends UnitTestCase
         $document = Mockery::mock(Document::class);
         $document->expects('getDocumentNumber')->andReturn($documentNumber);
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with(DocumentController::ROUTE_NAME_DOCUMENT_DETAIL, [
                 'documentPrefix' => $documentPrefix,
@@ -55,6 +55,6 @@ final class DocumentUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($url);
 
-        self::assertSame($url, new DocumentUrlGenerator($publicUrlGenerator)->detailUrl($document, $dossier));
+        self::assertSame($url, new DocumentUrlGenerator($publicUrlBuilder)->detailUrl($document, $dossier));
     }
 }

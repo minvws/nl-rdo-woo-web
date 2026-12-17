@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Shared\Doctrine;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDbalType;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Exception\SerializationFailed;
 use Doctrine\DBAL\Types\Exception\ValueNotConvertible;
 use Doctrine\DBAL\Types\TextType;
 use Override;
-use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 use Shared\Service\Encryption\EncryptionServiceInterface;
@@ -22,15 +22,15 @@ use function strval;
  * This class is a Doctrine type that encrypts and decrypts data transparently. It will encrypt the string and stores
  * it in the database. When the data is retrieved from the database, the encrypted string is decrypted and returned.
  */
+#[AsDbalType(name: self::TYPE)]
 class EncryptedString extends TextType
 {
     public const string TYPE = 'encrypted_string';
 
-    /**
-     * See Kernel.php boot() on how and what is injected.
-     */
-    public function __construct(private readonly ContainerInterface $locator)
-    {
+    public function __construct(
+        private readonly EncryptionServiceInterface $encryptionService,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
     #[Override]
@@ -45,9 +45,9 @@ class EncryptedString extends TextType
         try {
             Assert::scalar($value);
 
-            return $this->getEncryptionService()->encrypt(strval($value));
+            return $this->encryptionService->encrypt(strval($value));
         } catch (Throwable $e) {
-            $this->getLogger()->error('cannot convert to database value', [
+            $this->logger->error('cannot convert to database value', [
                 'exception' => $e->getMessage(),
             ]);
 
@@ -69,24 +69,14 @@ class EncryptedString extends TextType
         try {
             Assert::scalar($value);
 
-            return $this->getEncryptionService()->decrypt(strval($value));
+            return $this->encryptionService->decrypt(strval($value));
         } catch (Throwable $e) {
-            $this->getLogger()->error('cannot convert to php value', [
+            $this->logger->error('cannot convert to php value', [
                 'exception' => $e->getMessage(),
             ]);
 
             throw ValueNotConvertible::new($value, self::TYPE, previous: $e);
         }
-    }
-
-    private function getEncryptionService(): EncryptionServiceInterface
-    {
-        return $this->locator->get(EncryptionServiceInterface::class);
-    }
-
-    private function getLogger(): LoggerInterface
-    {
-        return $this->locator->get(LoggerInterface::class);
     }
 
     public function getName(): string

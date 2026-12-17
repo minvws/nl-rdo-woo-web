@@ -44,20 +44,20 @@ class ApplicationIdRedirectorTest extends UnitTestCase
     public static function applicationModeProvider(): array
     {
         return [
-            'all-should-not-redirect-for-admin-path' => [
+            'worker-should-not-redirect-for-admin-path' => [
                 'path' => ApplicationIdRedirector::ADMIN_PATH . '/foo',
-                'applicationId' => ApplicationId::SHARED,
-                'expectedGetRequestCalls' => 2,
+                'applicationId' => ApplicationId::WORKER,
+                'expectedGetRequestCalls' => 3,
             ],
-            'all-should-not-redirect-for-public-path' => [
+            'worker-should-not-redirect-for-public-path' => [
                 'path' => ApplicationIdRedirector::PUBLIC_PATH . '/foo',
-                'applicationId' => ApplicationId::SHARED,
-                'expectedGetRequestCalls' => 2,
+                'applicationId' => ApplicationId::WORKER,
+                'expectedGetRequestCalls' => 3,
             ],
-            'all-should-not-redirect-for-api-path' => [
+            'worker-should-not-redirect-for-api-path' => [
                 'path' => ApplicationIdRedirector::API_PATH . '/foo',
-                'applicationId' => ApplicationId::SHARED,
-                'expectedGetRequestCalls' => 2,
+                'applicationId' => ApplicationId::WORKER,
+                'expectedGetRequestCalls' => 3,
             ],
             'api-should-not-redirect-for-api-path' => [
                 'path' => ApplicationIdRedirector::API_PATH . '/foo',

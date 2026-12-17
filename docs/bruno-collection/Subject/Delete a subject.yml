@@ -21,7 +21,8 @@ runtime:
   scripts:
     - type: after-response
       code: |-
-        if (res.status === 404) {
+        if (res.status === 204) {
+          bru.setVar("subjectId", "");
         }
 
 settings:

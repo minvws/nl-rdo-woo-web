@@ -16,19 +16,24 @@ runtime:
   scripts:
     - type: after-response
       code: |-
-        const data = res.getBody();
-        const items = data.items;
+        (() => {
+          const items = res.getBody()?.items ?? [];
+          const name = bru.getEnvVar("subjectName");
 
-        const subject = items.find(item => item.name === "E2E Test Subject");
+          let item = name ? items.find((candidate) => candidate.name === name) : undefined;
+          if (name && !item) {
+            console.warn(`Subject "${name}" not found, using the first subject instead`);
+          }
+          item = item ?? items[0];
 
-        if (subject) {
-          bru.setVar("subjectId", subject.id);
-        } else if (items.length > 0) {
-          console.warn('Set the first subject found instead of "E2E Test Subject"');
-          bru.setVar("subjectId", items[0].id);
-        } else {
-          throw new Error("E2E Test Subject not found, variable could not be set");
-        }
+          if (!item) {
+            bru.setVar("subjectId", "");
+            console.log("No subject found, dossiers will be created without a subject");
+            return;
+          }
+
+          bru.setVar("subjectId", item.id);
+        })();
 
 settings:
   encodeUrl: true

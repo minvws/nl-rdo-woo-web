@@ -1,4 +1,4 @@
-FROM python:3.14.0-slim-trixie AS base
+FROM python:3.15.2-slim-trixie AS base
 
 ARG G4_TRIAL_VERSION=master
 ENV G4_TRIAL_VERSION=${G4_TRIAL_VERSION}
@@ -60,3 +60,13 @@ WORKDIR /usr/src/result
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["sleep", "infinity"]
 
+
+FROM scratch AS certs-files
+
+COPY --from=build /usr/src/result/ /
+
+# The client certificates, keys and bundle the way certs/dev/ holds them.
+FROM scratch AS certs-dev-files
+
+COPY --from=build /usr/src/result/client-*.pem /
+COPY --from=build /usr/src/result/private/client-*.key /

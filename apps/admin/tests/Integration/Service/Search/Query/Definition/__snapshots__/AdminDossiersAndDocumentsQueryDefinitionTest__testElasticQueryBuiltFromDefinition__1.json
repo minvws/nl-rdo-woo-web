@@ -90,6 +90,22 @@
                                             }
                                         }
                                     }
+                                },
+                                {
+                                    "wildcard": {
+                                        "filename.keyword": {
+                                            "value": "*foo*",
+                                            "case_insensitive": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "wildcard": {
+                                        "document_number": {
+                                            "value": "*foo*",
+                                            "case_insensitive": true
+                                        }
+                                    }
                                 }
                             ],
                             "filter": [
@@ -162,6 +178,22 @@
                                         "fields": [
                                             "inquiry_numbers"
                                         ]
+                                    }
+                                },
+                                {
+                                    "wildcard": {
+                                        "dossier_number": {
+                                            "value": "*foo*",
+                                            "case_insensitive": true
+                                        }
+                                    }
+                                },
+                                {
+                                    "wildcard": {
+                                        "inquiry_numbers": {
+                                            "value": "*foo*",
+                                            "case_insensitive": true
+                                        }
                                     }
                                 }
                             ],

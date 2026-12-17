@@ -10,11 +10,14 @@ use Shared\Domain\Event\DossierChangedEvent;
 use Shared\Domain\Listener\DocumentListener;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class DocumentListenerTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testPostPersistDispatchesEventForEachDossier(): void
     {
         $wooDecision1 = WooDecisionFactory::createOne();

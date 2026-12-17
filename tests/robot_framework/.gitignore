@@ -1,6 +1,5 @@
 results
 files/generated
-secrets
 envs/.env.rf.test.*
 envs/.env.rf.acc.*
 envs/.env.rf.prod.*

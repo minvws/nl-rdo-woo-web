@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Domain\Ingest\Content\Extractor\Tesseract;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Ingest\Content\Extractor\Tesseract\TesseractService;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\ProcessFactory;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Process\Process;
@@ -16,12 +17,12 @@ final class TesseractServiceTest extends UnitTestCase
 {
     public function testExtract(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = new StreamFactory(new HttpFactory())->createStream();
         $png = $this->getFaker()->sha256();
         $tesseractOutput = $this->getFaker()->sentence();
 
         $pdftoppmProcess = Mockery::mock(Process::class);
-        $pdftoppmProcess->expects('setInput')->with($source)->andReturnSelf();
+        $pdftoppmProcess->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $pdftoppmProcess->expects('setTimeout')->with(120)->andReturnSelf();
         $pdftoppmProcess->expects('run');
         $pdftoppmProcess->expects('isSuccessful')->andReturnTrue();
@@ -51,11 +52,11 @@ final class TesseractServiceTest extends UnitTestCase
 
     public function testExtractWhenPdftoppmFails(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = new StreamFactory(new HttpFactory())->createStream();
         $errorOutput = $this->getFaker()->sentence();
 
         $pdftoppmProcess = Mockery::mock(Process::class);
-        $pdftoppmProcess->expects('setInput')->with($source)->andReturnSelf();
+        $pdftoppmProcess->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $pdftoppmProcess->expects('setTimeout')->with(120)->andReturnSelf();
         $pdftoppmProcess->expects('run');
         $pdftoppmProcess->expects('isSuccessful')->andReturnFalse();
@@ -77,12 +78,12 @@ final class TesseractServiceTest extends UnitTestCase
 
     public function testExtractWhenTesseractFails(): void
     {
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = new StreamFactory(new HttpFactory())->createStream();
         $png = $this->getFaker()->sha256();
         $errorOutput = $this->getFaker()->sentence();
 
         $pdftoppmProcess = Mockery::mock(Process::class);
-        $pdftoppmProcess->expects('setInput')->with($source)->andReturnSelf();
+        $pdftoppmProcess->expects('setInput')->with(Mockery::type('resource'))->andReturnSelf();
         $pdftoppmProcess->expects('setTimeout')->with(120)->andReturnSelf();
         $pdftoppmProcess->expects('run');
         $pdftoppmProcess->expects('isSuccessful')->andReturnTrue();

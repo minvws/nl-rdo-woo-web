@@ -1,0 +1,48 @@
+@utility bhr-site-header-title {
+  @apply block font-bold text-2xl px-4 py-3 relative;
+
+  &:before {
+    @apply content-[''] absolute top-4 bottom-4 right-0 w-px bg-bhr-gray-600;
+  }
+}
+
+@utility bhr-site-header-user-list-item {
+  @apply relative;
+
+  &:not(:last-child):before {
+    @apply content-[''] absolute top-4 bottom-4 right-0 w-px bg-bhr-gray-600;
+  }
+}
+
+@utility bhr-site-header-user-item {
+    @apply block font-bold p-4;
+    @apply focus:-outline-offset-2 focus:outline-white;
+}
+
+@utility bhr-site-header-nav-list-title {
+  @apply mt-6 text-white/85 pl-4;
+}
+
+@utility bhr-site-header-nav-item {
+  @apply block font-bold leading-4 pl-6 pr-4 py-3;
+}
+
+@utility bhr-site-header-nav-item--anchor {
+  @apply hover-focus:bhr-site-header-nav-item--active focus:-outline-offset-2;
+}
+
+@utility bhr-site-header-nav-item--active {
+  @apply bg-white text-bhr-gray-900;
+}
+
+@utility bhr-site-header-nav-item--divider {
+  @apply relative after:content-[''] after:bg-white/20 after:absolute after:h-px after:left-0 after:bottom-0 after:right-0;
+}
+
+@utility bhr-site-header-sub-nav-item {
+  @apply block border-b border-white/25 px-4 py-2 hover-focus:bg-white hover-focus:text-black;
+
+  &.bhr-site-header-sub-nav-item--active {
+    @apply pointer-events-none;
+  }
+}

@@ -6,9 +6,11 @@ tasks:
   install:
     desc: Install composer dependencies
     cmds:
+      - rm -rf {{ .BASE_PATH }}/vendor
+      - task: :bake:vendor-dev
       - task: :dc:run:admin
         vars:
-          SUB_CMD: "php -d xdebug.mode=off /usr/local/bin/composer install"
+          SUB_CMD: "php -d xdebug.mode=off /usr/local/bin/composer run-script post-install-cmd"
 
   cmd:*:
     desc: Run a composer command inside the admin service

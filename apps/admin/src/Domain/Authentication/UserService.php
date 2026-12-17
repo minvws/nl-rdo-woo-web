@@ -12,13 +12,15 @@ use Minvws\HorseBattery\Exception\WordCountTooShort;
 use Minvws\HorseBattery\PasswordGenerator;
 use Psr\Log\LoggerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
+use SensitiveParameter;
 use Shared\Domain\Organisation\Organisation;
+use Shared\Service\Security\AssignableRoles;
 use Shared\Service\Security\Event\UserCreatedEvent;
 use Shared\Service\Security\Event\UserDisableEvent;
 use Shared\Service\Security\Event\UserEnableEvent;
 use Shared\Service\Security\Event\UserResetEvent;
 use Shared\Service\Security\Event\UserUpdatedEvent;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
 use Shared\Service\Security\UserRepository;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -43,6 +45,7 @@ readonly class UserService
         private TokenStorageInterface $tokenStorage,
         private EventDispatcherInterface $eventDispatcher,
         private PasswordGenerator $passwordGenerator,
+        private AssignableRoles $assignableRoles,
     ) {
     }
 
@@ -104,8 +107,38 @@ readonly class UserService
         );
     }
 
+    public function setCredentials(
+        User $user,
+        #[SensitiveParameter] string $plainPassword,
+        #[SensitiveParameter] ?string $totpSecret = null,
+    ): void {
+        $user->setPassword($this->passwordHasher->hashPassword($user, $plainPassword));
+        $user->setChangepwd(false);
+        if ($totpSecret !== null) {
+            $user->setMfaToken($totpSecret);
+        }
+
+        $this->userRepository->save($user, true);
+
+        $this->logger->info('User credentials set', [
+            'user' => $user->getId(),
+        ]);
+
+        $actor = $this->tokenStorage->getToken()?->getUser();
+        Assert::nullOrIsInstanceOf($actor, User::class);
+
+        $this->eventDispatcher->dispatch(
+            new UserResetEvent(
+                user: $user,
+                actor: $actor,
+                resetPassword: true,
+                resetTwoFactorAuth: $totpSecret !== null,
+            ),
+        );
+    }
+
     /**
-     * @param array<array-key, string> $roles
+     * @param array<array-key, value-of<Role>> $roles
      *
      * @return array{plainPassword: string, user: User}
      *
@@ -186,22 +219,19 @@ readonly class UserService
      * This will update the roles of the target user. However, it will mask roles that
      * the current user (actor) is not allowed to modify.
      *
-     * @param array<array-key, string> $roles
+     * @param array<array-key, value-of<Role>> $roles
      */
-    public function updateRoles(LoggableUser $actor, User $oldUser, User $target, array $roles): void
+    public function updateRoles(LoggableUser $actor, User $oldUser, User $target, array $roles, ?Organisation $organisation = null): void
     {
-        // Fetch all the roles that the actor is allowed to change
-        $allowedRoles = [];
-        foreach ($actor->getRoles() as $role) {
-            $allowedRoles = array_merge($allowedRoles, Roles::getRoleHierarchy($role));
-        }
-
         // any roles that the user cannot modify (ie: not in the allowed roles), will be just added
         // to the roles as-is. This will effectively mask the roles that the actor is not allowed to
         // modify.
-        $roles = array_merge($roles, array_diff($target->getRoles(), $allowedRoles));
+        $roles = array_merge($roles, array_diff($target->getRoles(), $this->assignableRoles->getRoles()));
 
         $target->setRoles($roles);
+        if ($organisation instanceof Organisation) {
+            $target->setOrganisation($organisation);
+        }
         $this->userRepository->save($target, true);
 
         $this->logger->log('info', 'User roles updated', [

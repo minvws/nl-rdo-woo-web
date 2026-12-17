@@ -18,6 +18,7 @@ ${DOSSIER_REFERENCE}    ${EMPTY}
 
 *** Test Cases ***
 Replace Main Document On A Public WooDecision
+  Click Publications
   Publish Generated Test WooDecision
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Edit Decision
@@ -25,6 +26,7 @@ Replace Main Document On A Public WooDecision
   Upload Besluitbrief  files/dummy.txt
 
 Replace Main Document On A Public Covenant
+  Click Publications
   Publish Test Covenant  has_attachment=${TRUE}
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Edit Details
@@ -33,6 +35,7 @@ Replace Main Document On A Public Covenant
 
 Edit An Existing Main Document
   [Documentation]  Relies on the previous test having created any kind of publication
+  Click Publications
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Edit Details
   Edit Main Document
@@ -41,6 +44,7 @@ Edit An Existing Main Document
   Success Alert Is Visible  is bijgewerkt
 
 Remove An Attachment
+  Click Publications
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Edit Details
   ${attachment_file_name} =  Get Text
@@ -80,6 +84,7 @@ Verify Document Relations
   Get Element Count  //*[@data-e2e-name="documents-section"][2]//tbody//tr  should be  5
 
 Replace Main Document On A Preview WooDecision
+  Click Publications
   Publish Generated Test WooDecision  publication_status=Gepland
   Search For A Publication  ${DOSSIER_REFERENCE}
   # Now we open the publication, edit the decision and upload a new main document (besluitbrief)
@@ -104,12 +109,14 @@ Update Department Texts
 Create A WooDecision
   [Documentation]  Simple and quick testcase to create a WooDecision
   [Tags]  -ci  single
+  Click Publications
   Publish Generated Test WooDecision
 
 Upload A File With Incorrect File And/Or Mimetype
   [Documentation]  Uploads a PDF hidden as an Excel file to verify that this is not allowed.
   VAR  ${type} =  covenant
   Generate Test Data Set  ${type}
+  Click Publications
   Create New Dossier  ${type}
   Fill Out Basic Details  type=${type}
   Click  " Convenant toevoegen... "
@@ -117,6 +124,38 @@ Upload A File With Incorrect File And/Or Mimetype
   Get Element Count  ${mismatched_files_warning}  should be  0
   Upload File By Selector  //dialog[@open]//input[@name="uploadUuid"]  files/magicbytes-fail.xlsx
   Wait For Elements State  ${mismatched_files_warning}  attached  timeout=30s
+
+Change The Publication Date Of A Scheduled Publication To Today
+  [Documentation]  The admin history keeps the originally scheduled date and logs the change
+  ...    from the old to the new date. Neither entry is shown on the public site.
+  ...    A covenant is used because it has no preview date: a WooDecision with a preview date
+  ...    of today skips the scheduled status and goes straight to preview.
+  VAR  ${type} =  covenant
+  Generate Test Data Set  ${type}
+  Click Publications
+  Create New Dossier  ${type}
+  Fill Out Basic Details  type=${type}
+  Fill Out Covenant Details
+  ${today} =  Get Current Date
+  ${next_week} =  Add Time To Date  ${today}  7 days
+  Fill Publication Date  ${next_week}
+  Click Save And Prepare
+  Click Publications
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  ${today_formatted} =  Convert Date  ${today}  result_format=%d-%m-%Y
+  ${next_week_formatted} =  Convert Date  ${next_week}  result_format=%d-%m-%Y
+  Verify Admin Dossier History  Publicatie gepland op ${next_week_formatted}
+  Click Edit Publication
+  Fill Publication Date  ${today}
+  Click Save And Prepare
+  Click Publications
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  Verify Admin Dossier History  Publicatie gepland op ${next_week_formatted}
+  Verify Admin Dossier History  Datum publicatie aangepast van ${next_week_formatted} naar ${today_formatted}
+  Click Public URL
+  Wait Until Keyword Succeeds  10x  3s  Reload And Verify Document History  Gepubliceerd
+  Get Text  //*[@data-e2e-name="document-history"]  not contains  Publicatie gepland
+  Get Text  //*[@data-e2e-name="document-history"]  not contains  Datum publicatie aangepast
 
 
 *** Keywords ***
@@ -127,3 +166,8 @@ Suite Setup
 
 Suite Teardown
   No-Click Logout
+
+Reload And Verify Document History
+  [Arguments]  ${history}
+  Reload
+  Verify Document History  ${history}

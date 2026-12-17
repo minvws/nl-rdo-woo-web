@@ -33,6 +33,12 @@ class Create extends Command
                 new InputArgument('name', InputArgument::REQUIRED, 'Name of the index'),
                 new InputOption('read', 'r', InputOption::VALUE_NONE, 'Set read alias'),
                 new InputOption('write', 'w', InputOption::VALUE_NONE, 'Set write alias'),
+                new InputOption(
+                    'if-not-exists',
+                    null,
+                    InputOption::VALUE_NONE,
+                    'Succeed without changes when the index, or an alias to set, already exists',
+                ),
             ]);
     }
 
@@ -40,11 +46,23 @@ class Create extends Command
     {
         $name = $input->getArgument('name');
         Assert::string($name);
+        $ifNotExists = $input->getOption('if-not-exists') === true;
 
         if ($this->indexService->exists($name)) {
             $output->writeln("Index {$name} already exist.");
 
-            return self::FAILURE;
+            return $ifNotExists ? self::SUCCESS : self::FAILURE;
+        }
+
+        // After a rollover the aliases point at another index, which a new one must not take over.
+        if ($ifNotExists) {
+            foreach ($this->aliasesToSet($input) as $alias) {
+                if ($this->indexService->exists($alias)) {
+                    $output->writeln("Alias {$alias} already exists, so index {$name} is not created.");
+
+                    return self::SUCCESS;
+                }
+            }
         }
 
         $output->writeln("Creating index {$name} with the current mapping.");
@@ -58,5 +76,21 @@ class Create extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function aliasesToSet(InputInterface $input): array
+    {
+        $aliases = [];
+        if ($input->getOption('read')) {
+            $aliases[] = $this->elasticConfig->readIndex;
+        }
+        if ($input->getOption('write')) {
+            $aliases[] = $this->elasticConfig->writeIndex;
+        }
+
+        return $aliases;
     }
 }

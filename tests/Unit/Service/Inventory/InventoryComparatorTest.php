@@ -5,35 +5,115 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Service\Inventory;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use GuzzleHttp\Psr7\Utils;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentRepository;
+use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\ProductionReport\ProductionReportProcessRun;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Exception\Import\ImportException;
 use Shared\Exception\Import\InvalidFamilyIdException;
+use Shared\Exception\Import\MissingPublicLinkException;
 use Shared\Exception\Import\UnexpectedRowException;
+use Shared\Service\FileReader\CsvReaderFactory;
 use Shared\Service\Import\ImportError;
 use Shared\Service\Inventory\DocumentComparator;
 use Shared\Service\Inventory\DocumentMetadata;
 use Shared\Service\Inventory\InventoryChangeset;
 use Shared\Service\Inventory\InventoryComparator;
 use Shared\Service\Inventory\Progress\RunProgress;
+use Shared\Service\Inventory\Reader\InventoryReaderFactory;
 use Shared\Service\Inventory\Reader\InventoryReaderInterface;
 use Shared\Service\Inventory\Reader\InventoryReadItem;
 use Shared\Tests\Unit\Domain\Upload\IterableToGenerator;
 use Shared\Tests\Unit\UnitTestCase;
+use Shared\ValueObject\DocumentId;
 use Shared\ValueObject\DocumentNumber;
+use Shared\ValueObject\PublicationContext;
 use Symfony\Component\Uid\Uuid;
 
+use function array_keys;
+use function count;
 use function sprintf;
 
 class InventoryComparatorTest extends UnitTestCase
 {
     use IterableToGenerator;
+
+    /**
+     * @param list<int> $expectedErrorRows
+     */
+    #[DataProvider('publicLinkRequirements')]
+    public function testPublicLinkRequirementUsesTheDocumentFlag(?bool $mandatory, array $expectedErrorRows): void
+    {
+        $dossier = new WooDecision();
+        $dossier->setStatus(DossierStatus::CONCEPT);
+        $run = new ProductionReportProcessRun($dossier);
+        $reader = new InventoryReaderFactory([new CsvReaderFactory()])->create('text/csv');
+        $reader->open(Utils::tryFopen(__DIR__ . '/inventory-required-public-link.csv', 'r'));
+        $publicationContext = PublicationContext::fromString('context-1');
+
+        $documents = [];
+        if ($mandatory !== null) {
+            foreach ([1, 2, 3, 4, 6, 7, 8, 9, 10] as $rowIndex) {
+                $number = sprintf('context-1-%03d', $rowIndex);
+                $documents[$number] = new Document()
+                    ->setPublicationContext($publicationContext)
+                    ->setDocumentId(DocumentId::create(sprintf('%03d', $rowIndex)))
+                    ->setPublicLinksMandatory($mandatory)
+                    ->addDossier($dossier);
+            }
+        }
+
+        $repository = Mockery::mock(DocumentRepository::class);
+        $repository->expects('getAllDocumentNumbersForDossier')->with($dossier)->andReturn([]);
+        $repository->expects('findByDocumentNumber')->times(9)->andReturnUsing(
+            static fn (DocumentNumber $number): ?Document => $documents[$number->toString()] ?? null,
+        );
+        $documentComparator = Mockery::mock(DocumentComparator::class);
+        if ($mandatory !== null) {
+            $documentComparator->expects('needsUpdate')->times(10 - count($expectedErrorRows))->andReturnTrue();
+        }
+        $progress = Mockery::mock(RunProgress::class);
+        $progress->expects('update')->times(10);
+
+        $comparator = new InventoryComparator($repository, $documentComparator, Mockery::mock(LoggerInterface::class));
+        $changeset = $comparator->determineChangeset($run, $reader, $progress);
+
+        self::assertSame($expectedErrorRows, array_keys($run->getRowErrors()));
+        foreach ($run->getRowErrors() as $rowIndex => $errors) {
+            if ($rowIndex === 5) {
+                continue;
+            }
+
+            self::assertSame(MissingPublicLinkException::MESSAGE_KEY, $errors[0]['translation']);
+            self::assertSame('A public link is required for an already public document', $errors[0]['message']);
+            self::assertSame([], $errors[0]['placeholders']);
+        }
+        self::assertSame(
+            $mandatory === null ? InventoryChangeset::ADDED : InventoryChangeset::UPDATED,
+            $changeset->getStatus(DocumentNumber::fromString('context-1-009')),
+        );
+        if ($mandatory === false) {
+            self::assertSame(InventoryChangeset::UPDATED, $changeset->getStatus(DocumentNumber::fromString('context-1-002')));
+            self::assertFalse($documents['context-1-002']->arePublicLinksMandatory());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{?bool, list<int>}>
+     */
+    public static function publicLinkRequirements(): iterable
+    {
+        yield 'new documents require links' => [null, [2, 3, 4, 5, 10]];
+        yield 'updates of mandatory documents require links' => [true, [2, 3, 4, 5, 10]];
+        yield 'updates of exempt documents do not require links' => [false, [5]];
+    }
 
     public function testDetermineChangesetFailsWhenDocumentExistsInAnotherDossier(): void
     {
@@ -47,6 +127,7 @@ class InventoryComparatorTest extends UnitTestCase
         $documentMetadata = Mockery::mock(DocumentMetadata::class);
         $documentMetadata->expects('getPublicationContext')->andReturn($publicationContext);
         $documentMetadata->expects('getId')->andReturn($documentId);
+        $documentMetadata->expects('getJudgement')->andReturn(Judgement::PUBLIC);
 
         $inventoryReader = Mockery::mock(InventoryReaderInterface::class);
         $inventoryReader
@@ -219,6 +300,7 @@ class InventoryComparatorTest extends UnitTestCase
         $documentMetadata = Mockery::mock(DocumentMetadata::class);
         $documentMetadata->expects('getPublicationContext')->andReturn($publicationContext);
         $documentMetadata->expects('getId')->andReturn($documentId);
+        $documentMetadata->expects('getJudgement')->andReturn(Judgement::PUBLIC);
 
         $inventoryReader = Mockery::mock(InventoryReaderInterface::class);
         $inventoryReader

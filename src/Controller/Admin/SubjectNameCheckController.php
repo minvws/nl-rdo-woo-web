@@ -18,12 +18,10 @@ class SubjectNameCheckController extends AbstractController
     ) {
     }
 
-    #[Route('/balie/data-checks/subject-name', name: 'app_admin_subject_name_check', methods: ['GET'])]
+    #[Route('/balie/data-checks/subject-name', name: 'app_admin_data_check_subject_name', methods: ['GET'])]
     #[IsGranted('AuthMatrix.data_check.read')]
     public function index(Breadcrumbs $breadcrumbs): Response
     {
-        $breadcrumbs->addRouteItem('global.home', 'app_home');
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
         $breadcrumbs->addRouteItem('admin.data_checks.manage', 'app_admin_data_checks');
         $breadcrumbs->addItem('Onderwerp controle');
 

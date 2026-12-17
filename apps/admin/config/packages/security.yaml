@@ -1,4 +1,7 @@
 security:
+    access_decision_manager:
+        strategy: unanimous
+
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
@@ -29,22 +32,13 @@ security:
             pattern: ^/
             security: false
 
-    role_hierarchy:
-        ROLE_SUPER_ADMIN: ROLE_BALIE
-        ROLE_ORGANISATION_ADMIN: ROLE_BALIE
-        ROLE_DOSSIER_ADMIN: ROLE_BALIE
-        ROLE_VIEW_ACCESS: ROLE_BALIE
-        ROLE_CONTENT_ADMIN: ROLE_BALIE
-
     access_control:
-        - { path: ^/balie/login, roles: PUBLIC_ACCESS }
-        - { path: ^/balie/logout, roles: PUBLIC_ACCESS }
-        - { path: ^/balie/2fa, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
-        - { path: ^/balie/2fa_check, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
-        - { path: ^/balie/elastic, roles: ROLE_SUPER_ADMIN }
-        - { path: ^/balie/data-checks, roles: ROLE_SUPER_ADMIN }
-        - { path: ^/balie/profiel, roles: ROLE_BALIE }
-        - { path: ^/balie, roles: ROLE_BALIE }
+        - { path: ^/balie/login, allow_if: "is_granted('PUBLIC_ACCESS')" }
+        - { path: ^/balie/logout, allow_if: "is_granted('PUBLIC_ACCESS')" }
+        - { path: ^/balie/2fa, allow_if: "is_granted('IS_AUTHENTICATED_2FA_IN_PROGRESS')" }
+        - { path: ^/balie/2fa_check, allow_if: "is_granted('IS_AUTHENTICATED_2FA_IN_PROGRESS')" }
+        - { path: ^/balie/profiel, allow_if: "is_granted('AuthMatrix.balie.read')" }
+        - { path: ^/balie, allow_if: "is_granted('AuthMatrix.balie.read')" }
 
 when@test:
     security:

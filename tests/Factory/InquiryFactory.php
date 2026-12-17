@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Override;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\Inquiry;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\LazyValue;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -58,6 +59,7 @@ final class InquiryFactory extends PersistentObjectFactory
     protected function initialize(): static
     {
         return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
             ->afterPersist(static function (Inquiry $inquiry) {
                 $inquiry->setInventory(InquiryInventoryFactory::new()->create([
                     'inquiry' => $inquiry,

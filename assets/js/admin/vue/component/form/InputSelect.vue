@@ -22,7 +22,7 @@ interface Props {
   helpText?: string;
   label?: string;
   name: string;
-  options: SelectOptions;
+  options?: SelectOptions;
   optgroups?: Optgroup[];
   validators?: Validator[];
   value?: string;

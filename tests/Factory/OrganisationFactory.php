@@ -7,6 +7,7 @@ namespace Shared\Tests\Factory;
 use DateTimeImmutable;
 use Override;
 use Shared\Domain\Organisation\Organisation;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Shared\ValueObject\OrganisationPrefix;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -39,7 +40,7 @@ final class OrganisationFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this;
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public static function class(): string

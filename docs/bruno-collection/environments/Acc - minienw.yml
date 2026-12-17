@@ -1,0 +1,3 @@
+variables:
+  - name: baseUrl
+    value: https://{{process.env.DOMAIN_ACC_MINIENW}}/api/publication/v1

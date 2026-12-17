@@ -50,7 +50,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testGetAllOtherPublicationAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = OtherPublicationFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -69,7 +69,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = OtherPublicationAttachmentFactory::createOne([
             'dossier' => OtherPublicationFactory::createOne([
@@ -89,7 +89,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = OtherPublicationFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -104,7 +104,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testCreateOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = OtherPublicationFactory::createOne(['organisation' => $organisation]);
 
@@ -169,7 +169,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateOtherPublicationAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = OtherPublicationFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -272,7 +272,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testDeleteOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = OtherPublicationAttachmentFactory::createOne([
             'dossier' => OtherPublicationFactory::createOne([
@@ -292,7 +292,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = OtherPublicationFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -307,7 +307,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testUpdateOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = OtherPublicationAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -350,7 +350,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingOtherPublicationAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = OtherPublicationFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -370,7 +370,7 @@ final class OtherPublicationAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateOtherPublicationAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = OtherPublicationAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

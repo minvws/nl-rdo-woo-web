@@ -63,10 +63,10 @@ task dc SUB_CMD="up -d --scale worker_minvws=6 worker_minvws"
 
 ## Login
 
-Create a super admin (the command prints a temporary password and the 2FA secret):
+Create a tenant admin (the command prints a temporary password and the 2FA secret):
 
 ```shell
-task console:user:create TENANT=minvws -- "you@example.org" "Your Name" --super-admin
+task console:user:create TENANT=minvws -- "you@example.org" "Your Name" --tenant-admin
 ```
 
 ## Changing the data

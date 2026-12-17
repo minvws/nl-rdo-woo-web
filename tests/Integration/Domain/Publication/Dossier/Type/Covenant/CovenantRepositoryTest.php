@@ -9,10 +9,13 @@ use Shared\Domain\Publication\Dossier\Type\Covenant\CovenantRepository;
 use Shared\Domain\Search\Result\Dossier\Covenant\CovenantSearchResult;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class CovenantRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGetSearchResultViewModel(): void
     {
         $covenant = CovenantFactory::createOne();

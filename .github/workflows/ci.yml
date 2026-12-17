@@ -12,9 +12,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Skipped jobs count as passed, so this is only true when the filter ran and found no other changes.
+      # The PR files API returns at most 3000 files, so larger PRs always run everything.
+      docs_only: >-
+        ${{ steps.filter.outcome == 'success' && steps.filter.outputs.non_docs == 'false' &&
+        github.event.pull_request.changed_files <= 3000 }}
+    steps:
+      - name: Detect docs-only PR (only Markdown and .db_requirements)
+        id: filter
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: every
+          filters: |
+            non_docs:
+              - '**'
+              - '!**/*.md'
+              - '!.db_requirements'
+
+  # All other code checks depend on one of the cache jobs below, so they are skipped along with them.
   setup-pnpm-cache:
     name: Setup pnpm cache
     runs-on: ubuntu-26.04
+    needs: [changes]
+    if: needs.changes.outputs.docs_only != 'true'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -26,6 +55,8 @@ jobs:
   setup-composer-cache:
     name: Setup Composer cache
     runs-on: ubuntu-26.04
+    needs: [changes]
+    if: needs.changes.outputs.docs_only != 'true'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -190,7 +221,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Linting Twig
-        run: bin/console --tenant=minvws lint:twig templates
+        run: bin/console --tenant=minvws --id=admin lint:twig templates
 
   be-linting-yaml-translations:
     name: Check YAML translation files
@@ -204,26 +235,34 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Linting Translations
-        run: bin/console --tenant=minvws lint:yaml translations
+        run: bin/console --tenant=minvws --id=admin lint:yaml translations
 
   api-lint:
     name: Lint OpenAPI specification
     runs-on: ubuntu-26.04
     continue-on-error: true # non-blocking for now
-    needs: [setup-composer-cache]
+    needs: [changes]
+    if: needs.changes.outputs.docs_only != 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Setup PHP
-        uses: ./.github/actions/setup-php
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install Task
         uses: go-task/setup-task@v2
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      # Only main writes the cache: a PR can restore main's cache, but its own entries are only visible to that PR and
+      # would push main's out of the 10 GB limit.
       - name: Export OpenAPI specification
-        run: composer run openapi:export
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CACHE_TO: >-
+            ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=openapi-minvws,mode=max,ignore-error=true' || '' }}
+        run: >-
+          task api:openapi:export --
+          --set '*.cache-from=type=gha,scope=openapi-minvws'
+          ${CACHE_TO:+--set openapi-minvws.cache-to=$CACHE_TO}
       - name: Lint OpenAPI spec with Spectral
         run: task api:lint
 
@@ -279,7 +318,7 @@ jobs:
     needs: [setup-composer-cache]
     services:
       postgres:
-        image: postgres:17.10-trixie
+        image: postgres:17.12-trixie
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -296,9 +335,9 @@ jobs:
       - name: Copy .env.ci to .env.local
         run: cp .env.ci .env.test.local
       - name: Create Test Database
-        run: bin/console --tenant=minvws doctrine:database:create --if-not-exists --no-interaction --env=test
+        run: bin/console --tenant=minvws --id=admin doctrine:database:create --if-not-exists --no-interaction --env=test
       - name: Migrate Test Database
-        run: bin/console --tenant=minvws doctrine:schema:create --no-interaction --env=test
+        run: bin/console --tenant=minvws --id=admin doctrine:schema:create --no-interaction --env=test
 
   be-unit-tests:
     name: Check back-end Unit tests
@@ -381,10 +420,12 @@ jobs:
 
   e2e-tests:
     name: Test full suite
+    needs: [changes]
     if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'pull_request' }}
     uses: ./.github/workflows/e2e-ci.yml
     secrets: inherit
     with:
+      skip: ${{ needs.changes.outputs.docs_only == 'true' }}
       test_tag: ci
       app_runner: ubuntu-26.04-l
       api_runner: ubuntu-26.04-m

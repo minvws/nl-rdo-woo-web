@@ -7,6 +7,7 @@ namespace Shared\Tests\Integration\Domain\WooIndex\Producer\Mapper;
 use Shared\Domain\WooIndex\Producer\Mapper\UrlMapper;
 use Shared\Domain\WooIndex\Producer\Repository\UrlRepository;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use Shared\Tests\Story\WooIndexAnnualReportStory;
 use Shared\Tests\Story\WooIndexWooDecisionStory;
 use Zenstruck\Foundry\Attribute\WithStory;
@@ -15,6 +16,8 @@ use function iterator_to_array;
 
 final class UrlMapperTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     private UrlRepository $urlRepository;
     private UrlMapper $urlMapper;
 

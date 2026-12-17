@@ -8,6 +8,7 @@ use Psr\Log\NullLogger;
 use Shared\Domain\Publication\Dossier\Workflow\DossierStatusTransition;
 use Shared\Domain\Publication\Dossier\Workflow\Guard\DossierWorkflowGuard;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\PlainDate;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -17,6 +18,8 @@ use Symfony\Component\Workflow\Transition;
 
 class DossierWorkflowGuardTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGuardDossierPasses(): void
     {
         $wooDecision = WooDecisionFactory::new()

@@ -9,10 +9,10 @@ use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantMainDocumentFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Shared\ValueObject\PlainDate;
 use Symfony\Component\Uid\UuidV1;
 use Symfony\Component\Uid\UuidV6;
-use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Story;
 
 use function range;
@@ -46,7 +46,7 @@ final class WooIndexCovenantStory extends Story
         $this->addState('unpublishedCovenant', $unpublishedCovenant);
 
         $covenantMainDocument = CovenantMainDocumentFactory::new()
-            ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
             ->create([
                 'overwrite_id' => $this->getUniqueUuid(),
                 'formalDate' => PlainDate::create('2023-02-27'),
@@ -59,7 +59,7 @@ final class WooIndexCovenantStory extends Story
         $covenantAttachments = [];
         foreach (range(1, 3) as $i) {
             $covenantAttachments[] = CovenantAttachmentFactory::new()
-                ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+                ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
                 ->create([
                     'overwrite_id' => $this->getUniqueUuid(),
                     'formalDate' => PlainDate::create('2023-02-18')->addDays($i),

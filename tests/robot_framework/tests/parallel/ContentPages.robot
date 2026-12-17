@@ -1,5 +1,6 @@
 *** Settings ***
 Documentation       Tests that focus on testing the content pages
+Resource            ../../resources/AccessControl.resource
 Resource            ../../resources/Organisations.resource
 Resource            ../../resources/Setup.resource
 Suite Setup         Suite Setup
@@ -22,8 +23,8 @@ Edit ContentPage
 *** Keywords ***
 Suite Setup
   Suite Setup Generic
-  Login Admin
-  Select Organisation
+  Create Test User  role=content_admin
+  Login Admin With Role  content_admin
 
 Go To ContentPage Admin
   Go To  ${URL_ADMIN}/content-pages

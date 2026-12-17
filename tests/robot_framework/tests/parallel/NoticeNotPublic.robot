@@ -4,6 +4,7 @@ Documentation       Admin UI tests for NoticeNotPublic (Mededeling niet-openbaar
 Resource            ../../resources/Advice.resource
 Resource            ../../resources/NoticeNotPublic.resource
 Resource            ../../resources/Organisations.resource
+Resource            ../../resources/Public.resource
 Resource            ../../resources/Setup.resource
 Resource            ../../resources/TestData.resource
 Suite Setup         Suite Setup
@@ -156,12 +157,44 @@ History Entry Created On Notice Edit
   Search For A Publication  ${DOSSIER_REFERENCE}
   Get Text  //*[@data-e2e-name="history"]  contains  Mededeling 'niet-openbaar' gewijzigd
 
+Delete Notice Button Is Hidden After Publication
+  [Documentation]    A published dossier without a main document must keep its notice, so the
+  ...    notice can still be edited but no longer deleted.
+  Publish Advice With Notice Not Public
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  Click Edit Details
+  Wait For Elements State  //*[@data-e2e-name="edit-notice"]  visible
+  Get Element Count  //*[@data-e2e-name="delete-notice"]  ==  0
+
+Published Notice Not Public Is Shown On Public
+  Publish Advice With Notice Not Public  document_name=Testdocument  explanation=Toelichting voor test
+  Navigate To Dossier On Public  ${DOSSIER_REFERENCE}
+  Click  //a[@data-e2e-name="notice-not-public-link"]
+  Get Text  //h1  contains  Testdocument
+  Get Text  //*[@data-e2e-name="notifications"]  contains  in zijn geheel niet openbaar te maken
+  Get Text  (//table[contains(@class, "woo-table")])[1]  contains  Toelichting voor test
+
 
 *** Keywords ***
 Suite Setup
   Suite Setup Generic
   Login Admin
   Select Organisation
+
+Publish Advice With Notice Not Public
+  [Arguments]  ${document_name}=${EMPTY}  ${explanation}=${EMPTY}
+  Click Publications
+  Create New Dossier  advice
+  Generate Test Data Set  advice
+  Fill Out Basic Details  type=advice
+  Fill Out Summary
+  Add Notice Not Public Via Admin UI
+  ...  formal_date=01012022
+  ...  grounds_value=5.1.1a
+  ...  document_name=${document_name}
+  ...  explanation=${explanation}
+  Click Save And Continue
+  Publish Dossier And Return To Admin Home
 
 Suite Teardown
   No-Click Logout

@@ -7,11 +7,14 @@ namespace Shared\Tests\Integration\Domain\Publication\Dossier\Type\Investigation
 use Shared\ApplicationId;
 use Shared\Domain\Publication\Dossier\Type\InvestigationReport\InvestigationReportRepository;
 use Shared\Tests\Factory\Publication\Dossier\Type\InvestigationReport\InvestigationReportFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\PlainDate;
 
 final class InvestigationReportRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGetSearchResultViewModel(): void
     {
         $dossier = InvestigationReportFactory::createOne([

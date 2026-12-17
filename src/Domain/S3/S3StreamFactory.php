@@ -4,45 +4,33 @@ declare(strict_types=1);
 
 namespace Shared\Domain\S3;
 
-use GuzzleHttp\Psr7\Utils;
+use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\StreamInterface;
-use Webmozart\Assert\Assert;
 
-use function fopen;
 use function sprintf;
 
-readonly class S3StreamFactory implements StreamFactory
+readonly class S3StreamFactory implements S3ObjectStreamFactory
 {
+    public function __construct(
+        private StreamFactoryInterface $streamFactory,
+    ) {
+    }
+
     public function createReadOnlyStream(string $bucketName, string $key): StreamInterface
     {
-        $fileName = $this->getFileName($bucketName, $key);
-
-        return Utils::streamFor($this->doFopen($fileName, StreamMode::READ_ONLY));
+        return $this->createStream($bucketName, $key, StreamMode::READ_ONLY);
     }
 
     public function createWriteOnlyStream(string $bucketName, string $key): StreamInterface
     {
-        $fileName = $this->getFileName($bucketName, $key);
-
-        return Utils::streamFor($this->doFopen($fileName, StreamMode::WRITE_ONLY));
+        return $this->createStream($bucketName, $key, StreamMode::WRITE_ONLY);
     }
 
-    /**
-     * @codeCoverageIgnore
-     *
-     * @return resource
-     */
-    protected function doFopen(string $filename, StreamMode $mode)
+    private function createStream(string $bucketName, string $key, StreamMode $mode): StreamInterface
     {
-        $resource = fopen($filename, $mode->value);
-
-        Assert::resource($resource, message: sprintf('Failed to open stream for "%s"', $filename));
-
-        return $resource;
-    }
-
-    private function getFileName(string $bucketName, string $key): string
-    {
-        return sprintf('s3://%s/%s', $bucketName, $key);
+        return $this->streamFactory->createStreamFromFile(
+            sprintf('s3://%s/%s', $bucketName, $key),
+            $mode->value,
+        );
     }
 }

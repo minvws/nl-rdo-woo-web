@@ -20,9 +20,9 @@ interface Props {
   maxLength?: number;
   legend: string;
   name: string;
-  options: SelectOptions;
+  options?: SelectOptions;
   submitErrors?: string[];
-  values: string[];
+  values?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {

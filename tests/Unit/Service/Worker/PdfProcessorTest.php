@@ -32,8 +32,19 @@ final class PdfProcessorTest extends UnitTestCase
 
         $this->docContentExtractor
             ->expects('extract')
-            ->with($entity);
+            ->with($entity, false);
 
         $this->processor->processEntity($entity);
+    }
+
+    public function testProcessEntityPassesForceRefreshToExtractor(): void
+    {
+        $entity = Mockery::mock(EntityWithFileInfo::class);
+
+        $this->docContentExtractor
+            ->expects('extract')
+            ->with($entity, true);
+
+        $this->processor->processEntity($entity, forceRefresh: true);
     }
 }

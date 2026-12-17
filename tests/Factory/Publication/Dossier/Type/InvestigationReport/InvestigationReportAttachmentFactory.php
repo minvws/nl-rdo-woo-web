@@ -10,6 +10,7 @@ use Shared\Domain\Publication\Attachment\Enum\AttachmentLanguage;
 use Shared\Domain\Publication\Dossier\Type\InvestigationReport\InvestigationReportAttachment;
 use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -43,7 +44,7 @@ final class InvestigationReportAttachmentFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this;
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public static function class(): string

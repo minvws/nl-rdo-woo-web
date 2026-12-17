@@ -177,7 +177,7 @@ subject_landing_page_title_invalid_length: 'De titel mag maximaal {{ max }} teke
 subject_landing_page_title_required: 'Vul een titel voor de landingspagina in'
 inquiry_numbers_invalid: "Zaaknummers mogen alleen letters, cijfers en verbindingstekens bevatten. Maximale lengte is 255 tekens."
 external_id_invalid_characters: 'Het externe id mag alleen bestaan uit letters, cijfers en de tekens: -, ., _, ~'
-dossier.dossier_number_not_unique: 'Dit besluitnummer is al in gebruik'
+dossier.dossier_number_not_unique: 'Dit referentienummer is al in gebruik'
 dossier.dossier_number_not_unique.display_at_reference_field: 'Dit referentienummer is al in gebruik'
 dossier.immutable_by_dossier_status: 'Deze eigenschap is niet-aanpasbaar met de huidige dossier status'
 document.document_number_not_unique: 'DocumentReferentie {{ documentNumber }} bestaat al'
@@ -190,3 +190,4 @@ dossier.title_too_short: 'De titel moet minimaal {{ limit }} tekens bevatten.'
 dossier.title_too_long: 'De titel mag maximaal {{ limit }} tekens bevatten.'
 dossier.title_required: 'De titel is verplicht.'
 validation.immutable: 'Deze eigenschap is niet (meer) aanpasbaar'
+admin.user.organisation.required: 'Kies een Organisatie voor de organisatiegebonden rol'

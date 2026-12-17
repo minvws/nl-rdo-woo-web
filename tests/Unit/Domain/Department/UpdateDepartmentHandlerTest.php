@@ -34,7 +34,7 @@ class UpdateDepartmentHandlerTest extends UnitTestCase
 
         $message = new UpdateDepartmentCommand($uuid);
 
-        (new UpdateDepartmentHandler($departmentRepository, $departmentIndexUpdater, $logger))($message);
+        new UpdateDepartmentHandler($departmentRepository, $departmentIndexUpdater, $logger)($message);
     }
 
     public function testInvokeWhenDepartmentNotFound(): void
@@ -51,7 +51,7 @@ class UpdateDepartmentHandlerTest extends UnitTestCase
         $message = new UpdateDepartmentCommand($uuid);
 
         self::expectException(RuntimeException::class);
-        (new UpdateDepartmentHandler($departmentRepository, $departmentIndexUpdater, $logger))($message);
+        new UpdateDepartmentHandler($departmentRepository, $departmentIndexUpdater, $logger)($message);
     }
 
     public function testInvokeWithDepartmentFials(): void
@@ -72,6 +72,6 @@ class UpdateDepartmentHandlerTest extends UnitTestCase
 
         $message = new UpdateDepartmentCommand($uuid);
 
-        (new UpdateDepartmentHandler($departmentRepository, $departmentIndexUpdater, $logger))($message);
+        new UpdateDepartmentHandler($departmentRepository, $departmentIndexUpdater, $logger)($message);
     }
 }

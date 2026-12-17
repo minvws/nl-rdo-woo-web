@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM marketsquare/robotframework-browser:20.6.0
+FROM marketsquare/robotframework-browser:21.1.0
 WORKDIR /home/pwuser
 
 # Systeem-deps + locale in één laag

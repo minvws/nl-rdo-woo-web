@@ -138,6 +138,13 @@ Verify Subject Landingpage Is Reachable From Home Page
   Click  //*[@id="onderwerppaginas"]//a[contains(.,'${name}')]
   Get Url  equal  ${URL_PUBLIC}/onderwerp/${slug}
 
+Toggle All Content Tree Nodes
+  Click  //*[@data-e2e-name="toggle-content-tree"]
+
+Open Content Tree Node Count Should Be
+  [Arguments]  ${count}
+  Get Element Count  //details[contains(@class,'js-woo-accordion') and @open]  ==  ${count}
+
 Content Tree Node Locator
   [Arguments]  ${number}
   RETURN  ${CONTENT_TREE_LOCATOR}//*[@data-e2e-name="content-tree-node-${number}"]

@@ -3,5 +3,5 @@
     <span>({{ document.sourceType | trans }},
         {{ document.size | size }})</span>
 {% elseif noticeNotPublic %}
-    <a class="woo-a" href="{{ noticeNotPublic.detailsUrl }}">{{ noticeNotPublic.title }}</a>{% if noticeNotPublic.documentName is not empty %} ({{ 'public.documents.not_public' | trans | lower }}){% endif %}
+    <a class="woo-a" href="{{ noticeNotPublic.detailsUrl }}" data-e2e-name="notice-not-public-link">{{ noticeNotPublic.title }}</a>{% if noticeNotPublic.documentName is not empty %} ({{ 'public.documents.not_public' | trans | lower }}){% endif %}
 {% endif %}

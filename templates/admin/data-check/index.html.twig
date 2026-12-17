@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="bhr-container">
-    <h1 class="bhr-title mb-6">{{ 'admin.data_checks.manage' | trans }}</h1>
+    <h1 class="bhr-title mb-8">{{ 'admin.data_checks.manage' | trans }}</h1>
 
     <div class="bhr-card">
         <p class="mb-6">{{ 'admin.data_checks.intro' | trans }}</p>
@@ -18,12 +18,20 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><a class="bhr-a" href="{{ path('app_admin_document_number_check') }}">Documentnummer controle</a></td>
-                    <td>Controleert of elk documentnummer af te leiden is uit de publicatiecontext en het document-ID (#7686).</td>
+                    <td><a class="bhr-a" href="{{ path('app_admin_data_check_subject_name') }}">Onderwerp controle</a></td>
+                    <td>Controleert of elk onderwerp binnen een organisatie uniek is.</td>
                 </tr>
                 <tr>
-                    <td><a class="bhr-a" href="{{ path('app_admin_subject_name_check') }}">Onderwerp controle</a></td>
-                    <td>Controleert of elk onderwerp binnen een organisatie uniek is.</td>
+                    <td><a class="bhr-a" href="{{ path('app_admin_document_source_data_check') }}">Document brondata controle</a></td>
+                    <td>Toont documenten zonder bestandsnaam of documentdatum.</td>
+                </tr>
+                <tr>
+                    <td><a class="bhr-a" href="{{ path('app_admin_dossier_source_data_check') }}">Dossier brondata controle</a></td>
+                    <td>Toont dossiers zonder gekoppeld onderwerp.</td>
+                </tr>
+                <tr>
+                    <td><a class="bhr-a" href="{{ path('app_admin_case_check') }}">Hoofdlettercontrole</a></td>
+                    <td>Toont document-ID's, organisatieprefixen en onderwerpslugs met verkeerde hoofd- of kleine letters, en waarmee ze na omzetting botsen.</td>
                 </tr>
             </tbody>
         </table>

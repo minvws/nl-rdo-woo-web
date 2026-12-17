@@ -110,6 +110,8 @@ final class IngestMetadataOnlyHandlerTest extends UnitTestCase
             'exception' => $thrownException->getMessage(),
         ]);
 
+        $this->expectExceptionObject($thrownException);
+
         $handler = new IngestMetadataOnlyHandler($this->doctrine, $this->logger, $this->subTypeIndexer);
         $handler->__invoke($message);
     }

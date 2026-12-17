@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Shared\Tests\Integration\Domain\Publication\Attachment\Event;
 
 use Shared\Domain\Publication\Attachment\Event\AttachmentUpdatedEvent;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
@@ -12,6 +13,8 @@ use Symfony\Component\Uid\Uuid;
 
 final class AttachmentEventSerializationTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testAttachmentUpdatedEventSurvivesTransportSerialization(): void
     {
         $serializer = self::getContainer()->get('messenger.transport.symfony_serializer');

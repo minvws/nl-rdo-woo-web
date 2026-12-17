@@ -25,7 +25,7 @@ readonly class SubTypeIndexer
     }
 
     /**
-     * @param ?array<array-key, string> $metadata
+     * @param ?array<array-key, string|list<string>> $metadata
      * @param array<int, mixed>|null $pages
      */
     public function index(object $entity, ?array $metadata = null, ?array $pages = null): void

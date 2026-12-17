@@ -7,6 +7,7 @@ namespace Shared\Form\Dossier;
 use Override;
 use Shared\Domain\Department\Department;
 use Shared\Domain\Department\DepartmentRepository;
+use Shared\Domain\Publication\Dossier\Admin\DossierActionRequiredFilter;
 use Shared\Domain\Publication\Dossier\Admin\DossierFilterParameters;
 use Shared\Domain\Publication\Dossier\Admin\DossierListingService;
 use Shared\Domain\Publication\Dossier\DossierStatus;
@@ -46,6 +47,13 @@ class SearchFormType extends AbstractType
                 'class' => DossierStatus::class,
                 'required' => false,
                 'choices' => DossierStatus::filterCases(),
+                'expanded' => true,
+                'multiple' => true,
+            ])
+            ->add('actionRequired', EnumType::class, [
+                'class' => DossierActionRequiredFilter::class,
+                'required' => false,
+                'choices' => DossierActionRequiredFilter::filterCases(),
                 'expanded' => true,
                 'multiple' => true,
             ]);

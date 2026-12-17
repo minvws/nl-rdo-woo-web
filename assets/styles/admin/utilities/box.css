@@ -1,0 +1,11 @@
+@utility bhr-box {
+  @apply border p-4 leading-tight rounded;
+}
+
+@utility bhr-box--blue {
+  @apply bg-bhr-blue-50 border-bhr-blue-700;
+}
+
+@utility bhr-box--bordered {
+    @apply border-bhr-gray-400;
+}

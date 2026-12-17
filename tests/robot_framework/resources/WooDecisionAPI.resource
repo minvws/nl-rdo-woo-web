@@ -50,7 +50,7 @@ Build Request Body For WooDecision
   ${date_to} =  Get Date Minus  7 days
   ${main_document} =  Generate Main Document  type=c_4f50ca9c
   VAR  @{attachments} =  @{EMPTY}
-  ${document_id} =  FakerLibrary.Random Int  min=100000  max=999999
+  ${document_id} =  FakerLibrary.Random Int  min=100000000  max=999999999
   ${document_id} =  Convert To String  ${document_id}
   ${document_external_id} =  FakerLibrary.Uuid 4
   ${publication_context} =  Generate Publication Context

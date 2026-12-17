@@ -10,7 +10,8 @@ use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentRepository;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
+use Shared\Service\RevokedUrl\RevokedDocumentUrlProvider;
 use Shared\Service\RevokedUrlService;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\Url;
@@ -59,35 +60,31 @@ class RevokedUrlServiceTest extends UnitTestCase
             $documentInConceptAndPublishedDossier,
         ]);
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator->expects('buildUrlFromRoute')
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder->expects('buildUrlFromRoute')
             ->with('app_document_detail', [
                 'documentPrefix' => $documentPrefix,
                 'dossierNumber' => $dossierNumber,
                 'documentNumber' => $documentNumberA->toString(),
             ])
             ->andReturn(Url::create($urlA));
-        $publicUrlGenerator->expects('buildUrlFromRoute')
-            ->with('app_legacy_document_detail', [
-                'dossierNumber' => $dossierNumber,
-                'documentNumber' => $documentNumberA->toString(),
-            ])
-            ->andReturn(Url::create($urlB));
-        $publicUrlGenerator->expects('buildUrlFromRoute')
+        $publicUrlBuilder->expects('buildUrlFromRoute')
             ->with('app_document_detail', [
                 'documentPrefix' => $documentPrefix,
                 'dossierNumber' => $dossierNumber,
                 'documentNumber' => $documentNumberB->toString(),
             ])
             ->andReturn(Url::create($urlC));
-        $publicUrlGenerator->expects('buildUrlFromRoute')
-            ->with('app_legacy_document_detail', [
-                'dossierNumber' => $dossierNumber,
-                'documentNumber' => $documentNumberB->toString(),
-            ])
-            ->andReturn(Url::create($urlD));
 
-        $revokedUrlService = new RevokedUrlService($documentRepository, $publicUrlGenerator);
+        $revokedDocumentUrlProvider = Mockery::mock(RevokedDocumentUrlProvider::class);
+        $revokedDocumentUrlProvider->expects('getUrls')
+            ->with($documentInPublishedDossier, $publishedDossier)
+            ->andReturn([Url::create($urlB)]);
+        $revokedDocumentUrlProvider->expects('getUrls')
+            ->with($documentInConceptAndPublishedDossier, $publishedDossier)
+            ->andReturn([Url::create($urlD)]);
+
+        $revokedUrlService = new RevokedUrlService($documentRepository, $publicUrlBuilder, [$revokedDocumentUrlProvider]);
 
         self::assertSame(
             [$urlA, $urlB, $urlC, $urlD],

@@ -55,12 +55,8 @@
                         <th class="woo-table-cell-light" scope="row">
                             {{ 'global.grounds' | trans }}
                         </th>
-                        <td class="woo-table-cell--wrap">
-                            <ul>
-                                {% for ground in noticeNotPublic.grounds %}
-                                    <li class="not-last:pb-1">{{ macro.document_ground(ground) }}</li>
-                                {% endfor %}
-                            </ul>
+                        <td>
+                            {{ macro.document_grounds(noticeNotPublic.grounds) }}
                         </td>
                     </tr>
                     {% if noticeNotPublic.explanation is not empty %}
@@ -68,7 +64,7 @@
                         <th class="woo-table-cell-light" scope="row">
                             {{ 'global.dossiers.notice_not_public.explanation' | trans }}
                         </th>
-                        <td class="woo-table-cell--wrap">
+                        <td>
                             {{ noticeNotPublic.explanation }}
                         </td>
                     </tr>

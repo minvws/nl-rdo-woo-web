@@ -5,9 +5,9 @@ import type { InputValidationErrors } from '@admin-fe/form/interface';
 import InputErrors from './InputErrors.vue';
 
 interface Props {
-  areErrorsVisible: boolean;
-  canDelete: boolean;
-  errors: InputValidationErrors;
+  areErrorsVisible?: boolean;
+  canDelete?: boolean;
+  errors?: InputValidationErrors;
   id: string;
   label: string;
 }

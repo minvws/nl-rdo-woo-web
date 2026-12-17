@@ -35,7 +35,7 @@ The platform is not a single application. `composer.json` maps six PSR-4 roots:
 
 A running instance is exactly **one** of these applications, selected by the `APP_ID` environment variable (see
 [environment-settings.md](environment-settings.md)) or `--id` on the command line (see [commands.md](commands.md)). This
-replaced the old `APP_MODE` setting. `apps/shared/` holds configuration only and has no `src/`.
+replaced the old `APP_MODE` setting.
 
 The practical consequence: a service, route or console command defined under `apps/<app>/` only exists when that
 application is booted.

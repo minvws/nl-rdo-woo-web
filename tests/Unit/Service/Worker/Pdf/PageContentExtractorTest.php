@@ -138,6 +138,8 @@ final class PageContentExtractorTest extends UnitTestCase
         $context = new PdfPageProcessingContext($this->entity, $pageNr);
         $context->setPageContents($this->getFaker()->sentence());
 
+        $this->expectExceptionObject($thrownException);
+
         $this->extractor->extract($context);
     }
 }

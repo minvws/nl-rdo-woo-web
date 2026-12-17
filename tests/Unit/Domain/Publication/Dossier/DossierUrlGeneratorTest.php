@@ -11,7 +11,7 @@ use Shared\Domain\Publication\Dossier\DossierUrlGenerator;
 use Shared\Domain\Publication\Dossier\Type\DossierReference;
 use Shared\Domain\Publication\Dossier\Type\DossierType;
 use Shared\Domain\Publication\Dossier\Type\DossierTypeException;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\DossierTitle;
 use Shared\ValueObject\Url;
@@ -35,7 +35,7 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($path, $dossierUrlGenerator->detailPath($dossier));
@@ -55,7 +55,7 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($path, $dossierUrlGenerator->documentDetailPath($dossier));
@@ -77,7 +77,7 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($path, $dossierUrlGenerator->attachmentDetailPath($dossier, $attachmentId));
@@ -97,7 +97,7 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($path, $dossierUrlGenerator->noticeNotPublicDetailPath($dossier));
@@ -118,13 +118,13 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder
             ->expects('buildUrlFromPath')
             ->with($path)
             ->andReturn(Url::create($url));
 
-        $dossierUrlGenerator = new DossierUrlGenerator($publicUrlGenerator, $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator($publicUrlBuilder, $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($url, $dossierUrlGenerator->detailUrl($dossier)->toString());
@@ -146,13 +146,13 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder
             ->expects('buildUrlFromPath')
             ->with($path)
             ->andReturn(Url::create($url));
 
-        $dossierUrlGenerator = new DossierUrlGenerator($publicUrlGenerator, $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator($publicUrlBuilder, $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($url, $dossierUrlGenerator->documentDetailUrl($dossier)->toString());
@@ -176,13 +176,13 @@ final class DossierUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($path);
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder
             ->expects('buildUrlFromPath')
             ->with($path)
             ->andReturn(Url::create($url));
 
-        $dossierUrlGenerator = new DossierUrlGenerator($publicUrlGenerator, $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator($publicUrlBuilder, $urlGenerator);
         $dossier = new DossierReference($dossierNumber, $documentPrefix, DossierTitle::create($this->getFaker()->sentence()), DossierType::COVENANT);
 
         self::assertSame($url, $dossierUrlGenerator->attachmentDetailUrl($dossier, $attachmentId)->toString());
@@ -190,7 +190,7 @@ final class DossierUrlGeneratorTest extends UnitTestCase
 
     public function testAttachmentDetailPathThrowsForComplaintJudgement(): void
     {
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), Mockery::mock(UrlGeneratorInterface::class));
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), Mockery::mock(UrlGeneratorInterface::class));
         $dossier = new DossierReference(
             $this->getFaker()->dossierNumber(),
             $this->getFaker()->documentPrefix(),
@@ -206,7 +206,7 @@ final class DossierUrlGeneratorTest extends UnitTestCase
     #[DataProvider('noticeNotPublicDetailUnavailableProvider')]
     public function testNoticeNotPublicDetailPathThrowsWhenUnavailable(DossierType $dossierType): void
     {
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), Mockery::mock(UrlGeneratorInterface::class));
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), Mockery::mock(UrlGeneratorInterface::class));
         $dossier = new DossierReference(
             $this->getFaker()->dossierNumber(),
             $this->getFaker()->documentPrefix(),

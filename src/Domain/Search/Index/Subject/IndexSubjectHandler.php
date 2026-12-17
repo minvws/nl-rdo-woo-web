@@ -48,6 +48,8 @@ readonly class IndexSubjectHandler
                 'uuid' => $command->getUuid(),
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

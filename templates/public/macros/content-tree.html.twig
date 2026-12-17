@@ -10,7 +10,7 @@
             {% set children = _self.render(node.children, level + 1, number) %}
         {% endif %}
 
-        <twig:Public:Accordion:Item e2eName="content-tree-node-{{ number }}" childrenE2eName="content-tree-node-{{ number }}-children" isOpen="{{ true }}">
+        <twig:Public:Accordion:Item e2eName="content-tree-node-{{ number }}" childrenE2eName="content-tree-node-{{ number }}-children" isOpen="{{ false }}">
             <twig:block name="title">
                 <{{ headingTag }} class="{{ headingClass }}">{{ node.title }}</{{ headingTag }}>
             </twig:block>

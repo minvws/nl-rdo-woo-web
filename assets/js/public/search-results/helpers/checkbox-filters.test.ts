@@ -46,12 +46,13 @@ describe('The helper functions regarding checkbox filters', () => {
   describe('the "queryCheckboxFilterElements" function', () => {
     test('should retrieve all checkbox filter within the provided element', () => {
       expect(
-        queryCheckboxFilterElements(document.getElementById('none-existing-id'))
-          .length,
-      ).toBe(0);
+        queryCheckboxFilterElements(
+          document.getElementById('none-existing-id'),
+        ),
+      ).toHaveLength(0);
       expect(
-        queryCheckboxFilterElements(document.getElementById('some-id')).length,
-      ).toBe(2);
+        queryCheckboxFilterElements(document.getElementById('some-id')),
+      ).toHaveLength(2);
     });
   });
 

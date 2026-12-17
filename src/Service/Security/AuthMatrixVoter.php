@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Shared\Service\Security;
 
 use Shared\Domain\Publication\Dossier\AbstractDossier;
-use Shared\Service\Security\Authorization\AuthorizationEntryRequestStore;
 use Shared\Service\Security\Authorization\AuthorizationMatrix;
 use Shared\Service\Security\Authorization\AuthorizationMatrixFilter;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -23,7 +22,6 @@ class AuthMatrixVoter extends Voter
 
     public function __construct(
         private readonly AuthorizationMatrix $authorizationMatrix,
-        private readonly AuthorizationEntryRequestStore $entryStore,
     ) {
     }
 
@@ -56,16 +54,14 @@ class AuthMatrixVoter extends Voter
             return false;
         }
 
-        $this->entryStore->storeEntries(...$this->authorizationMatrix->getAuthorizedMatches($prefix, $permission));
-
         if ($subject instanceof AbstractDossier) {
-            return $this->isDossierAllowedForUser($subject);
+            return $this->isDossierAllowedForUser($subject, $prefix, $permission);
         }
 
         return true;
     }
 
-    private function isDossierAllowedForUser(AbstractDossier $dossier): bool
+    private function isDossierAllowedForUser(AbstractDossier $dossier, string $prefix, string $permission): bool
     {
         if ($dossier->getOrganisation() !== $this->authorizationMatrix->getActiveOrganisation()) {
             return false;
@@ -74,7 +70,7 @@ class AuthMatrixVoter extends Voter
         // If we need to filter on published, make sure the current user is allowed to access this dossier
         if (
             ! $dossier->getStatus()->isNewOrConcept()
-            && ! $this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            && ! $this->authorizationMatrix->hasFilter($prefix, $permission, AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
         ) {
             return false;
         }
@@ -82,7 +78,7 @@ class AuthMatrixVoter extends Voter
         // If we need to filter on unpublished, make sure the current user is allowed to access this dossier
         if (
             $dossier->getStatus()->isNewOrConcept()
-            && ! $this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            && ! $this->authorizationMatrix->hasFilter($prefix, $permission, AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
         ) {
             return false;
         }

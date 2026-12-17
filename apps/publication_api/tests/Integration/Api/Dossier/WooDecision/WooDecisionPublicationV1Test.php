@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace PublicationApi\Tests\Integration\Api\Dossier\WooDecision;
 
 use Carbon\CarbonImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PublicationApi\Api\Dossier\WooDecision\Uploads\Attachment\WooDecisionUploadAttachmentResource;
 use PublicationApi\Api\Dossier\WooDecision\Uploads\Document\WooDecisionUploadDocumentResource;
@@ -33,7 +34,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\PublicationReason;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Domain\Publication\Dossier\Validator\Immutable;
 use Shared\Domain\Publication\Ground;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\SourceType;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\Uploader\UploadGroupId;
@@ -169,7 +170,8 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         // watch it: documents are sorted by documentNumber
         $wooDecisionDocument1 = DocumentFactory::createOne(
             [
-                'documentNumber' => 'A',
+                'publicationContext' => PublicationContext::fromString('doc'),
+                'documentId' => DocumentId::create('a'),
                 'judgement' => Judgement::PUBLIC,
                 'dossiers' => [$wooDecision],
                 'externalId' => $this->getFaker()->externalId(),
@@ -180,7 +182,8 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         );
         $wooDecisionDocument2 = DocumentFactory::createOne(
             [
-                'documentNumber' => 'B',
+                'publicationContext' => PublicationContext::fromString('doc'),
+                'documentId' => DocumentId::create('b'),
                 'judgement' => Judgement::PUBLIC,
                 'dossiers' => [$wooDecision],
                 'externalId' => $this->getFaker()->externalId(),
@@ -196,7 +199,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
 
         $apiUrlGenerator = $this->fromContainer(ApiUrlGenerator::class);
         $dossierUrlGenerator = $this->fromContainer(DossierUrlGenerator::class);
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedResponse = [
             'id' => (string) $wooDecision->getId(),
             'externalId' => $wooDecision->getExternalId()?->toString(),
@@ -237,7 +240,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                     ],
                     'public' => ['href' => $dossierUrlGenerator->documentDetailUrl($wooDecision)->toString()],
                     'file' => [
-                        'href' => $publicUrlGenerator->buildUrlFromRoute(
+                        'href' => $publicUrlBuilder->buildUrlFromRoute(
                             DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                             [
                                 'documentPrefix' => $wooDecision->getDocumentPrefix(),
@@ -272,7 +275,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                         ],
                         'public' => ['href' => $dossierUrlGenerator->attachmentDetailUrl($wooDecision, $wooDecisionAttachment->getId())->toString()],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
@@ -322,7 +325,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                             )->toString(),
                         ],
                         'public' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DocumentController::ROUTE_NAME_DOCUMENT_DETAIL,
                                 [
                                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
@@ -332,7 +335,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                             )->toString(),
                         ],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
@@ -380,7 +383,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                             )->toString(),
                         ],
                         'public' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DocumentController::ROUTE_NAME_DOCUMENT_DETAIL,
                                 [
                                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
@@ -390,7 +393,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                             )->toString(),
                         ],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $wooDecision->getDocumentPrefix(),
@@ -1439,10 +1442,18 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
 
         $existingWooDecision = WooDecisionFactory::createOne(['departments' => [$department], 'organisation' => $organisation]);
         $existingExternalId = $this->getFaker()->externalId();
-        DocumentFactory::createOne(['dossiers' => [$existingWooDecision], 'externalId' => $existingExternalId]);
+        DocumentFactory::createOne([
+            'dossiers' => [$existingWooDecision],
+            'externalId' => $existingExternalId,
+            'publicLinksMandatory' => false,
+        ]);
 
         $data = $this->createValidWooDecisionDataPayload($department, $subject, 0, 0);
-        $data['documents'] = [array_merge($this->createDocumentDataPayload(), ['externalId' => $existingExternalId->toString()])];
+        $data['documents'] = [array_merge($this->createDocumentDataPayload(), [
+            'externalId' => $existingExternalId->toString(),
+            'judgement' => Judgement::ALREADY_PUBLIC->value,
+            'links' => [],
+        ])];
 
         self::createPublicationApiRequest(Request::METHOD_PUT, $this->buildUrl($organisation, $this->getFaker()->slug(1)), ['json' => $data]);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -1466,7 +1477,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             'dossiers' => [$existingWooDecision],
             'documentDate' => PlainDate::create('2024-01-01'),
             'documentId' => $documentId,
-            'documentNumber' => $documentNumber,
             'externalId' => ExternalId::create('existing-document-external-id'),
             'fileInfo' => FileInfoFactory::createOne([
                 'name' => 'existing-document.pdf',
@@ -1536,7 +1546,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             'dossiers' => [$wooDecision, $otherWooDecision],
             'documentDate' => PlainDate::create('2024-01-01'),
             'documentId' => $documentId,
-            'documentNumber' => $documentNumber,
             'externalId' => ExternalId::create('shared-document-external-id'),
             'fileInfo' => FileInfoFactory::createOne([
                 'name' => 'shared-document.pdf',
@@ -1609,7 +1618,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         $safeDocument = DocumentFactory::createOne([
             'dossiers' => [$wooDecision],
             'documentId' => $safeDocumentId,
-            'documentNumber' => sprintf('%s-%s', $safePublicationContext, $safeDocumentId),
             'externalId' => ExternalId::create('safe-document-external-id'),
             'fileInfo' => FileInfoFactory::createOne([
                 'name' => 'safe-document.pdf',
@@ -1626,7 +1634,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         $sharedDocument = DocumentFactory::createOne([
             'dossiers' => [$wooDecision, $otherWooDecision],
             'documentId' => $sharedDocumentId,
-            'documentNumber' => $sharedDocumentNumber,
             'externalId' => ExternalId::create('shared-document-external-id'),
             'fileInfo' => FileInfoFactory::createOne([
                 'name' => 'shared-document.pdf',
@@ -1731,7 +1738,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         DocumentFactory::createOne([
             'dossiers' => [$existingWooDecision],
             'documentId' => $documentId,
-            'documentNumber' => sprintf('%s-%s-%s', 'prefix', 'matter', $documentId),
+            'publicationContext' => PublicationContext::fromString('prefix-matter'),
         ]);
 
         $wooDecisionToUpdate = WooDecisionFactory::createOne([
@@ -2046,7 +2053,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             'dossiers' => [$wooDecision],
             'externalId' => $this->getFaker()->externalId(),
             'documentId' => $documentId,
-            'documentNumber' => sprintf('%s-%s', $publicationContext, $documentId),
             'publicationContext' => $publicationContext,
             'judgement' => Judgement::PUBLIC,
         ]);
@@ -2094,7 +2100,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                 'isSuspended' => false,
                 'judgement' => Judgement::PUBLIC,
                 'links' => [],
-                'publicationContext' => $document->getPublicationContext()?->toString(),
+                'publicationContext' => $document->getPublicationContext()->toString(),
                 'refersTo' => [],
                 'remark' => $this->getFaker()->sentence(),
                 'sourceType' => $this->getFaker()->randomElement(SourceType::cases()),
@@ -2230,7 +2236,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             'dossiers' => [$conceptWooDecision, $otherWooDecision],
             'externalId' => $this->getFaker()->externalId(),
             'documentId' => $documentId,
-            'documentNumber' => sprintf('%s-%s', $publicationContext, $documentId),
             'publicationContext' => $publicationContext,
             'judgement' => Judgement::PUBLIC,
         ]);
@@ -2267,7 +2272,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                     'isSuspended' => false,
                     'judgement' => Judgement::PUBLIC,
                     'links' => [],
-                    'publicationContext' => $document->getPublicationContext()?->toString(),
+                    'publicationContext' => $document->getPublicationContext()->toString(),
                     'refersTo' => [],
                     'remark' => $this->getFaker()->sentence(),
                     'sourceType' => $this->getFaker()->randomElement(SourceType::cases()),
@@ -2329,7 +2334,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             'dossiers' => [$wooDecision],
             'externalId' => $this->getFaker()->externalId(),
             'documentId' => $documentId,
-            'documentNumber' => sprintf('%s-%s', $publicationContext, $documentId),
             'publicationContext' => $publicationContext,
             'judgement' => Judgement::PUBLIC,
         ]);
@@ -2434,7 +2438,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             'dossiers' => [$wooDecision],
             'externalId' => $this->getFaker()->externalId(),
             'documentId' => $documentId,
-            'documentNumber' => sprintf('%s-%s', $publicationContext, $documentId),
             'publicationContext' => $publicationContext,
             'judgement' => Judgement::PUBLIC,
         ]);
@@ -2464,7 +2467,8 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         WooDecisionMainDocumentFactory::createOne(['dossier' => $wooDecision]);
         $wooDecisionDocument = DocumentFactory::createOne(
             [
-                'documentNumber' => 'A',
+                'publicationContext' => PublicationContext::fromString('doc'),
+                'documentId' => DocumentId::create('a'),
                 'dossiers' => [$wooDecision],
                 'externalId' => $this->getFaker()->externalId(),
             ],
@@ -2509,7 +2513,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
 
         DocumentFactory::createOne([
             'documentId' => DocumentId::create('123'),
-            'documentNumber' => '2025-01-123',
+            'publicationContext' => PublicationContext::fromString($publicationContext),
         ]);
 
         $putData = $this->createValidWooDecisionDataPayload($department, $subject, 0, 0);
@@ -2548,7 +2552,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             [
                 'dossiers' => [$wooDecision],
                 'documentId' => $documentId,
-                'documentNumber' => sprintf('%s-%s', $publicationContext, $documentId),
                 'externalId' => $this->getFaker()->externalId(),
                 'judgement' => Judgement::PUBLIC, // force isUploaded = true
                 'publicationContext' => $publicationContext,
@@ -2568,7 +2571,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                 'isSuspended' => $wooDecisionDocument->isSuspended(),
                 'judgement' => $wooDecisionDocument->getJudgement()?->value,
                 'links' => $wooDecisionDocument->getLinks(),
-                'publicationContext' => $wooDecisionDocument->getPublicationContext()?->toString(),
+                'publicationContext' => $wooDecisionDocument->getPublicationContext()->toString(),
                 'refersTo' => $wooDecisionDocument->getRefersTo()->toArray(),
                 'remark' => $wooDecisionDocument->getRemark(),
                 'sourceType' => $wooDecisionDocument->getFileInfo()->getSourceType(),
@@ -2627,7 +2630,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                 'isSuspended' => $wooDecisionDocument->isSuspended(),
                 'judgement' => $wooDecisionDocument->getJudgement()?->value,
                 'links' => $wooDecisionDocument->getLinks(),
-                'publicationContext' => $wooDecisionDocument->getPublicationContext()?->toString(),
+                'publicationContext' => $wooDecisionDocument->getPublicationContext()->toString(),
                 'refersTo' => $wooDecisionDocument->getRefersTo()->toArray(),
                 'remark' => $wooDecisionDocument->getRemark(),
                 'sourceType' => $wooDecisionDocument->getFileInfo()->getSourceType(),
@@ -2653,7 +2656,6 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
         ]);
         WooDecisionMainDocumentFactory::createOne(['dossier' => $wooDecision]);
         $wooDecisionDocument = DocumentFactory::createOne([
-            'documentNumber' => 'A',
             'dossiers' => [$wooDecision],
             'externalId' => $this->getFaker()->externalId(),
             'judgement' => Judgement::PUBLIC, // force isUploaded = true
@@ -2675,7 +2677,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                 'isSuspended' => $wooDecisionDocument->isSuspended(),
                 'judgement' => $wooDecisionDocument->getJudgement()?->value,
                 'links' => $wooDecisionDocument->getLinks(),
-                'publicationContext' => $wooDecisionDocument->getPublicationContext()?->toString(),
+                'publicationContext' => $wooDecisionDocument->getPublicationContext()->toString(),
                 'refersTo' => $wooDecisionDocument->getRefersTo()->toArray(),
                 'remark' => $wooDecisionDocument->getRemark(),
                 'sourceType' => SourceType::VIDEO->value,
@@ -2730,7 +2732,7 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
                 'isSuspended' => $wooDecisionDocument->isSuspended(),
                 'judgement' => Judgement::NOT_PUBLIC->value,
                 'links' => $wooDecisionDocument->getLinks(),
-                'publicationContext' => $wooDecisionDocument->getPublicationContext()?->toString(),
+                'publicationContext' => $wooDecisionDocument->getPublicationContext()->toString(),
                 'refersTo' => $wooDecisionDocument->getRefersTo()->toArray(),
                 'remark' => $wooDecisionDocument->getRemark(),
                 'sourceType' => $wooDecisionDocument->getFileInfo()->getSourceType(),
@@ -3305,6 +3307,8 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             ['externalId' => ExternalId::create($documentData['externalId'])],
         );
         Assert::notNull($documentEntity);
+        self::assertSame($documentData['links'], $documentEntity->getLinks());
+        self::assertTrue($documentEntity->arePublicLinksMandatory());
 
         $expectedDocumentResponseData = [
             'inquiryNumbers' => [],
@@ -3338,6 +3342,212 @@ final class WooDecisionPublicationV1Test extends ApiPublicationV1DossierTestCase
             $expectedDocumentResponseData,
             $responseData['documents'][0],
         );
+    }
+
+    /**
+     * @param list<string> $links
+     */
+    #[DataProvider('invalidAlreadyPublicLinks')]
+    public function testCreateAlreadyPublicDocumentRejectsMissingOrInvalidLinks(array $links, string $propertyPath): void
+    {
+        $organisation = OrganisationFactory::createOne();
+        $department = DepartmentFactory::new(['organisations' => [$organisation]])->create();
+        $payload = $this->createValidWooDecisionDataPayload($department, attachmentCount: 0, documentCount: 0);
+        $documentData = array_merge($this->createDocumentDataPayload(), [
+            'judgement' => Judgement::ALREADY_PUBLIC->value,
+            'links' => $links,
+        ]);
+        $payload['documents'] = [$documentData];
+
+        self::createPublicationApiRequest(
+            Request::METHOD_PUT,
+            $this->buildUrl($organisation, 'required-public-link'),
+            ['json' => $payload],
+        );
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertJsonContains(['violations' => [[
+            'propertyPath' => $propertyPath,
+            'message' => $links === []
+                ? 'A public link is required for an already public document.'
+                : 'This value is not a valid URL.',
+        ]]]);
+        self::assertDatabaseCount(Document::class, 0);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
+    public static function invalidAlreadyPublicLinks(): iterable
+    {
+        yield 'missing link' => [[], 'documents[0].links'];
+        yield 'empty link' => [[''], 'documents[0].links[0]'];
+        yield 'whitespace link' => [['   '], 'documents[0].links[0]'];
+        yield 'invalid link' => [['not-a-valid-url'], 'documents[0].links[0]'];
+        yield 'valid and empty link' => [['https://example.org/document', ''], 'documents[0].links[1]'];
+    }
+
+    #[DataProvider('judgementsWithoutRequiredPublicLinks')]
+    public function testOtherJudgementsDoNotRequirePublicLinks(Judgement $judgement): void
+    {
+        $organisation = OrganisationFactory::createOne();
+        $department = DepartmentFactory::new(['organisations' => [$organisation]])->create();
+        $payload = $this->createValidWooDecisionDataPayload($department, attachmentCount: 0, documentCount: 0);
+        $payload['documents'] = [array_merge($this->createDocumentDataPayload(), [
+            'judgement' => $judgement->value,
+            'links' => [],
+        ])];
+
+        self::createPublicationApiRequest(
+            Request::METHOD_PUT,
+            $this->buildUrl($organisation, 'no-public-link-required'),
+            ['json' => $payload],
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['documents' => [['judgement' => $judgement->value, 'links' => []]]]);
+    }
+
+    /**
+     * @return iterable<string, array{Judgement}>
+     */
+    public static function judgementsWithoutRequiredPublicLinks(): iterable
+    {
+        yield 'public' => [Judgement::PUBLIC];
+        yield 'partially public' => [Judgement::PARTIAL_PUBLIC];
+        yield 'not public' => [Judgement::NOT_PUBLIC];
+    }
+
+    public function testUpdateAlreadyPublicDocumentCannotRemovePublicLink(): void
+    {
+        [$organisation, $wooDecision, $payload] = $this->createNonConceptWooDecisionWithValidPayload(DossierStatus::PUBLISHED);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$wooDecision],
+            'externalId' => ExternalId::create('already-public-document'),
+            'documentId' => DocumentId::create('001'),
+            'publicationContext' => PublicationContext::fromString('context-1'),
+            'judgement' => Judgement::ALREADY_PUBLIC,
+            'links' => ['https://example.org/document'],
+        ]);
+        $originalLinks = $document->getLinks();
+        $payload['documents'] = [array_merge($this->createDocumentDataPayload(), [
+            'externalId' => $document->getExternalId()?->toString(),
+            'documentId' => '001',
+            'publicationContext' => 'context-1',
+            'judgement' => Judgement::ALREADY_PUBLIC->value,
+            'links' => [],
+        ])];
+
+        self::createPublicationApiRequest(
+            Request::METHOD_PUT,
+            $this->buildUrl($organisation, $wooDecision),
+            ['json' => $payload],
+        );
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertJsonContains(['violations' => [[
+            'propertyPath' => 'documents[0].links',
+            'message' => 'A public link is required for an already public document.',
+        ]]]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        Assert::isInstanceOf($entityManager, EntityManagerInterface::class);
+        $entityManager->clear();
+        $persistedDocument = $this->getEntity(Document::class, ['id' => $document->getId()]);
+        self::assertNotNull($persistedDocument);
+        self::assertSame($originalLinks, $persistedDocument->getLinks());
+        self::assertTrue($persistedDocument->arePublicLinksMandatory());
+    }
+
+    public function testUpdateAlreadyPublicDocumentMayRemovePublicLinkWhenExempt(): void
+    {
+        [$organisation, $wooDecision, $payload] = $this->createNonConceptWooDecisionWithValidPayload(DossierStatus::PUBLISHED);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$wooDecision],
+            'externalId' => ExternalId::create('already-public-document'),
+            'documentId' => DocumentId::create('001'),
+            'publicationContext' => PublicationContext::fromString('context-1'),
+            'judgement' => Judgement::ALREADY_PUBLIC,
+            'links' => ['https://example.org/document'],
+            'publicLinksMandatory' => false,
+        ]);
+        $payload['documents'] = [array_merge($this->createDocumentDataPayload(), [
+            'externalId' => $document->getExternalId()?->toString(),
+            'documentId' => '001',
+            'publicationContext' => 'context-1',
+            'judgement' => Judgement::ALREADY_PUBLIC->value,
+            'links' => [],
+        ])];
+
+        $response = self::createPublicationApiRequest(
+            Request::METHOD_PUT,
+            $this->buildUrl($organisation, $wooDecision),
+            ['json' => $payload],
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['documents' => [[
+            'judgement' => Judgement::ALREADY_PUBLIC->value,
+            'links' => [],
+        ]]]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        Assert::isInstanceOf($entityManager, EntityManagerInterface::class);
+        $entityManager->clear();
+        $persistedDocument = $this->getEntity(Document::class, ['id' => $document->getId()]);
+        self::assertNotNull($persistedDocument);
+        self::assertSame([], $persistedDocument->getLinks());
+        self::assertFalse($persistedDocument->arePublicLinksMandatory());
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    public function testUpdatingAnExemptDocumentDoesNotExemptNewDocumentsInTheSameDossier(): void
+    {
+        [$organisation, $wooDecision, $payload] = $this->createNonConceptWooDecisionWithValidPayload(DossierStatus::CONCEPT);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$wooDecision],
+            'externalId' => ExternalId::create('exempt-document'),
+            'documentId' => DocumentId::create('001'),
+            'publicationContext' => PublicationContext::fromString('context-1'),
+            'judgement' => Judgement::ALREADY_PUBLIC,
+            'links' => [],
+            'remark' => 'Original remark',
+            'publicLinksMandatory' => false,
+        ]);
+        $payload['documents'] = [
+            array_merge($this->createDocumentDataPayload(), [
+                'externalId' => 'exempt-document',
+                'documentId' => '001',
+                'publicationContext' => 'context-1',
+                'judgement' => Judgement::ALREADY_PUBLIC->value,
+                'links' => [],
+                'remark' => 'Must not be persisted',
+            ]),
+            array_merge($this->createDocumentDataPayload(), [
+                'externalId' => 'new-document',
+                'judgement' => Judgement::ALREADY_PUBLIC->value,
+                'links' => [],
+            ]),
+        ];
+
+        self::createPublicationApiRequest(
+            Request::METHOD_PUT,
+            $this->buildUrl($organisation, $wooDecision),
+            ['json' => $payload],
+        );
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertJsonContains(['violations' => [[
+            'propertyPath' => 'documents[1].links',
+            'message' => 'A public link is required for an already public document.',
+        ]]]);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        Assert::isInstanceOf($entityManager, EntityManagerInterface::class);
+        $entityManager->clear();
+        $persistedDocument = self::getEntity(Document::class, ['id' => $document->getId()]);
+        self::assertNotNull($persistedDocument);
+        self::assertSame('Original remark', $persistedDocument->getRemark());
+        self::assertSame([], $persistedDocument->getLinks());
+        self::assertFalse($persistedDocument->arePublicLinksMandatory());
+        self::assertDatabaseCount(Document::class, 1);
     }
 
     /**

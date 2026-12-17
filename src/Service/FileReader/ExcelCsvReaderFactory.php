@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Shared\Service\FileReader;
 
-use GuzzleHttp\Psr7\Utils;
 use PhpOffice\PhpSpreadsheet\Exception;
 use RuntimeException;
 use Shared\Service\ProcessFactory;
 use Webmozart\Assert\Assert;
 
 use function fgetcsv;
+use function fopen;
 use function fwrite;
 use function in_array;
 use function rewind;
@@ -58,7 +58,9 @@ class ExcelCsvReaderFactory implements ReaderFactoryInterface
             throw new RuntimeException(sprintf('Failed to create csv: %s', $process->getErrorOutput()));
         }
 
-        $csv = Utils::tryFopen('php://memory', 'r+');
+        $csv = fopen('php://memory', 'r+');
+        Assert::resource($csv, message: 'Failed to open stream for "php://memory"');
+
         fwrite($csv, $process->getOutput());
         rewind($csv);
 

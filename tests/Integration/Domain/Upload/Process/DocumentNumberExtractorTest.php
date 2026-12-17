@@ -10,9 +10,12 @@ use Shared\Domain\Upload\UploadedFile;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 
 final class DocumentNumberExtractorTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     #[DataProvider('matchDocumentForFileProvider')]
     public function testMatchDocumentForFile(string $documentId, string $filename): void
     {

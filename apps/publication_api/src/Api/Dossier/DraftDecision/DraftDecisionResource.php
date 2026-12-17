@@ -67,8 +67,6 @@ use PublicationApi\Domain\OpenApi\PathParameter\OrganisationIdLink;
         ),
     ],
     stateless: false,
-    security: "is_granted('DraftDecisionFeature')",
-    securityMessage: 'feature is not enabled',
     openapi: new Operation(
         tags: ['DraftDecision'],
     ),

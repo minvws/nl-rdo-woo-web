@@ -47,6 +47,7 @@ Preview Inquiry Access
 
 Inquiry With Multiple Dossiers
   [Documentation]  Create an inquiry with multiple dossiers
+  Click Publications
   Publish Test WooDecision
   ...  production_report=files/inquiries/productierapport7a.xlsx
   ...  documents=files/inquiries/documenten7a.zip
@@ -71,6 +72,7 @@ Inquiry With Multiple Dossiers
 
 Verify Download Of Full Inquiry
   [Documentation]  Create a test dossier for an inquiry and then donwload the full inquiry
+  Click Publications
   Publish Test WooDecision
   ...  production_report=files/inquiries/productierapport8.xlsx
   ...  documents=files/inquiries/documenten8.zip
@@ -83,6 +85,7 @@ Verify Download Of Full Inquiry
 
 Link Inquiries Using Production Report
   [Documentation]  Create a WooDecision that is part of multiple inquiries using Production Report upload
+  Click Publications
   Publish Test WooDecision
   ...  production_report=files/inquiries/productierapport1.xlsx
   ...  documents=files/inquiries/documenten1.zip
@@ -102,19 +105,13 @@ Link Inquiries Using Production Report
   ${ids} =  Evaluate  [3003, 3004, 3007],[],[],[]
   Verify Inquiry Dossier  ${DOSSIER_REFERENCE}  ${ids}
 
-Manually Link Inquiry To Decision
-  [Documentation]  Create a WooDecision without inquiries and manually link the decision
-  Publish Test WooDecision
-  ...  production_report=files/inquiries/productierapport2.xlsx
-  ...  documents=files/inquiries/documenten2.zip
-  ...  number_of_documents=3
+Only Documents Can Be Linked Manually
   Click Inquiries
+  Get Text  //table[.//tbody[@data-e2e-name="inquiry-list"]]//thead  contains  Woo-besluiten
   Click Manual Inquiry Linking
-  Click Manual Woo Decision Linking
-  Link Inquiry To Decision  2023-01  ${DOSSIER_REFERENCE}
-  VAR  @{dossier_ids} =  ${DOSSIER_REFERENCE}
-  Open Inquiry  2023-01
-  Verify Inquiry Dossiers  ${dossier_ids}
+  Wait For Elements State  id=inquiry_link_documents_form_upload  attached
+  Go To  ${URL_ADMIN}/balie/verzoeken/link/besluiten
+  Verify Page Error  404
 
 
 *** Keywords ***
@@ -145,6 +142,7 @@ Verify That Inventory Doesn't Contain Concept Docs
 Publish The Concept Dossier
   [Arguments]  ${dossier_reference}
   Go To Admin
+  Click Publications
   Search For A Publication  ${dossier_reference}
   Click Documents Edit
   Click Continue To Publish

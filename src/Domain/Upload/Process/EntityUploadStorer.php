@@ -5,21 +5,21 @@ declare(strict_types=1);
 namespace Shared\Domain\Upload\Process;
 
 use League\Flysystem\FilesystemOperator;
+use Psr\Http\Message\StreamFactoryInterface;
 use Shared\Domain\Department\Department;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Publication\SourceType;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Domain\Upload\AssetsNamer;
 use Shared\Domain\Upload\Exception\UploadException;
 use Shared\Domain\Upload\UploadEntity;
 use Shared\Domain\Upload\UploadEntityRepository;
 use Shared\Domain\Upload\UploadService;
 use Shared\Service\Storage\EntityStorageService;
-use Shared\Service\Storage\FileHashService;
 use Shared\Service\Storage\ThumbnailStorageService;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Webmozart\Assert\Assert;
 
-use function fclose;
 use function pathinfo;
 
 use const PATHINFO_EXTENSION;
@@ -33,6 +33,8 @@ readonly class EntityUploadStorer
         #[Target('assetsStorage')]
         private FilesystemOperator $assetsStorage,
         private EntityStorageService $entityStorageService,
+        private StreamFactoryInterface $streamFactory,
+        private StreamHasher $streamHasher,
         private UploadEntityRepository $uploadEntityRepository,
         private AssetsNamer $assetsNamer,
         private ThumbnailStorageService $thumbnailStorage,
@@ -43,13 +45,19 @@ readonly class EntityUploadStorer
         UploadEntity $uploadEntity,
         EntityWithFileInfo $targetEntity,
     ): void {
+        $previousPath = null;
         if ($targetEntity->getFileInfo()->isUploaded()) {
+            $previousPath = $targetEntity->getFileInfo()->getPath();
             $this->thumbnailStorage->deleteAllThumbsForEntity($targetEntity);
         }
 
         $filePath = $this->entityStorageService->generateEntityPath($targetEntity, $uploadEntity->getFilename());
 
         $this->doStore($this->documentStorage, $filePath, $uploadEntity, $targetEntity);
+
+        if ($previousPath !== null && $previousPath !== $filePath) {
+            $this->documentStorage->delete($previousPath);
+        }
     }
 
     public function storeUploadForEntityWithSourceTypeAndName(
@@ -101,10 +109,12 @@ readonly class EntityUploadStorer
 
     private function calculateHash(FilesystemOperator $storage, string $filePath): string
     {
-        $stream = $storage->readStream($filePath);
-        $hash = FileHashService::calculateResourceHash($stream);
-        fclose($stream);
+        $stream = $this->streamFactory->createStreamFromResource($storage->readStream($filePath));
 
-        return $hash;
+        try {
+            return $this->streamHasher->hash($stream);
+        } finally {
+            $stream->close();
+        }
     }
 }

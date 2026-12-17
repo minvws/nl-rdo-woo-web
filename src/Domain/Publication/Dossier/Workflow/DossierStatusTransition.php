@@ -18,6 +18,7 @@ enum DossierStatusTransition: string
     case UPDATE_CONTENT = 'update_content';
     case UPDATE_MAIN_DOCUMENT = 'update_main_document';
     case DELETE_MAIN_DOCUMENT = 'delete_main_document';
+    case DELETE_NOTICE_NOT_PUBLIC = 'delete_notice_not_public';
     case UPDATE_ATTACHMENT = 'update_attachment';
     case DELETE_ATTACHMENT = 'delete_attachment';
 }

@@ -87,6 +87,18 @@ Click Edit Department Landingpage
   Click
   ...  //*[@data-e2e-name="departments-table"]//tr[contains(.,'${abbreviation}')]//a[@data-e2e-name="update-landing-page"]
 
+Click Department Landing Pages
+  Click  //*[@data-e2e-name="nav-department-landing-pages"]
+
+Landing Pages Overview Should Contain Department
+  [Arguments]  ${abbreviation}
+  Get Element Count  //*[@data-e2e-name="landing-pages-table"]//tr[td[normalize-space()='${abbreviation}']]  should be  1
+
+Click Edit Landing Page In Overview
+  [Arguments]  ${abbreviation}
+  Click
+  ...  //*[@data-e2e-name="landing-pages-table"]//tr[td[normalize-space()='${abbreviation}']]//a[@data-e2e-name="update-landing-page"]
+
 Click Logo Tab
   Wait Until Keyword Succeeds  3x  1s  Inner Keyword Click Logo Tab
 

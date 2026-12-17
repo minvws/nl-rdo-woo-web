@@ -10,6 +10,9 @@ use Shared\Domain\Department\ViewModel\DepartmentViewFactory;
 use Shared\Service\Security\Authorization\AuthorizationMatrix;
 use Shared\Service\Security\Authorization\AuthorizationMatrixFilter;
 
+use function array_all;
+use function in_array;
+
 readonly class DepartmentService
 {
     public function __construct(
@@ -29,11 +32,18 @@ readonly class DepartmentService
 
     public function userCanEditLandingpage(DepartmentEntity $department): bool
     {
-        if (! $this->authorizationMatrix->isAuthorized('department_landing_page', 'update')) {
+        $matches = $this->authorizationMatrix->getAuthorizedMatches('department_landing_page', 'update');
+        if ($matches === []) {
             return false;
         }
 
-        if ($this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::ORGANISATION_ONLY)) {
+        $isRestrictedToOrganisation = array_all(
+            $matches,
+            static function (array $filters): bool {
+                return in_array(AuthorizationMatrixFilter::ORGANISATION_ONLY->value, $filters, true);
+            },
+        );
+        if ($isRestrictedToOrganisation) {
             return $this->authorizationMatrix->getActiveOrganisation()->hasDepartment($department);
         }
 

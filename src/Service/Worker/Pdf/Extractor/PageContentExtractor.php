@@ -52,6 +52,8 @@ readonly class PageContentExtractor
                 'pageNr' => $pageNr,
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

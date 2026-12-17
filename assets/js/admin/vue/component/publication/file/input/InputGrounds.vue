@@ -6,8 +6,8 @@ import type { GroundOptions } from '../interface';
 
 interface Props {
   minLength?: number;
-  options: GroundOptions;
-  values: string[];
+  options?: GroundOptions;
+  values?: string[];
 }
 
 const props = withDefaults(defineProps<Props>(), {

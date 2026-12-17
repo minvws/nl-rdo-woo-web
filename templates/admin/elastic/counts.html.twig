@@ -1,44 +1,130 @@
-<table class="bhr-table">
-    <caption class="sr-only">{{ 'elastic.rollover' | trans() }} {{ details.index.name }}</caption>
+{% macro header(label, subtitle, source) %}
+    <th class="text-right! align-bottom" scope="col">
+        <span class="block">{{ label | trans() }}</span>
+        <span class="block text-sm font-normal {{ source == 'database' ? 'text-bhr-blue-800' : (source == 'elasticsearch' ? 'text-bhr-grape-900' : 'text-bhr-gray-600') }}">{{ subtitle | trans() }}</span>
+    </th>
+{% endmacro %}
+
+{% macro number(value) %}
+    <td class="text-right">{{ value | format_number(locale=('lang' | trans)) }}</td>
+{% endmacro %}
+
+{% macro difference(countStatistics) %}
+    <td class="text-right {{ countStatistics.missing != 0 ? 'font-bold' }}">{{ countStatistics.missing | format_number(locale=('lang' | trans)) }}</td>
+    <td class="text-right">
+        <span class="bhr-badge min-w-20 text-center {{ countStatistics.severity.badgeCssClass }}">
+            {{ countStatistics.percentage | format_number({fraction_digit: 2}, locale=('lang' | trans)) }}%
+        </span>
+    </td>
+{% endmacro %}
+
+{% macro dossierRow(dossierStatistics) %}
+    {% import _self as macros %}
+    <td>{{ dossierStatistics.label | trans }}</td>
+    {{ macros.number(dossierStatistics.countStatistics.total) }}
+    {{ macros.number(dossierStatistics.concept) }}
+    {{ macros.number(dossierStatistics.scheduled) }}
+    {{ macros.number(dossierStatistics.public) }}
+    {{ macros.number(dossierStatistics.countStatistics.actual) }}
+    {{ macros.difference(dossierStatistics.countStatistics) }}
+{% endmacro %}
+
+{% macro subtypeTable(caption, entityStatistics, property, totalSubtitle, excludedSubtitle) %}
+    {% import _self as macros %}
+    <table class="bhr-table">
+        <caption class="sr-only">{{ caption | trans() }}</caption>
+        <thead>
+            <tr>
+                <th class="align-bottom" scope="col">{{ 'elastic.column.subtype' | trans() }}</th>
+                {{ macros.header('elastic.column.db_total', totalSubtitle, 'database') }}
+                {{ macros.header('elastic.column.db_excluded', excludedSubtitle, 'database') }}
+                {{ macros.header('elastic.column.db_expected', 'elastic.column.db_expected_subtitle', 'calculated') }}
+                {{ macros.header('elastic.column.es', 'elastic.column.es_subtitle', 'elasticsearch') }}
+                {{ macros.header('elastic.column.difference', 'elastic.column.difference_expected_subtitle', 'calculated') }}
+                {{ macros.header('elastic.column.percentage', 'elastic.column.percentage_expected_subtitle', 'calculated') }}
+            </tr>
+        </thead>
+        <tbody>
+        {% for subtypeStatistics in entityStatistics.subtypeStatistics %}
+            {% set countStatistics = subtypeStatistics.(property) %}
+            <tr>
+                <td>{{ subtypeStatistics.subtypeGroup | trans }}</td>
+                {{ macros.number(countStatistics.total) }}
+                {{ macros.number(countStatistics.excluded) }}
+                {{ macros.number(countStatistics.expected) }}
+                {{ macros.number(countStatistics.actual) }}
+                {{ macros.difference(countStatistics) }}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endmacro %}
+
+<div class="mb-4 border-l-4 border-bhr-blue-800 bg-bhr-gray-100 px-4 py-3">
+    <p>{{ 'elastic.count_explanation' | trans() }}</p>
+</div>
+
+<ul class="mb-8 flex flex-wrap gap-x-6 gap-y-1">
+    <li><span class="mr-1 inline-block size-2.5 rounded-full bg-bhr-blue-800"></span>{{ 'elastic.source.database' | trans() }}</li>
+    <li><span class="mr-1 inline-block size-2.5 rounded-full bg-bhr-grape-900"></span>{{ 'elastic.source.elasticsearch' | trans() }}</li>
+    <li><span class="mr-1 inline-block size-2.5 rounded-full bg-bhr-gray-600"></span>{{ 'elastic.source.calculated' | trans() }}</li>
+</ul>
+
+<h2 class="bhr-title-sm mb-2">{{ 'elastic.dossiers' | trans() }}</h2>
+<table class="bhr-table mb-8">
+    <caption class="sr-only">{{ 'elastic.dossiers' | trans() }}</caption>
     <thead>
         <tr>
-            <th scope="col"><span class="sr-only">{{ 'elastic.count_type' | trans() }}</span></th>
-            <th class="text-right! w-56" scope="col">{{ 'elastic.object_count' | trans() }}</th>
-            <th class="text-right! w-56" scope="col">{{ 'elastic.page_count' | trans() }}</th>
+            <th class="align-bottom" scope="col">{{ 'elastic.column.type' | trans() }}</th>
+            {{ _self.header('elastic.column.db_total', 'elastic.column.db_total_dossiers_subtitle', 'database') }}
+            {{ _self.header('elastic.column.db_concept', 'elastic.column.db_concept_subtitle', 'database') }}
+            {{ _self.header('elastic.column.db_scheduled', 'elastic.column.db_scheduled_subtitle', 'database') }}
+            {{ _self.header('elastic.column.db_public', 'elastic.column.db_public_subtitle', 'database') }}
+            {{ _self.header('elastic.column.es_dossiers', 'elastic.column.es_subtitle', 'elasticsearch') }}
+            {{ _self.header('elastic.column.difference', 'elastic.column.difference_total_subtitle', 'calculated') }}
+            {{ _self.header('elastic.column.percentage', 'elastic.column.percentage_total_subtitle', 'calculated') }}
         </tr>
     </thead>
     <tbody>
-    {% for mainTypeCount in details.counts %}
+    {% for dossierStatistics in entityStatistics.dossierStatistics %}
         <tr>
-            <td>{{ mainTypeCount.type | trans }}</td>
-            <td class="text-right w-56">
-                <span class="pr-4">{{ mainTypeCount.actual }} van {{ mainTypeCount.expected }}</span>
-
-                <span class="bhr-badge bhr-badge--{{ mainTypeCount.percentage == 100 ? 'green' : 'red' }}">
-                    {{ mainTypeCount.percentage }}%
-                </span>
-            </td>
-            <td></td>
+            {{ _self.dossierRow(dossierStatistics) }}
         </tr>
-        {% for subTypeCount in mainTypeCount.subCounts %}
-            <tr>
-                <td><span class="inline-block pl-4">↳ {{ subTypeCount.type | trans }}</span></td>
-                <td class="text-right w-56">
-                    <span class="pr-4">{{ subTypeCount.actual }} van {{ subTypeCount.expected }}</span>
-
-                    <span class="bhr-badge bhr-badge--{{ subTypeCount.percentage  == 100 ? 'green' : 'red' }}">
-                        {{ subTypeCount.percentage  }}%
-                    </span>
-                </td>
-                <td class="text-right w-56">
-                    <span class="pr-4">{{ subTypeCount.actualPages }} van {{ subTypeCount.expectedPages }}</span>
-
-                    <span class="bhr-badge bhr-badge--{{ subTypeCount.pagesPercentage  == 100 ? 'green' : 'red' }}">
-                        {{ subTypeCount.pagesPercentage  }}%
-                    </span>
-                </td>
-            </tr>
-        {% endfor %}
     {% endfor %}
+    <tr class="font-bold">
+        {{ _self.dossierRow(entityStatistics.totalDossierStatistics) }}
+    </tr>
+    </tbody>
+</table>
+
+<h2 class="bhr-title-sm mb-2">{{ 'elastic.subtypes' | trans() }}</h2>
+<div class="mb-8">
+    {{ _self.subtypeTable('elastic.subtypes', entityStatistics, 'objectCountStatistics', 'elastic.column.db_total_objects_subtitle', 'elastic.column.db_excluded_objects_subtitle') }}
+</div>
+
+<h2 class="bhr-title-sm mb-2">{{ 'elastic.page_count' | trans() }}</h2>
+<div class="mb-8">
+    {{ _self.subtypeTable('elastic.page_count', entityStatistics, 'pageCountStatistics', 'elastic.column.db_total_pages_subtitle', 'elastic.column.db_excluded_pages_subtitle') }}
+</div>
+
+<h2 class="bhr-title-sm mb-2">{{ 'elastic.subjects' | trans() }}</h2>
+<table class="bhr-table">
+    <caption class="sr-only">{{ 'elastic.subjects' | trans() }}</caption>
+    <thead>
+        <tr>
+            <th class="align-bottom" scope="col">{{ 'elastic.column.type' | trans() }}</th>
+            {{ _self.header('elastic.column.db_total', 'elastic.column.db_total_subjects_subtitle', 'database') }}
+            {{ _self.header('elastic.column.es', 'elastic.column.es_subtitle', 'elasticsearch') }}
+            {{ _self.header('elastic.column.difference', 'elastic.column.difference_total_subtitle', 'calculated') }}
+            {{ _self.header('elastic.column.percentage', 'elastic.column.percentage_total_subtitle', 'calculated') }}
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>{{ 'elastic.subjects' | trans() }}</td>
+            {{ _self.number(entityStatistics.subjectCountStatistics.total) }}
+            {{ _self.number(entityStatistics.subjectCountStatistics.actual) }}
+            {{ _self.difference(entityStatistics.subjectCountStatistics) }}
+        </tr>
     </tbody>
 </table>

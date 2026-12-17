@@ -9,11 +9,10 @@ use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Form\PlainDateType;
 use Shared\Form\Transformer\StringToDossierTitleTransformer;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Authorization\AuthorizationMatrix;
 use Shared\Validator\PlainDate\PlainDateAfterOrEqual;
 use Shared\ValueObject\PlainDate;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -27,7 +26,7 @@ final readonly class DossierForm
 {
     public function __construct(
         private FormBuilderInterface $formBuilder,
-        private Security $security,
+        private AuthorizationMatrix $authorizationMatrix,
     ) {
     }
 
@@ -68,7 +67,7 @@ final readonly class DossierForm
     {
         $dossier = $this->getDossier();
 
-        if ($dossier->getStatus()->isNewOrConcept() || $this->security->isGranted(Roles::ROLE_ORGANISATION_ADMIN)) {
+        if ($dossier->getStatus()->isNewOrConcept() || $this->authorizationMatrix->isAuthorized('dossier_number', 'update')) {
             $this->formBuilder->add('dossierNumber', TextType::class, [
                 'label' => 'global.ref_number',
                 'required' => true,
@@ -155,7 +154,6 @@ final readonly class DossierForm
             $this->formBuilder->add('next', SubmitType::class, [
                 'label' => 'global.save_and_continue',
                 'attr' => [
-                    'data-first-button' => true,
                     'data-e2e-name' => 'save-and-continue',
                 ],
                 'row_attr' => [
@@ -166,22 +164,17 @@ final readonly class DossierForm
                 'label' => 'global.save_draft',
                 'attr' => [
                     'class' => 'bhr-btn-bordered-primary',
-                    'data-last-button' => true,
                 ],
             ]);
         } else {
             $this->formBuilder->add('save', SubmitType::class, [
                 'label' => 'global.save_edit',
-                'attr' => [
-                    'data-first-button' => true,
-                ],
             ]);
             $this->formBuilder->add('cancel', SubmitType::class, [
                 'label' => 'global.cancel',
                 'validate' => false,
                 'attr' => [
                     'class' => 'bhr-btn-bordered-primary',
-                    'data-last-button' => true,
                 ],
             ]);
         }

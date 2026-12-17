@@ -6,10 +6,13 @@ namespace Shared\Tests\Integration\Domain\Content\Page;
 
 use Shared\Domain\Content\Page\ContentPageRepository;
 use Shared\Tests\Factory\Content\Page\ContentPageFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 class ContentPageRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private ContentPageRepository $contentPageRepository;
 
     protected function setUp(): void

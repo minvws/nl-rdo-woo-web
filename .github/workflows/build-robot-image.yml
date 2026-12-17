@@ -32,6 +32,5 @@ jobs:
     name: Build
     uses: ./.github/workflows/build-image.yml
     with:
-      image: robot
-      dockerfile: docker/robot/Dockerfile
+      target: robot
       image-tag: ${{ needs.setup.outputs.image-tag }}

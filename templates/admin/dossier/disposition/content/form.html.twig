@@ -2,7 +2,7 @@
     {{ form_row(form.summary) }}
 
     <twig:Admin:Publication:ManageNoticeNotPublic
-        canDelete="{{ hasNoticeNotPublic }}"
+        canDelete="{{ canDeleteNoticeNotPublic }}"
         endpoint="{{ '/balie/api/dossiers/' ~ dossier.id ~ '/notice-not-public' }}"
         formField="{{ form.noticeNotPublic }}"
         grounds="{{ grounds }}"

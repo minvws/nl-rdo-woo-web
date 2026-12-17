@@ -13,7 +13,6 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Domain\Publication\FileInfo;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\DocumentId;
-use Shared\ValueObject\DocumentNumber;
 use Shared\ValueObject\PlainDate;
 use Shared\ValueObject\PublicationContext;
 
@@ -31,22 +30,27 @@ final class DocumentTest extends UnitTestCase
         self::assertTrue($document->getDossiers()->isEmpty());
     }
 
-    public function testSetAndGetDocumentNumber(): void
+    public function testDocumentNumberIsComposedFromPublicationContextAndDocumentId(): void
     {
         $document = new Document();
 
-        $document->setDocumentNumber($number = DocumentNumber::fromString('foo'));
-        self::assertSame($number, $document->getDocumentNumber());
+        $document->setPublicationContext(PublicationContext::fromString('prefix-doc'));
+        $document->setDocumentId(DocumentId::create('01'));
+
+        self::assertSame('prefix-doc-01', $document->getDocumentNumber()->toString());
     }
 
-    public function testItAllowsChangingAnInitializedDocumentNumber(): void
+    public function testDocumentNumberFollowsChangesOfPublicationContextAndDocumentId(): void
     {
         $document = new Document();
-        $document->setDocumentNumber(DocumentNumber::fromString('prefix-doc-01'));
+        $document->setDocumentId(DocumentId::create('01'));
+        $document->setPublicationContext(PublicationContext::fromString('prefix-doc'));
 
-        $document->setDocumentNumber(DocumentNumber::fromString('prefix-doc-02'));
-
+        $document->setDocumentId(DocumentId::create('02'));
         self::assertSame('prefix-doc-02', $document->getDocumentNumber()->toString());
+
+        $document->setPublicationContext(PublicationContext::fromString('other'));
+        self::assertSame('other-02', $document->getDocumentNumber()->toString());
     }
 
     public function testSetAndGetDocumentDate(): void
@@ -91,17 +95,7 @@ final class DocumentTest extends UnitTestCase
 
         $document->setPublicationContext(PublicationContext::fromString('other-prefix'));
 
-        self::assertSame('other-prefix', $document->getPublicationContext()?->toString());
-    }
-
-    public function testItAllowsClearingAnInitializedPublicationContext(): void
-    {
-        $document = new Document();
-        $document->setPublicationContext(PublicationContext::fromString('prefix'));
-
-        $document->setPublicationContext(null);
-
-        self::assertNull($document->getPublicationContext());
+        self::assertSame('other-prefix', $document->getPublicationContext()->toString());
     }
 
     public function testSetAndGetThreadId(): void

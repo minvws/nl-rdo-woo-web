@@ -436,53 +436,36 @@ describe('The "ContentTree" component', () => {
     );
   });
 
-  test('should move a node down when its move-down button is used', async () => {
-    const component = createComponent();
+  test.each([
+    { description: 'move a node down', direction: 'down', nodeIndex: 1 },
+    {
+      description: 'wrap the last node to the top',
+      direction: 'down',
+      nodeIndex: 2,
+    },
+    { description: 'move a node up', direction: 'up', nodeIndex: 2 },
+    {
+      description: 'wrap the first node to the bottom',
+      direction: 'up',
+      nodeIndex: 1,
+    },
+  ] as const)(
+    'should $description when its move-$direction button is used',
+    async ({ direction, nodeIndex }) => {
+      const component = createComponent();
 
-    await getNodeMoveButton(getNodes(component)[1], 'down').trigger('click');
+      await getNodeMoveButton(
+        getNodes(component)[nodeIndex],
+        direction,
+      ).trigger('click');
 
-    expect(getHeadings(component)).toEqual([
-      heading('Onderwerp 1', 'Node'),
-      heading('Onderdeel 1.1', 'Second child'),
-      heading('Onderdeel 1.2', 'Child'),
-    ]);
-  });
-
-  test('should wrap the last node to the top when its move-down button is used', async () => {
-    const component = createComponent();
-
-    await getNodeMoveButton(getNodes(component)[2], 'down').trigger('click');
-
-    expect(getHeadings(component)).toEqual([
-      heading('Onderwerp 1', 'Node'),
-      heading('Onderdeel 1.1', 'Second child'),
-      heading('Onderdeel 1.2', 'Child'),
-    ]);
-  });
-
-  test('should move a node up when its move-up button is used', async () => {
-    const component = createComponent();
-
-    await getNodeMoveButton(getNodes(component)[2], 'up').trigger('click');
-
-    expect(getHeadings(component)).toEqual([
-      heading('Onderwerp 1', 'Node'),
-      heading('Onderdeel 1.1', 'Second child'),
-      heading('Onderdeel 1.2', 'Child'),
-    ]);
-  });
-
-  test('should wrap the first node to the bottom when its move-up button is used', async () => {
-    const component = createComponent();
-
-    await getNodeMoveButton(getNodes(component)[1], 'up').trigger('click');
-
-    expect(getHeadings(component)).toEqual([
-      heading('Onderwerp 1', 'Node'),
-      heading('Onderdeel 1.1', 'Second child'),
-      heading('Onderdeel 1.2', 'Child'),
-    ]);
-  });
+      expect(getHeadings(component)).toEqual([
+        heading('Onderwerp 1', 'Node'),
+        heading('Onderdeel 1.1', 'Second child'),
+        heading('Onderdeel 1.2', 'Child'),
+      ]);
+    },
+  );
 
   test('should update the underlying json when a node is moved', async () => {
     const component = createComponent();

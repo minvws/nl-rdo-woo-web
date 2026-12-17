@@ -6,6 +6,7 @@ namespace Shared\Tests\Integration\Domain\Publication\Dossier\Type\WooDecision\D
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentRepository;
@@ -16,6 +17,7 @@ use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\InquiryFactory;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\Tests\Story\WooIndexWooDecisionStory;
 use Shared\ValueObject\DocumentId;
@@ -28,11 +30,14 @@ use Zenstruck\Foundry\Attribute\WithStory;
 
 use function array_map;
 use function iterator_to_array;
+use function str_repeat;
 use function strtoupper;
 use function Zenstruck\Foundry\Persistence\save;
 
 final class DocumentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private DocumentRepository $documentRepository;
 
     protected function setUp(): void
@@ -45,8 +50,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
     public function testSaveAndRemove(): void
     {
         $document = new Document();
-        $document->setDocumentNumber(DocumentNumber::fromString('abc123'));
-        $document->setDocumentId(DocumentId::create('abc123'));
+        $document->setPublicationContext(PublicationContext::fromString('abc'));
+        $document->setDocumentId(DocumentId::create('123'));
 
         $this->documentRepository->save($document, true);
         $result = $this->documentRepository->find($document->getId());
@@ -58,12 +63,42 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         );
     }
 
+    #[DataProvider('generatedDocumentNumberProvider')]
+    public function testGeneratedDocumentNumberMatchesTheOneComposedInPhp(string $publicationContext, string $documentId): void
+    {
+        $document = new Document();
+        $document->setPublicationContext(PublicationContext::fromString($publicationContext));
+        $document->setDocumentId(DocumentId::create($documentId));
+        $this->documentRepository->save($document, true);
+
+        $storedDocumentNumber = self::fromContainer(EntityManagerInterface::class)
+            ->getConnection()
+            ->fetchOne('SELECT document_number FROM document WHERE id = :id', ['id' => $document->getId()->toRfc4122()]);
+
+        self::assertSame($document->getDocumentNumber()->toString(), $storedDocumentNumber);
+        self::assertSame($document, $this->documentRepository->findByDocumentNumber($document->getDocumentNumber()));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function generatedDocumentNumberProvider(): array
+    {
+        return [
+            'plain' => ['abc', '123'],
+            'uppercase document id' => ['abc', 'ABC-123.Def'],
+            'all allowed characters' => ['a.b_c~d-e', 'x.Y-z.9'],
+            'maximum lengths' => [str_repeat('a', 255), str_repeat('B', 170)],
+        ];
+    }
+
     public function testFindByDocumentNumbers(): void
     {
         $dossier = WooDecisionFactory::createOne();
         $document = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
         ]);
 
         $documents = $this->documentRepository->findByDocumentNumbers([
@@ -83,23 +118,29 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $dossierB = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
         $dossierC = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::CONCEPT]);
 
+        $documentNumberA = 'foo-123';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberA = 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossierA],
             'familyId' => 123,
         ]);
+        $documentNumberB = 'foo-456';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB = 'foo-456',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossierA],
             'familyId' => 456,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-789',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('789'),
             'dossiers' => [$dossierB],
             'familyId' => 123,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-999',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('999'),
             'dossiers' => [$dossierC],
             'familyId' => 123,
         ]);
@@ -133,23 +174,29 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $dossierB = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
         $dossierC = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::CONCEPT]);
 
+        $documentNumberA = 'foo-123';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberA = 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossierA],
             'threadId' => 123,
         ]);
+        $documentNumberB = 'foo-456';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB = 'foo-456',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossierA],
             'threadId' => 456,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-789',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('789'),
             'dossiers' => [$dossierB],
             'threadId' => 123,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-999',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('999'),
             'dossiers' => [$dossierC],
             'threadId' => 123,
         ]);
@@ -178,13 +225,15 @@ final class DocumentRepositoryTest extends SharedWebTestCase
     public function testPagecount(): void
     {
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'fileInfo' => FileInfoFactory::createOne([
                 'pageCount' => 100,
             ]),
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-456',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'fileInfo' => FileInfoFactory::createOne([
                 'pageCount' => 100,
             ]),
@@ -201,22 +250,27 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $dossierB = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
 
         $documentA = DocumentFactory::createOne([
-            'documentNumber' => 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
+            'dossiers' => [$dossierA],
+            'threadId' => 123,
+        ]);
+        $documentNumberB = 'foo-456';
+        DocumentFactory::createOne([
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossierA],
             'threadId' => 123,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB = 'foo-456',
-            'dossiers' => [$dossierA],
-            'threadId' => 123,
-        ]);
-        DocumentFactory::createOne([
-            'documentNumber' => 'foo-789',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('789'),
             'dossiers' => [$dossierA],
             'threadId' => 456,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-999',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('999'),
             'dossiers' => [$dossierB],
             'threadId' => 123,
         ]);
@@ -246,22 +300,27 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $dossierB = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
 
         $documentA = DocumentFactory::createOne([
-            'documentNumber' => 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
+            'dossiers' => [$dossierA],
+            'familyId' => 123,
+        ]);
+        $documentNumberB = 'foo-456';
+        DocumentFactory::createOne([
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossierA],
             'familyId' => 123,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB = 'foo-456',
-            'dossiers' => [$dossierA],
-            'familyId' => 123,
-        ]);
-        DocumentFactory::createOne([
-            'documentNumber' => 'foo-789',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('789'),
             'dossiers' => [$dossierA],
             'familyId' => 456,
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-999',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('999'),
             'dossiers' => [$dossierB],
             'familyId' => 123,
         ]);
@@ -290,29 +349,35 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $dossierA = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
         $dossierB = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::CONCEPT]);
 
+        $documentNumberA = 'foo-123';
         $docA = DocumentFactory::createOne([
-            'documentNumber' => $documentNumberA = 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossierA],
         ]);
         $docA->withdraw(DocumentWithdrawReason::DATA_IN_DOCUMENT, '');
         save($docA);
 
+        $documentNumberB = 'foo-456';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB = 'foo-456',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossierA],
             'suspended' => true,
         ]);
 
         // This one should not be matched, not suspended and not withdrawn
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-789',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('789'),
             'dossiers' => [$dossierA],
             'suspended' => false,
         ]);
 
         // This one should not be matched, not a public dossier
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-999',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('999'),
             'dossiers' => [$dossierB],
             'suspended' => true,
         ]);
@@ -334,7 +399,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $dossier = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
         $documentNumber = DocumentNumber::fromString('foo-123');
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumber,
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossier],
             'fileInfo' => FileInfoFactory::createOne([
                 'uploaded' => true,
@@ -353,7 +419,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $documentNumber = DocumentNumber::fromString('foo-123');
 
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumber,
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
         ]);
 
         $result = $this->documentRepository->findByDocumentNumber($documentNumber);
@@ -368,13 +435,17 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
 
+        $documentNumberA = 'foo-123';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberA = 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossier],
         ]);
 
+        $documentNumberB = 'foo-456';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB = 'foo-456',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossier],
         ]);
 
@@ -396,13 +467,16 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
 
+        $documentNumber = 'foo-123';
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumber = 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossier],
         ]);
 
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-456',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
         ]);
 
         $result = $this->documentRepository->getAllDossierDocumentsWithDossiers($dossier);
@@ -435,8 +509,10 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $organisation, 'status' => DossierStatus::PUBLISHED]);
 
+        $documentNumber = 'foo-123';
         $document = DocumentFactory::createOne([
-            'documentNumber' => $documentNumber = 'foo-123',
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossier],
         ]);
 
@@ -474,13 +550,15 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         $documentNumberB = 'foo-456';
 
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberA,
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('123'),
             'dossiers' => [$dossier],
             'documentDate' => PlainDate::today(),
         ]);
 
         DocumentFactory::createOne([
-            'documentNumber' => $documentNumberB,
+            'publicationContext' => PublicationContext::fromString('foo'),
+            'documentId' => DocumentId::create('456'),
             'dossiers' => [$dossier],
             'documentDate' => PlainDate::today()->addDays(1),
         ]);
@@ -520,24 +598,12 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         }
     }
 
-    public function testGetDocumentsMissingPublicationContextIterableReturnsOnlyDocumentsWithoutPublicationContext(): void
-    {
-        $firstDocumentWithoutContext = DocumentFactory::createOne(['publicationContext' => null]);
-        $secondDocumentWithoutContext = DocumentFactory::createOne(['publicationContext' => null]);
-        DocumentFactory::createOne(['publicationContext' => $this->getFaker()->publicationContext()]);
-
-        $iterable = $this->documentRepository->getDocumentsMissingPublicationContextIterable();
-        $documents = iterator_to_array($iterable, false);
-
-        self::assertCount(2, $documents);
-        self::assertSame($firstDocumentWithoutContext->getId(), $documents[0]->getId());
-        self::assertSame($secondDocumentWithoutContext->getId(), $documents[1]->getId());
-    }
-
     public function testGetDocumentInquiryNumbers(): void
     {
+        $documentNumber = 'foo-xx-123';
         $document = DocumentFactory::createOne([
-            'documentNumber' => $documentNumber = 'foo-xx-123',
+            'publicationContext' => PublicationContext::fromString('foo-xx'),
+            'documentId' => DocumentId::create('123'),
         ]);
 
         InquiryFactory::createOne([
@@ -627,53 +693,43 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         self::assertNull($result);
     }
 
+    public function testFindByExternalIdsFindsDocumentsLinkedToAnotherDossier(): void
+    {
+        $externalId = $this->getFaker()->externalId();
+        $document = DocumentFactory::createOne([
+            'dossiers' => [WooDecisionFactory::createOne()],
+            'externalId' => $externalId,
+        ]);
+
+        $result = $this->documentRepository->findByExternalIds([$externalId]);
+
+        self::assertCount(1, $result);
+        foreach ($result as $foundDocument) {
+            self::assertSame($document->getId(), $foundDocument->getId());
+        }
+    }
+
     public function testHasIncompleteDocumentsReturnsFalseForCompleteDocuments(): void
     {
         $dossier = WooDecisionFactory::createOne();
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-001',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('001'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-002',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('002'),
             'judgement' => Judgement::NOT_PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
 
         self::assertFalse($this->documentRepository->hasIncompleteDocumentsForDossier($dossier->getId()));
-    }
-
-    public function testHasIncompleteDocumentsReturnsTrueForMissingdocumentNumber(): void
-    {
-        $dossier = WooDecisionFactory::createOne();
-
-        DocumentFactory::createOne([
-            'dossiers' => [$dossier],
-            'documentNumber' => '',
-            'judgement' => Judgement::PUBLIC,
-            'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
-        ]);
-
-        self::assertTrue($this->documentRepository->hasIncompleteDocumentsForDossier($dossier->getId()));
-    }
-
-    public function testHasIncompleteDocumentsReturnsTrueForWhitespacedocumentNumber(): void
-    {
-        $dossier = WooDecisionFactory::createOne();
-
-        DocumentFactory::createOne([
-            'dossiers' => [$dossier],
-            'documentNumber' => '   ',
-            'judgement' => Judgement::PUBLIC,
-            'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
-        ]);
-
-        self::assertTrue($this->documentRepository->hasIncompleteDocumentsForDossier($dossier->getId()));
     }
 
     public function testHasIncompleteDocumentsReturnsTrueForMissingJudgement(): void
@@ -682,7 +738,7 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         // Create document manually since setJudgement requires non-null but property is nullable
         $document = new Document();
-        $document->setDocumentNumber(DocumentNumber::fromString('doc-001'));
+        $document->setPublicationContext(PublicationContext::fromString('doc'));
         $document->setDocumentId(DocumentId::create('001'));
         $document->setFileInfo(FileInfoFactory::createOne(['uploaded' => true]));
         $document->addDossier($dossier);
@@ -698,7 +754,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-001',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('001'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
@@ -712,7 +769,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-001',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('001'),
             'judgement' => Judgement::PARTIAL_PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
@@ -728,7 +786,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
             ->withdrawn()
             ->create([
                 'dossiers' => [$dossier],
-                'documentNumber' => 'doc-001',
+                'publicationContext' => PublicationContext::fromString('doc'),
+                'documentId' => DocumentId::create('001'),
                 'judgement' => Judgement::PUBLIC,
             ]);
 
@@ -741,7 +800,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-001',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('001'),
             'judgement' => Judgement::PUBLIC,
             'suspended' => true,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
@@ -756,7 +816,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-001',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('001'),
             'judgement' => Judgement::ALREADY_PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
@@ -770,7 +831,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-001',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('001'),
             'judgement' => Judgement::NOT_PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
@@ -784,14 +846,16 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $referredDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-referred',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('referred'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
 
         $mainDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-MAIN',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('main'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
@@ -808,21 +872,24 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $deepReferredDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => '',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('incomplete'),
             'judgement' => Judgement::PUBLIC,
-            'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
+            'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
 
         $middleDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-MIDDLE',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('middle'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
 
         $mainDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-MAIN',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('main'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
@@ -842,14 +909,16 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $referredDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'doc-referred',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('referred'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
 
         $mainDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-MAIN',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('main'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
@@ -866,14 +935,16 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => '',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('incomplete'),
             'judgement' => Judgement::PUBLIC,
-            'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
+            'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
 
         DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-002',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('002'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
@@ -888,9 +959,10 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         DocumentFactory::createOne([
             'dossiers' => [$dossierB],
-            'documentNumber' => '',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('incomplete'),
             'judgement' => Judgement::PUBLIC,
-            'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
+            'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
 
         self::assertFalse($this->documentRepository->hasIncompleteDocumentsForDossier($dossierA->getId()));
@@ -902,7 +974,7 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         // Create referred document manually with null judgement
         $referredDocument = new Document();
-        $referredDocument->setDocumentNumber(DocumentNumber::fromString('doc-referred'));
+        $referredDocument->setPublicationContext(PublicationContext::fromString('doc'));
         $referredDocument->setDocumentId(DocumentId::create('referred'));
         $referredDocument->setFileInfo(FileInfoFactory::createOne(['uploaded' => true]));
         $referredDocument->addDossier($dossier);
@@ -910,7 +982,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $mainDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-MAIN',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('main'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
@@ -928,21 +1001,24 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         // Create multiple referred documents, all complete
         $referred1 = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-REF-1',
+            'publicationContext' => PublicationContext::fromString('doc-ref'),
+            'documentId' => DocumentId::create('1'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
 
         $referred2 = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-REF-2',
+            'publicationContext' => PublicationContext::fromString('doc-ref'),
+            'documentId' => DocumentId::create('2'),
             'judgement' => Judgement::NOT_PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
         ]);
 
         $referred3 = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-REF-3',
+            'publicationContext' => PublicationContext::fromString('doc-ref'),
+            'documentId' => DocumentId::create('3'),
             'judgement' => Judgement::PUBLIC,
             'suspended' => true,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => false]),
@@ -950,7 +1026,8 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $mainDocument = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-MAIN',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('main'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
@@ -969,14 +1046,16 @@ final class DocumentRepositoryTest extends SharedWebTestCase
 
         $doc1 = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-1',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('1'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
 
         $doc2 = DocumentFactory::createOne([
             'dossiers' => [$dossier],
-            'documentNumber' => 'DOC-2',
+            'publicationContext' => PublicationContext::fromString('doc'),
+            'documentId' => DocumentId::create('2'),
             'judgement' => Judgement::PUBLIC,
             'fileInfo' => FileInfoFactory::createOne(['uploaded' => true]),
         ]);
@@ -1019,100 +1098,168 @@ final class DocumentRepositoryTest extends SharedWebTestCase
         self::assertContains('existing-2', $result);
     }
 
-    public function testDocumentMatchingItsPublicationContextAndIdIsNotReported(): void
+    public function testCountDocumentsWithoutFileName(): void
     {
+        $dossier = WooDecisionFactory::createOne();
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-abc',
-            'publicationContext' => PublicationContext::fromString('foo'),
-            'documentId' => 'abc',
+            'dossiers' => [$dossier],
+        ]);
+        DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+            'fileInfo' => FileInfoFactory::new(['name' => null]),
+        ]);
+        DocumentFactory::createOne([
+            'dossiers' => [WooDecisionFactory::new()->concept()->create()],
+            'fileInfo' => FileInfoFactory::new(['name' => null]),
         ]);
 
-        self::assertSame(0, $this->documentRepository->countDocumentsWithoutPublicationContext());
-        self::assertSame(0, $this->documentRepository->countDocumentsWithDriftedDocumentNumber());
-        self::assertSame(0, $this->documentRepository->countDocumentsWithMixedCaseDocumentId());
+        self::assertSame(1, $this->documentRepository->countDocumentsWithoutFileName());
     }
 
-    public function testDocumentWithoutPublicationContextIsReportedOnlyAsMissingContext(): void
+    public function testCountDocumentsWithoutFileNameWhenEmpty(): void
     {
         DocumentFactory::createOne([
-            'documentNumber' => 'foo-abc',
-            'publicationContext' => null,
-            'documentId' => 'abc',
+            'dossiers' => [WooDecisionFactory::createOne()],
+            'fileInfo' => FileInfoFactory::new(['name' => '']),
         ]);
 
-        self::assertSame(1, $this->documentRepository->countDocumentsWithoutPublicationContext());
-        self::assertSame(0, $this->documentRepository->countDocumentsWithDriftedDocumentNumber());
+        self::assertSame(1, $this->documentRepository->countDocumentsWithoutFileName());
+    }
 
-        $rows = $this->documentRepository->getDocumentsWithoutPublicationContext(100);
+    public function testCountDocumentsWithoutDocumentDate(): void
+    {
+        $dossier = WooDecisionFactory::createOne();
+        DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+        ]);
+        DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+            'documentDate' => null,
+        ]);
+        DocumentFactory::createOne([
+            'dossiers' => [WooDecisionFactory::new()->concept()->create()],
+            'documentDate' => null,
+        ]);
+
+        self::assertSame(1, $this->documentRepository->countDocumentsWithoutDocumentDate());
+    }
+
+    public function testGetDocumentsWithoutFileName(): void
+    {
+        $dossier = WooDecisionFactory::createOne();
+        DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+        ]);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+            'fileInfo' => FileInfoFactory::new(['name' => null]),
+        ]);
+        DocumentFactory::createOne([
+            'dossiers' => [WooDecisionFactory::new()->concept()->create()],
+            'fileInfo' => FileInfoFactory::new(['name' => null]),
+        ]);
+
+        $rows = $this->documentRepository->getDocumentsWithoutFileName(100);
 
         self::assertCount(1, $rows);
-        self::assertNull($rows[0]->getPublicationContext());
-        self::assertSame('foo-abc', $rows[0]->getDocumentNumber()->toString());
+        self::assertSame($document->getId(), $rows[0]->getId());
     }
 
-    public function testDocumentNumberThatDoesNotMatchItsPublicationContextAndIdIsReportedAsDrifted(): void
-    {
-        DocumentFactory::createOne([
-            'documentNumber' => 'bar-abc',
-            'publicationContext' => PublicationContext::fromString('foo'),
-            'documentId' => 'abc',
-        ]);
-
-        self::assertSame(1, $this->documentRepository->countDocumentsWithDriftedDocumentNumber());
-        self::assertSame(0, $this->documentRepository->countDocumentsWithoutPublicationContext());
-
-        $rows = $this->documentRepository->getDocumentsWithDriftedDocumentNumber(100);
-
-        self::assertCount(1, $rows);
-        self::assertSame('bar-abc', $rows[0]->getDocumentNumber()->toString());
-        self::assertSame('foo', (string) $rows[0]->getPublicationContext());
-        self::assertSame('abc', (string) $rows[0]->getDocumentId());
-    }
-
-    public function testUppercaseDocumentIdIsReportedAsMixedCaseAndAsDrifted(): void
+    public function testGetDocumentsWithoutFileNameWhenEmpty(): void
     {
         $document = DocumentFactory::createOne([
-            'documentNumber' => 'foo-abc',
-            'publicationContext' => PublicationContext::fromString('foo'),
-            'documentId' => 'abc',
+            'dossiers' => [WooDecisionFactory::createOne()],
+            'fileInfo' => FileInfoFactory::new(['name' => '']),
+        ]);
+
+        $rows = $this->documentRepository->getDocumentsWithoutFileName(100);
+
+        self::assertCount(1, $rows);
+        self::assertSame($document->getId(), $rows[0]->getId());
+    }
+
+    public function testGetDocumentsWithoutDocumentDate(): void
+    {
+        $dossier = WooDecisionFactory::createOne();
+        DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+        ]);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+            'documentDate' => null,
+        ]);
+        DocumentFactory::createOne([
+            'dossiers' => [WooDecisionFactory::new()->concept()->create()],
+            'documentDate' => null,
+        ]);
+
+        $rows = $this->documentRepository->getDocumentsWithoutDocumentDate(100);
+
+        self::assertCount(1, $rows);
+        self::assertSame($document->getId(), $rows[0]->getId());
+    }
+
+    public function testCountDocumentsWithUnnormalizedDocumentId(): void
+    {
+        $dossier = WooDecisionFactory::createOne();
+        DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+        ]);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$dossier],
         ]);
 
         self::fromContainer(EntityManagerInterface::class)->getConnection()->executeStatement(
             'UPDATE document SET document_id = :documentId WHERE id = :id',
-            ['documentId' => 'ABC', 'id' => (string) $document->getId()],
+            [
+                'documentId' => $this->getFaker()->regexify('[A-Z]{8}'),
+                'id' => $document->getId()->toRfc4122(),
+            ],
         );
 
-        self::assertSame(1, $this->documentRepository->countDocumentsWithMixedCaseDocumentId());
-        self::assertSame(1, $this->documentRepository->countDocumentsWithDriftedDocumentNumber());
-        self::assertCount(1, $this->documentRepository->getDocumentsWithMixedCaseDocumentId(100));
+        self::assertSame(1, $this->documentRepository->countDocumentsWithUnnormalizedDocumentId());
     }
 
-    public function testDriftedDocumentRowsAreLimitedWhileTheCountCoversEveryRow(): void
+    public function testGetDocumentsWithUnnormalizedDocumentId(): void
     {
+        $documentId = $this->getFaker()->regexify('[a-z]{8}');
+        $unnormalizedDocumentId = strtoupper($documentId);
+
+        $dossier = WooDecisionFactory::createOne();
         DocumentFactory::createOne([
-            'documentNumber' => 'bar-abc',
-            'publicationContext' => PublicationContext::fromString('foo'),
-            'documentId' => 'abc',
+            'dossiers' => [$dossier],
+            'documentId' => DocumentId::create($documentId),
+            'publicationContext' => $this->getFaker()->publicationContext(),
+        ]);
+        $document = DocumentFactory::createOne([
+            'dossiers' => [$dossier],
+            'publicationContext' => $this->getFaker()->publicationContext(),
         ]);
         DocumentFactory::createOne([
-            'documentNumber' => 'bar-def',
-            'publicationContext' => PublicationContext::fromString('foo'),
-            'documentId' => 'def',
-        ]);
-        DocumentFactory::createOne([
-            'documentNumber' => 'bar-ghi',
-            'publicationContext' => PublicationContext::fromString('foo'),
-            'documentId' => 'ghi',
+            'dossiers' => [WooDecisionFactory::createOne()],
+            'documentId' => DocumentId::create($documentId),
+            'publicationContext' => $this->getFaker()->publicationContext(),
         ]);
 
-        self::assertSame(3, $this->documentRepository->countDocumentsWithDriftedDocumentNumber());
+        self::fromContainer(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE document SET document_id = :documentId WHERE id = :id',
+            [
+                'documentId' => $unnormalizedDocumentId,
+                'id' => $document->getId()->toRfc4122(),
+            ],
+        );
 
-        $rows = $this->documentRepository->getDocumentsWithDriftedDocumentNumber(2);
-
-        self::assertCount(2, $rows);
         self::assertSame(
-            ['bar-abc', 'bar-def'],
-            array_map(static fn (Document $document): string => $document->getDocumentNumber()->toString(), $rows),
+            [
+                [
+                    'document_prefix' => $dossier->getDocumentPrefix(),
+                    'dossier_number' => $dossier->getDossierNumber(),
+                    'document_id' => $unnormalizedDocumentId,
+                    'normalized_document_id' => $documentId,
+                    'collisions' => $documentId,
+                ],
+            ],
+            $this->documentRepository->getDocumentsWithUnnormalizedDocumentId(100),
         );
     }
 }

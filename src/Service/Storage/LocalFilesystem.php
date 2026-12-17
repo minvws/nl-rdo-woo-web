@@ -206,7 +206,7 @@ readonly class LocalFilesystem
         Assert::notFalse($files, sprintf('Could not scan directory: "%s"', $directory));
 
         foreach ($files as $filename) {
-            if (in_array($filename, ['.', '..'])) {
+            if (in_array($filename, ['.', '..'], true)) {
                 continue;
             }
 

@@ -11,7 +11,7 @@ use League\Flysystem\UnableToReadFile;
 use Mockery;
 use Mockery\MockInterface;
 use Shared\Controller\Public\WooIndexController;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\WooIndex\Exception\WooIndexFileNotFoundException;
 use Shared\Domain\WooIndex\WooIndex;
 use Shared\Domain\WooIndex\WooIndexNamer;
@@ -32,7 +32,7 @@ final class WooIndexSitemapServiceTest extends UnitTestCase
     private FilesystemOperator&MockInterface $wooIndexStorage;
     private WooIndexNamer&MockInterface $wooIndexNamer;
     private WooIndexSitemapRepository&MockInterface $wooIndexSitemapRepository;
-    private PublicUrlGenerator&MockInterface $publicUrlGenerator;
+    private PublicUrlBuilder&MockInterface $publicUrlBuilder;
     private WooIndexSitemapService $wooIndexSitemapService;
     private WooIndex&MockInterface $wooIndex;
 
@@ -44,14 +44,14 @@ final class WooIndexSitemapServiceTest extends UnitTestCase
         $this->wooIndexStorage = Mockery::mock(FilesystemOperator::class);
         $this->wooIndexNamer = Mockery::mock(WooIndexNamer::class);
         $this->wooIndexSitemapRepository = Mockery::mock(WooIndexSitemapRepository::class);
-        $this->publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
+        $this->publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
         $this->wooIndex = Mockery::mock(WooIndex::class);
 
         $this->wooIndexSitemapService = new WooIndexSitemapService(
             $this->wooIndexStorage,
             $this->wooIndexNamer,
             $this->wooIndexSitemapRepository,
-            $this->publicUrlGenerator,
+            $this->publicUrlBuilder,
             $this->wooIndex,
         );
     }
@@ -140,7 +140,7 @@ final class WooIndexSitemapServiceTest extends UnitTestCase
         $this->wooIndexNamer->expects('getSitemapIndexName')
             ->andReturn($indexFilename = 'my-indexfilename.xml');
 
-        $this->publicUrlGenerator->expects('buildUrlFromRoute')
+        $this->publicUrlBuilder->expects('buildUrlFromRoute')
             ->with(WooIndexController::ROUTE_NAME_WOO_INDEX_SITEMAP_DOWNLOAD, [
                 'id' => $uuid->toRfc4122(),
                 'file' => $indexFilename,
@@ -221,7 +221,7 @@ final class WooIndexSitemapServiceTest extends UnitTestCase
             $this->wooIndexStorage,
             $this->wooIndexNamer,
             $this->wooIndexSitemapRepository,
-            $this->publicUrlGenerator,
+            $this->publicUrlBuilder,
             $this->wooIndex,
         ])->makePartial();
 
@@ -240,7 +240,7 @@ final class WooIndexSitemapServiceTest extends UnitTestCase
             $this->wooIndexStorage,
             $this->wooIndexNamer,
             $this->wooIndexSitemapRepository,
-            $this->publicUrlGenerator,
+            $this->publicUrlBuilder,
             $this->wooIndex,
         ])->makePartial();
 

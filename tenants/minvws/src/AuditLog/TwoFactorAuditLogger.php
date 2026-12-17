@@ -34,6 +34,7 @@ readonly class TwoFactorAuditLogger
     }
 
     #[AsEventListener(event: TwoFactorAuthenticationEvents::SUCCESS)]
+    #[AsEventListener(event: TwoFactorAuthenticationEvents::SKIPPED)]
     public function onSuccess(TwoFactorAuthenticationEvent $event): void
     {
         /** @var User $user */

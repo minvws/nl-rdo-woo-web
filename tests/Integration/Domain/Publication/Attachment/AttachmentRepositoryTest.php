@@ -11,6 +11,7 @@ use Shared\Domain\Publication\Dossier\Type\AnnualReport\AnnualReportAttachment;
 use Shared\Domain\Publication\FileInfo;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\Tests\Story\WooIndexAnnualReportStory;
 use Zenstruck\Foundry\Attribute\WithStory;
@@ -20,6 +21,8 @@ use function iterator_to_array;
 
 final class AttachmentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private AttachmentRepository $attachmentRepository;
 
     protected function setUp(): void

@@ -24,6 +24,10 @@ readonly class DocumentsStepDefinition extends StepDefinition
             return true;
         }
 
+        if ($dossier->isCreatedByApi()) {
+            return $dossier->getUploadStatus()->isComplete();
+        }
+
         if ($dossier->hasAllExpectedUploads()) {
             return true;
         }

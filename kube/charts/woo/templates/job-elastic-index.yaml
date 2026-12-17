@@ -1,0 +1,5 @@
+{{- if .Values.elasticIndex.enabled }}
+{{- $script := printf "bin/console woopie:index:create %s-initial --read --write --if-not-exists" .Values.tenant }}
+# The first index of the tenant. --if-not-exists leaves an existing index, and aliases moved by a rollover, alone.
+{{ include "woo.hookJob" (dict "root" $ "name" "elastic-index" "component" "worker" "hook" "post-install,post-upgrade" "weight" 0 "script" $script) }}
+{{- end }}

@@ -20,6 +20,14 @@ enum TenantId: string
 
     case MINIENW = 'minienw';
 
+    case MINEZK = 'minezk';
+
+    case MINLVVN = 'minlvvn';
+
+    case MINBZK = 'minbzk';
+
+    case MINSZW = 'minszw';
+
     public static function fromString(string $value): self
     {
         return self::from(strtolower($value));

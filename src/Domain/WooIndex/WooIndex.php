@@ -6,7 +6,7 @@ namespace Shared\Domain\WooIndex;
 
 use League\Flysystem\FilesystemOperator;
 use Shared\Controller\Public\WooIndexController;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\WooIndex\Builder\SitemapBuilder;
 use Shared\Domain\WooIndex\Builder\SitemapIndexBuilder;
 use Shared\Domain\WooIndex\Builder\SitemapUrlBuilder;
@@ -33,7 +33,7 @@ readonly class WooIndex
         private SitemapBuilder $sitemapBuilder,
         private SitemapUrlBuilder $urlBuilder,
         private WooIndexNamer $wooIndexNamer,
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
         private StreamHelper $streamHelper,
     ) {
     }
@@ -91,7 +91,7 @@ readonly class WooIndex
 
     private function getSitemapUri(WooIndexSitemap $wooIndexSitemap, int $sitemapNumber): Url
     {
-        return $this->publicUrlGenerator->buildUrlFromRoute(WooIndexController::ROUTE_NAME_WOO_INDEX_SITEMAP_DOWNLOAD, [
+        return $this->publicUrlBuilder->buildUrlFromRoute(WooIndexController::ROUTE_NAME_WOO_INDEX_SITEMAP_DOWNLOAD, [
             'id' => $wooIndexSitemap->getId()->toRfc4122(),
             'file' => $this->wooIndexNamer->getSitemapName($sitemapNumber),
         ]);

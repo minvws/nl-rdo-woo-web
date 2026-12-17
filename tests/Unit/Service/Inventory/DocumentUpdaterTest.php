@@ -58,7 +58,6 @@ class DocumentUpdaterTest extends UnitTestCase
     public function testLinkingWithoutMetadataDoesNotRemoveExistingFile(): void
     {
         $document = new Document();
-        $document->setDocumentNumber(DocumentNumber::fromString('tst-123'));
 
         $this->repository->expects('save')->with($document);
 

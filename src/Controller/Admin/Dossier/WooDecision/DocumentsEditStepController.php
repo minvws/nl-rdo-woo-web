@@ -44,14 +44,14 @@ class DocumentsEditStepController extends AbstractController
         self::ROUTE_NAME_EDIT,
         methods: ['GET', 'POST'],
     )]
-    #[IsGranted('AuthMatrix.document.update', subject: 'dossier')]
+    #[IsGranted('AuthMatrix.document.read', subject: 'dossier')]
     public function edit(
         #[MapEntity(mapping: ['documentPrefix' => 'documentPrefix', 'dossierNumber' => 'dossierNumber'])] WooDecision $dossier,
         Request $request,
         Breadcrumbs $breadcrumbs,
     ): Response {
         $wizardStatus = $this->stepHelper->getWizardStatus($dossier, StepName::DOCUMENTS);
-        if (! $wizardStatus->isCurrentStepAccessibleInEditMode()) {
+        if (! $dossier->isCreatedByApi() && ! $wizardStatus->isCurrentStepAccessibleInEditMode()) {
             return $this->stepHelper->redirectToDossier($dossier);
         }
 

@@ -17,7 +17,68 @@
     <div class="bhr-card">
         {% include 'admin/shared/flash-messages.html.twig' %}
 
-        {% include 'admin/user/snippets/user-tabs.html.twig' %}
+        {{ form_start(filterForm) }}
+            {{ form_errors(filterForm) }}
+
+            <div class="flex mb-4 gap-x-4 [&_.bhr-form-row]:mb-0">
+                <div class="w-64">
+                    {{ form_row(filterForm.q) }}
+                </div>
+                {{ form_row(filterForm.organisation) }}
+                {{ form_row(filterForm.role) }}
+                {{ form_row(filterForm.status) }}
+
+                <div class="pt-7.5">
+                    {{ form_row(filterForm.submit) }}
+                </div>
+            </div>
+        {{ form_end(filterForm) }}
+
+        {% if users.count == 0 %}
+            <p class="pt-2 border-t border-bhr-gray-200">{{ 'admin.user.none_found' | trans({'title': 'admin.global.user' | trans | lower}) }}</p>
+        {% else %}
+            <table class="bhr-table" data-e2e-name="user-table">
+                <thead>
+                    <tr>
+                        {{ knp_pagination_sortable(users, 'admin.global.user' | trans, 'u.name', {}, {}, 'admin/layout/sort.html.twig') }}
+                        {{ knp_pagination_sortable(users, 'global.organisation' | trans, 'organisation_sort', {}, {}, 'admin/layout/sort.html.twig') }}
+                        {{ knp_pagination_sortable(users, 'admin.global.roles' | trans, 'role_sort', {}, {}, 'admin/layout/sort.html.twig') }}
+                        {{ knp_pagination_sortable(users, 'admin.user.filter.status' | trans, 'u.enabled', {}, {}, 'admin/layout/sort.html.twig') }}
+                        {{ knp_pagination_sortable(users, 'admin.global.last_login' | trans, 'last_login_sort', {}, {}, 'admin/layout/sort.html.twig') }}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <th class="text-left font-normal" scope="row">
+                                <a class="bhr-a js-bhr-clickable-row-link" href="{{ app.user.id is same as (user.id) ? path('app_admin_profile') : path('app_admin_user', { id: user.id }) }}">
+                                    {{ user.name }}
+                                </a>
+                                <br>{{ user.email }}
+                            </th>
+                            <td>{{ user.organisationName ?? '-' }}</td>
+                            <td>
+                                {% for role in user.organisationRoles %}
+                                    <twig:Admin:UserRole role="{{ role }}" />
+                                {% endfor %}
+
+                                {% for role in user.sitewideRoles %}
+                                    <twig:Admin:UserRole isSitewideRole="{{ true }}" role="{{ role }}" />
+                                {% endfor %}
+                            </td>
+                            <td>{{ (user.isEnabled ? 'admin.user.filter.active' : 'admin.user.deactivated') | trans }}</td>
+                            <td>
+                                {% if user.lastLoginAt is not null %}
+                                    {{ user.lastLoginAt | format_datetime(pattern="d LLLL y H:mm") }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+
+                {{ knp_pagination_render(users, 'admin/layout/pagination.html.twig') }}
+            </table>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

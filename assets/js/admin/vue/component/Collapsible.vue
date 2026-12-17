@@ -15,7 +15,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const element = ref<HTMLDivElement | null>(null);
-const isCollapsed = defineModel({ default: false });
+const isCollapsed = defineModel<boolean>({ default: false });
 const style = reactive<CSSProperties>({
   height: '',
   overflow: '',

@@ -69,12 +69,12 @@ Create Unique TestData Location
   RETURN  ${TEST_DATA_ROOT}/generated/${uuid}
 
 Generate Test Documents
-  [Documentation]  Generate test documnents as ######.txt files, filled with fake content, the provided number of times, and
+  [Documentation]  Generate test documents as #########.txt files, filled with fake content, the provided number of times, and
   ...  also a VWS*.txt file as attachment when needed, to a `generated` folder in the test data root.
   [Arguments]  ${number_of_files}  ${including_attachment}=${FALSE}
   ${test_data_location} =  Create Unique TestData Location
   FOR  ${_}  IN RANGE  ${number_of_files}
-    ${file_id} =  FakerLibrary.Random Int  min=100000  max=999999
+    ${file_id} =  FakerLibrary.Random Int  min=100000000  max=999999999
     Create TXT Document  ${test_data_location}/${file_id}.txt
   END
   IF  ${including_attachment}

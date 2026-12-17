@@ -2,7 +2,7 @@
 {% set childrenE2eName = childrenE2eName|default('') %}
 
 <li{% if e2eName is not empty %} data-e2e-name="{{ e2eName }}"{% endif %}>
-    <details class="woo-accordion"{% if isOpen ?? false %} open{% endif %}>
+    <details class="woo-accordion js-woo-accordion"{% if isOpen ?? false %} open{% endif %}>
         <summary>
             {% block title %}{% endblock %}
         </summary>

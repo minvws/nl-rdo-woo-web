@@ -25,7 +25,6 @@ readonly class DraftDecisionConfig implements DossierTypeConfigInterface
     public function __construct(
         #[Target(DossierWorkflow::DRAFT_DECISION->value)]
         private WorkflowInterface $draftDecisionWorkflow,
-        private bool $hasFeatureDraftDecision,
     ) {
     }
 
@@ -36,10 +35,6 @@ readonly class DraftDecisionConfig implements DossierTypeConfigInterface
 
     public function getSecurityExpression(): ?Expression
     {
-        if (! $this->hasFeatureDraftDecision) {
-            return new Expression('false');
-        }
-
         return null;
     }
 

@@ -24,7 +24,7 @@ use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\Type\InvestigationReport\InvestigationReport;
 use Shared\Domain\Publication\Dossier\Type\InvestigationReport\InvestigationReportAttachment;
 use Shared\Domain\Publication\Dossier\Type\InvestigationReport\InvestigationReportMainDocument;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Factory\DepartmentFactory;
@@ -108,7 +108,7 @@ final class InvestigationReportPublicationV1Test extends ApiPublicationV1Dossier
 
         $apiUrlGenerator = $this->fromContainer(ApiUrlGenerator::class);
         $dossierUrlGenerator = $this->fromContainer(DossierUrlGenerator::class);
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedResponse = [
             'id' => (string) $investigationReport->getId(),
             'externalId' => $investigationReport->getExternalId()?->toString(),
@@ -149,7 +149,7 @@ final class InvestigationReportPublicationV1Test extends ApiPublicationV1Dossier
                     ],
                     'public' => ['href' => $dossierUrlGenerator->documentDetailUrl($investigationReport)->toString()],
                     'file' => [
-                        'href' => $publicUrlGenerator->buildUrlFromRoute(
+                        'href' => $publicUrlBuilder->buildUrlFromRoute(
                             DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                             [
                                 'documentPrefix' => $investigationReport->getDocumentPrefix(),
@@ -190,7 +190,7 @@ final class InvestigationReportPublicationV1Test extends ApiPublicationV1Dossier
                             )->toString(),
                         ],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $investigationReport->getDocumentPrefix(),

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace PublicationApi\Tests\Unit\Api\Publication;
 
 use ApiPlatform\Validator\Exception\ValidationException;
+use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Utils;
+use InvalidArgumentException;
 use Mockery;
 use Mockery\MockInterface;
 use PublicationApi\Api\Uploads\Document\DocumentUploadProcessor;
@@ -14,20 +16,23 @@ use PublicationApi\Domain\Upload\UploadStatus;
 use PublicationApi\Domain\Upload\UploadValidationService;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Domain\Upload\StreamUpload;
 use Shared\Domain\Upload\UploadService;
-use Shared\Service\Storage\FileHashService;
 use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\DocumentId;
 use Symfony\Component\Uid\UuidV6;
 use Symfony\Component\Validator\ConstraintViolation;
 
+use function hash;
+
 class DocumentUploadProcessorTest extends UnitTestCase
 {
     private DocumentUploadStatusService&MockInterface $documentUploadStatusService;
     private UploadValidationService&MockInterface $uploadValidationService;
     private UploadService&MockInterface $uploadService;
+    private StreamHasher&MockInterface $streamHasher;
     private DocumentUploadProcessor $documentUploadProcessor;
 
     protected function setUp(): void
@@ -37,9 +42,11 @@ class DocumentUploadProcessorTest extends UnitTestCase
         $this->documentUploadStatusService = Mockery::mock(DocumentUploadStatusService::class);
         $this->uploadValidationService = Mockery::mock(UploadValidationService::class);
         $this->uploadService = Mockery::mock(UploadService::class);
+        $this->streamHasher = Mockery::mock(StreamHasher::class);
 
         $this->documentUploadProcessor = new DocumentUploadProcessor(
             $this->documentUploadStatusService,
+            $this->streamHasher,
             $this->uploadValidationService,
             $this->uploadService,
         );
@@ -115,6 +122,10 @@ class DocumentUploadProcessorTest extends UnitTestCase
         $document->expects('getDocumentId')->andReturn($documentDocumentId);
 
         $this->documentUploadStatusService->expects('getUploadStatus')->andReturn(UploadStatus::PROCESSED);
+        $this->streamHasher
+            ->expects('hash')
+            ->with($stream)
+            ->andReturn(hash(StreamHasher::ALGORITHM, $testContent));
 
         $this->uploadValidationService->expects('getValidationErrorsForUpload')->andReturn([]);
 
@@ -203,7 +214,7 @@ class DocumentUploadProcessorTest extends UnitTestCase
     {
         $testContent = 'test content';
         $stream = Utils::streamFor($testContent);
-        $streamHash = FileHashService::calculatePsrStreamHash($stream);
+        $streamHash = hash(StreamHasher::ALGORITHM, $testContent);
 
         $wooDecision = Mockery::mock(WooDecision::class);
 
@@ -211,12 +222,27 @@ class DocumentUploadProcessorTest extends UnitTestCase
         $document->expects('getFileInfo->getHash')->andReturn($streamHash);
 
         $this->documentUploadStatusService->expects('getUploadStatus')->andReturn(UploadStatus::PROCESSED);
+        $this->streamHasher->expects('hash')->with($stream)->andReturn($streamHash);
 
         $this->uploadService
             ->expects('handleUpload')
             ->never();
 
         $this->documentUploadProcessor->process($wooDecision, $document, $stream);
+    }
+
+    public function testProcessRejectsNonSeekableStreamWhenProcessedDocumentHasHash(): void
+    {
+        $document = Mockery::mock(Document::class);
+        $document->expects('getFileInfo->getHash')->andReturn(hash(StreamHasher::ALGORITHM, 'stored content'));
+        $this->documentUploadStatusService->expects('getUploadStatus')->with($document)->andReturn(UploadStatus::PROCESSED);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->documentUploadProcessor->process(
+            Mockery::mock(WooDecision::class),
+            $document,
+            new NoSeekStream(Utils::streamFor('new content')),
+        );
     }
 
     public function testProcessThrowsValidationExceptionWhenUploadValidationFails(): void

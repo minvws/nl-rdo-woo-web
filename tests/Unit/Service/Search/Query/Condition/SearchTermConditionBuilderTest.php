@@ -15,9 +15,81 @@ use Shared\Tests\Unit\UnitTestCase;
 use Webmozart\Assert\Assert;
 
 use function json_encode;
+use function sprintf;
 
 final class SearchTermConditionBuilderTest extends UnitTestCase
 {
+    public function testAdminDossierNumberQueryRequestsCaseInsensitiveMatchingAndEscapesUserWildcards(): void
+    {
+        $query = new AdminSearchTermConditionBuilder()->createMainTypesQuery($this->createSearchParameters('Robot*?'));
+        $boolQuery = $query->build()['bool'];
+        Assert::isArray($boolQuery);
+        $shouldClauses = $boolQuery['should'];
+        Assert::isArray($shouldClauses);
+
+        self::assertContains(
+            ['wildcard' => ['dossier_number' => ['value' => '*Robot\*\?*', 'case_insensitive' => true]]],
+            $shouldClauses,
+        );
+    }
+
+    public function testAdminDocumentQueryMatchesPartOfTheDocumentNumber(): void
+    {
+        $partialDocumentNumber = $this->getFaker()->numerify('####');
+
+        $query = new AdminSearchTermConditionBuilder()->createDocumentQuery(new SearchParameters(
+            facetInputs: Mockery::mock(FacetInputCollection::class),
+            query: $partialDocumentNumber,
+        ));
+        $boolQuery = $query->build()['bool'];
+        Assert::isArray($boolQuery);
+        $shouldClauses = $boolQuery['should'];
+        Assert::isArray($shouldClauses);
+
+        self::assertContains(
+            ['wildcard' => ['document_number' => ['value' => sprintf('*%s*', $partialDocumentNumber), 'case_insensitive' => true]]],
+            $shouldClauses,
+        );
+    }
+
+    public function testAdminDocumentQueryMatchesPartOfTheFilename(): void
+    {
+        $partialFilename = $this->getFaker()->word();
+
+        $query = new AdminSearchTermConditionBuilder()->createDocumentQuery(new SearchParameters(
+            facetInputs: Mockery::mock(FacetInputCollection::class),
+            query: $partialFilename,
+        ));
+        $boolQuery = $query->build()['bool'];
+        Assert::isArray($boolQuery);
+        $shouldClauses = $boolQuery['should'];
+        Assert::isArray($shouldClauses);
+
+        self::assertContains(
+            ['wildcard' => ['filename.keyword' => ['value' => sprintf('*%s*', $partialFilename), 'case_insensitive' => true]]],
+            $shouldClauses,
+        );
+    }
+
+    public function testAdminMainTypesQueryMatchesPartOfTheInquiryNumber(): void
+    {
+        $partialInquiryNumber = $this->getFaker()->bothify('??-###');
+
+        $query = new AdminSearchTermConditionBuilder()->createMainTypesQuery(new SearchParameters(
+            facetInputs: Mockery::mock(FacetInputCollection::class),
+            query: $partialInquiryNumber,
+        ));
+        $boolQuery = $query->build()['bool'];
+        Assert::isArray($boolQuery);
+        $shouldClauses = $boolQuery['should'];
+        Assert::isArray($shouldClauses);
+
+        self::assertContains(
+            ['wildcard' => ['inquiry_numbers' => ['value' => sprintf('*%s*', $partialInquiryNumber), 'case_insensitive' => true]]],
+            $shouldClauses,
+        );
+    }
+
     public function testSubjectQueryMatchesTitleAndSummaryOfStandaloneTypes(): void
     {
         $query = new SearchTermConditionBuilder()->createSubjectQuery($this->createSearchParameters('Onderwerp X'));

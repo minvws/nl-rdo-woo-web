@@ -1,13 +1,28 @@
 {#
     document_ground displays a ground with a possible link pointing to more information.
 
-    ground: a list of documents to display
+    ground: the ground to display
 #}
 {% macro document_ground(ground) %}
     {% if ground.url %}
         <a class="woo-a" href="{{ ground.url }}">{{ ground.citation }} {{ ground.classification }}</a>
     {% else %}
         {{ ground.citation }}
+    {% endif %}
+{% endmacro %}
+
+{#
+    document_grounds displays a list of grounds. Nothing is displayed when there are no grounds.
+
+    grounds: a list of grounds to display
+#}
+{% macro document_grounds(grounds) %}
+    {% if grounds | length > 0 %}
+        <ul>
+            {% for ground in grounds %}
+                <li class="not-last:pb-1.5 leading-none">{{ _self.document_ground(ground) }}</li>
+            {% endfor %}
+        </ul>
     {% endif %}
 {% endmacro %}
 

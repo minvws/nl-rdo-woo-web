@@ -16,7 +16,7 @@ return static function (array $context) {
 
     Assert::keyExists($context, 'APP_ID', 'APP_ID is required in context to create Kernel');
     $appId = $context['APP_ID'];
-    Assert::string($appId);
+    Assert::stringNotEmpty($appId, 'APP_ID must not be empty');
 
     $applicationId = ApplicationId::fromString($appId);
     $tenantId = TenantResolver::fromContext($context);

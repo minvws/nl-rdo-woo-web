@@ -90,12 +90,15 @@ final class WooDecisionDocumentSynchronizerTest extends UnitTestCase
         $dossierDocumentValidator = Mockery::mock(DossierDocumentValidator::class);
         $dossierDocumentValidator->expects('validate')->with(Mockery::type('array'), $wooDecision->getStatus());
 
+        $wooDecisionDocumentValidator = Mockery::mock(WooDecisionDocumentValidator::class);
+        $wooDecisionDocumentValidator->expects('validatePublicLinks')->with([$wooDecisionDocumentRequestDto]);
+
         $wooDecisionDocumentSynchronizer = new WooDecisionDocumentSynchronizer(
             $documentRepository,
             Mockery::mock(DocumentUpdater::class),
             $obsoleteFileRemover,
             $dossierDocumentValidator,
-            Mockery::mock(WooDecisionDocumentValidator::class),
+            $wooDecisionDocumentValidator,
         );
 
         $wooDecisionDocumentSynchronizer->create($wooDecision, [$wooDecisionDocumentRequestDto]);
@@ -147,12 +150,15 @@ final class WooDecisionDocumentSynchronizerTest extends UnitTestCase
         $dossierDocumentValidator->expects('assertDocumentSetUnchangedInNonConcept')->with($wooDecision, [$wooDecisionDocumentRequestDto]);
         $dossierDocumentValidator->expects('validate')->with([$existingDocument], $wooDecision->getStatus());
 
+        $wooDecisionDocumentValidator = Mockery::mock(WooDecisionDocumentValidator::class);
+        $wooDecisionDocumentValidator->expects('validatePublicLinks')->with([$wooDecisionDocumentRequestDto]);
+
         $wooDecisionDocumentSynchronizer = new WooDecisionDocumentSynchronizer(
             $documentRepository,
             Mockery::mock(DocumentUpdater::class),
             $obsoleteFileRemover,
             $dossierDocumentValidator,
-            Mockery::mock(WooDecisionDocumentValidator::class),
+            $wooDecisionDocumentValidator,
         );
 
         $wooDecisionDocumentSynchronizer->update($wooDecision, [$wooDecisionDocumentRequestDto]);

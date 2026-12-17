@@ -122,7 +122,7 @@ Triggered when a user signs in with the correct email/password combination and v
         "user_id": "email@example.org",
         "user_name": "John Admin",
         "user_roles": [
-            "ROLE_SUPER_ADMIN"
+            "ROLE_TENANT_ADMIN"
         ]
     },
     "created_at": "2023-09-19T10:05:49.615233Z",

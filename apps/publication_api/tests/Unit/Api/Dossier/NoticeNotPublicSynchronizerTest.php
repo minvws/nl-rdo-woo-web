@@ -6,6 +6,7 @@ namespace PublicationApi\Tests\Unit\Api\Dossier;
 
 use Mockery;
 use PublicationApi\Api\Dossier\NoticeNotPublicSynchronizer;
+use PublicationApi\Api\Dossier\NoticeNotPublicValidator;
 use PublicationApi\Api\NoticeNotPublic\NoticeNotPublicRequestDto;
 use PublicationApi\Api\NoticeNotPublic\NoticeNotPublicService;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
@@ -30,6 +31,7 @@ final class NoticeNotPublicSynchronizerTest extends UnitTestCase
 
         $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer(
             Mockery::mock(NoticeNotPublicService::class),
+            Mockery::mock(NoticeNotPublicValidator::class),
         );
         $noticeNotPublicSynchronizer->create($covenant, $noticeNotPublicRequestDto);
 
@@ -54,7 +56,7 @@ final class NoticeNotPublicSynchronizerTest extends UnitTestCase
         $noticeNotPublicService = Mockery::mock(NoticeNotPublicService::class);
         $noticeNotPublicService->expects('createForDossier')->with($covenant, $noticeNotPublicRequestDto)->andReturn($noticeNotPublic);
 
-        $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer($noticeNotPublicService);
+        $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer($noticeNotPublicService, Mockery::mock(NoticeNotPublicValidator::class));
         $noticeNotPublicSynchronizer->update($covenant, $noticeNotPublicRequestDto);
 
         self::assertSame($noticeNotPublic, $covenant->getNoticeNotPublic());
@@ -84,7 +86,7 @@ final class NoticeNotPublicSynchronizerTest extends UnitTestCase
         $noticeNotPublicService = Mockery::mock(NoticeNotPublicService::class);
         $noticeNotPublicService->expects('updateForDossier')->with($covenant, $noticeNotPublicRequestDto)->andReturn($updatedNoticeNotPublic);
 
-        $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer($noticeNotPublicService);
+        $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer($noticeNotPublicService, Mockery::mock(NoticeNotPublicValidator::class));
         $noticeNotPublicSynchronizer->update($covenant, $noticeNotPublicRequestDto);
 
         self::assertSame($updatedNoticeNotPublic, $covenant->getNoticeNotPublic());
@@ -104,10 +106,13 @@ final class NoticeNotPublicSynchronizerTest extends UnitTestCase
             ),
         );
 
+        $noticeNotPublicValidator = Mockery::mock(NoticeNotPublicValidator::class);
+        $noticeNotPublicValidator->expects('validateDelete')->with($covenant);
+
         $noticeNotPublicService = Mockery::mock(NoticeNotPublicService::class);
         $noticeNotPublicService->expects('deleteFromDossier')->with($covenant);
 
-        $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer($noticeNotPublicService);
+        $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer($noticeNotPublicService, $noticeNotPublicValidator);
         $noticeNotPublicSynchronizer->delete($covenant);
     }
 
@@ -117,6 +122,7 @@ final class NoticeNotPublicSynchronizerTest extends UnitTestCase
 
         $noticeNotPublicSynchronizer = new NoticeNotPublicSynchronizer(
             Mockery::mock(NoticeNotPublicService::class),
+            Mockery::mock(NoticeNotPublicValidator::class),
         );
         $noticeNotPublicSynchronizer->delete($covenant);
 

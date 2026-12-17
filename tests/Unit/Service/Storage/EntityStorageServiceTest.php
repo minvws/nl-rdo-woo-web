@@ -12,28 +12,22 @@ use org\bovigo\vfs\vfsStream;
 use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Shared\Domain\Ingest\Content\Event\EntityFileUpdateEvent;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Publication\FileInfo;
 use Shared\Domain\Stream\StreamFactory;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Service\Storage\LocalFilesystem;
 use Shared\Service\Storage\RemoteFilesystem;
 use Shared\Service\Storage\StorageRootPathGenerator;
 use Shared\Tests\Unit\UnitTestCase;
 use SplFileInfo;
-use stdClass;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Messenger\Envelope;
-use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\Uid\Uuid;
 use Webmozart\Assert\Assert;
 
 use function basename;
 use function dirname;
 use function fopen;
-use function fwrite;
-use function rewind;
 use function sprintf;
 
 class EntityStorageServiceTest extends UnitTestCase
@@ -42,8 +36,8 @@ class EntityStorageServiceTest extends UnitTestCase
     private LocalFilesystem&MockInterface $localFilesystem;
     private LoggerInterface&MockInterface $logger;
     private StorageRootPathGenerator&MockInterface $rootPathGenerator;
-    private MessageBusInterface&MockInterface $messageBus;
     private EntityManagerInterface&MockInterface $doctrine;
+    private StreamHasher&MockInterface $streamHasher;
 
     protected function setUp(): void
     {
@@ -53,8 +47,8 @@ class EntityStorageServiceTest extends UnitTestCase
         $this->localFilesystem = Mockery::mock(LocalFilesystem::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
         $this->rootPathGenerator = Mockery::mock(StorageRootPathGenerator::class);
-        $this->messageBus = Mockery::mock(MessageBusInterface::class);
         $this->doctrine = Mockery::mock(EntityManagerInterface::class);
+        $this->streamHasher = Mockery::mock(StreamHasher::class);
     }
 
     public function testStore(): void
@@ -94,7 +88,7 @@ class EntityStorageServiceTest extends UnitTestCase
         $this->assertFalse($result);
     }
 
-    public function testRetrieveResourceEntity(): void
+    public function testRetrieveResourceEntityReturnsStream(): void
     {
         $fileInfo = Mockery::mock(FileInfo::class);
         $fileInfo->expects('getPath')->andReturn('aPath/myFilename.pdf');
@@ -112,35 +106,16 @@ class EntityStorageServiceTest extends UnitTestCase
         $this->remoteFilesystem
             ->expects('readStream')
             ->with($remotePath)
-            ->andReturn($stream = $this->getTempResource());
+            ->andReturn($stream = new StreamFactory(new HttpFactory())->createStream('file contents'));
 
         $result = $this->getStorageService()->retrieveResourceEntity($entity);
 
-        $this->assertIsResource($stream);
-        $this->assertSame($stream, $result);
-    }
-
-    public function testRetrieveResourceEntityAsStream(): void
-    {
-        $entity = $this->expectReadStreamFor('rootPath/myFilename.pdf');
-
-        $resource = fopen('php://memory', 'r+');
-        Assert::resource($resource, 'stream');
-        fwrite($resource, 'file contents');
-        rewind($resource);
-
-        $this->remoteFilesystem
-            ->expects('readStream')
-            ->with('rootPath/myFilename.pdf')
-            ->andReturn($resource);
-
-        $result = $this->getStorageService()->retrieveResourceEntityAsStream($entity);
-
         self::assertInstanceOf(StreamInterface::class, $result);
+        $this->assertSame($stream, $result);
         self::assertSame('file contents', $result->getContents());
     }
 
-    public function testRetrieveResourceEntityAsStreamReturnsNullWhenFileCannotBeRead(): void
+    public function testRetrieveResourceEntityReturnsNullWhenFileCannotBeRead(): void
     {
         $entity = $this->expectReadStreamFor('rootPath/myFilename.pdf');
 
@@ -149,7 +124,7 @@ class EntityStorageServiceTest extends UnitTestCase
             ->with('rootPath/myFilename.pdf')
             ->andReturnNull();
 
-        self::assertNull($this->getStorageService()->retrieveResourceEntityAsStream($entity));
+        self::assertNull($this->getStorageService()->retrieveResourceEntity($entity));
     }
 
     public function testStoreEntity(): void
@@ -161,19 +136,21 @@ class EntityStorageServiceTest extends UnitTestCase
         $splFileInfo->expects('getClientOriginalName')->andReturn('clientName.pdf');
         $splFileInfo->expects('getPathname')->times(3)->andReturn($pathName = 'vfs://root/someDir/clientName.pdf');
         $splFileInfo->expects('getSize')->andReturn($size = 123);
+        $this->streamHasher
+            ->expects('hashFile')
+            ->with($pathName)
+            ->andReturn('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
 
         $fileInfo = Mockery::mock(FileInfo::class);
         $fileInfo->expects('setPath')->with($remotePath = 'vfs://root/remotePath/clientName.pdf');
         $fileInfo->expects('setSize')->with($size);
         $fileInfo->expects('setMimetype')->with('application/x-empty');
-        $fileInfo->expects('getHash')->andReturn('old-hash');
         $fileInfo->expects('setHash')->with('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
         $fileInfo->expects('setUploaded')->with(true);
         $fileInfo->expects('setPageCount')->with(null);
 
         $entity = Mockery::mock(EntityWithFileInfo::class);
-        $entity->expects('getFileInfo')->times(3)->andReturn($fileInfo);
-        $entity->expects('getId')->andReturn($entityId = Uuid::v6());
+        $entity->expects('getFileInfo')->times(2)->andReturn($fileInfo);
 
         $this->doctrine->expects('persist')->times(2)->with($entity);
         $this->doctrine->expects('flush');
@@ -193,14 +170,6 @@ class EntityStorageServiceTest extends UnitTestCase
             ->with($remotePath, $stream)
             ->andReturnTrue();
 
-        $this->messageBus->expects('dispatch')->with(Mockery::on(
-            static function (EntityFileUpdateEvent $message) use ($entityId) {
-                self::assertEquals($entityId, $message->entityId);
-
-                return true;
-            },
-        ))->andReturns(new Envelope(new stdClass()));
-
         $result = $this->getStorageService()->storeEntity($splFileInfo, $entity);
 
         $this->assertTrue($result);
@@ -213,7 +182,6 @@ class EntityStorageServiceTest extends UnitTestCase
         $splFileInfo->expects('getPathname')->andReturn($pathName = 'vfs://root/someDir/clientName.pdf');
 
         $entity = Mockery::mock(EntityWithFileInfo::class);
-        $entity->expects('getFileInfo->getHash')->andReturnNull();
 
         $this->rootPathGenerator
             ->expects('__invoke')
@@ -239,7 +207,7 @@ class EntityStorageServiceTest extends UnitTestCase
         $this->remoteFilesystem
             ->expects('readStream')
             ->with($remotePath = 'remotePath')
-            ->andReturn($remoteStream = $this->getTempResource());
+            ->andReturn($remoteStream = new StreamFactory(new HttpFactory())->createStream());
 
         $this->localFilesystem
             ->expects('createStream')
@@ -248,7 +216,7 @@ class EntityStorageServiceTest extends UnitTestCase
 
         $this->localFilesystem
             ->expects('copy')
-            ->with($remoteStream, $localStream)
+            ->with(Mockery::type('resource'), $localStream)
             ->andReturnTrue();
 
         $result = $this->getStorageService()->download($remotePath);
@@ -347,7 +315,6 @@ class EntityStorageServiceTest extends UnitTestCase
 
         $entity = Mockery::mock(EntityWithFileInfo::class);
         $entity->expects('getFileInfo')->andReturn($fileInfo);
-        $entity->expects('getId')->andReturn($entityId = Uuid::v6());
 
         $service = $this->getStorageService();
         $service
@@ -355,14 +322,6 @@ class EntityStorageServiceTest extends UnitTestCase
             ->withSomeOfArgs($entity)
             ->andReturn($remotePath = 'pagePath');
         $this->remoteFilesystem->expects('delete')->with($remotePath)->andReturnTrue();
-
-        $this->messageBus->expects('dispatch')->with(Mockery::on(
-            static function (EntityFileUpdateEvent $message) use ($entityId) {
-                self::assertEquals($entityId, $message->entityId);
-
-                return true;
-            },
-        ))->andReturns(new Envelope(new stdClass()));
 
         $result = $service->deleteAllFilesForEntity($entity);
 
@@ -386,15 +345,51 @@ class EntityStorageServiceTest extends UnitTestCase
         $this->assertTrue($result);
     }
 
+    public function testDeleteStoredFileUsesTheProvidedFileInfo(): void
+    {
+        $fileInfo = new FileInfo()
+            ->setPath($remotePath = 'previous/inventory.csv')
+            ->setUploaded(true);
+
+        $this->remoteFilesystem->expects('delete')->with($remotePath)->andReturnTrue();
+
+        $result = $this->getStorageService()->deleteStoredFile($fileInfo);
+
+        self::assertTrue($result);
+    }
+
+    public function testDeleteStoredFileWhenNotUploaded(): void
+    {
+        $this->remoteFilesystem->expects('delete')->never();
+
+        $result = $this->getStorageService()->deleteStoredFile(new FileInfo());
+
+        self::assertTrue($result);
+    }
+
+    public function testDeleteStoredFileReturnsFalseWhenStorageDeleteFails(): void
+    {
+        $fileInfo = new FileInfo()
+            ->setPath($remotePath = 'previous/inventory.csv')
+            ->setUploaded(true);
+
+        $this->remoteFilesystem->expects('delete')->with($remotePath)->andReturnFalse();
+
+        $result = $this->getStorageService()->deleteStoredFile($fileInfo);
+
+        self::assertFalse($result);
+    }
+
     public function testSetHashSuccessFul(): void
     {
         $fileInfo = Mockery::mock(FileInfo::class);
-        $fileInfo->expects('setHash');
+        $fileInfo->expects('setHash')->with($hash = 'test-hash');
 
         $entity = Mockery::mock(EntityWithFileInfo::class);
         $entity->expects('getFileInfo')->andReturn($fileInfo);
 
         $service = $this->getStorageService();
+        $this->streamHasher->expects('hashFile')->with(__FILE__)->andReturn($hash);
 
         $this->doctrine->expects('persist');
         $this->doctrine->expects('flush');
@@ -405,6 +400,7 @@ class EntityStorageServiceTest extends UnitTestCase
     public function testSetHashThrowsExceptionWhenFileIsNotReadable(): void
     {
         $entity = Mockery::mock(EntityWithFileInfo::class);
+        $this->streamHasher->expects('hashFile')->with('foo/bar.txt')->andThrow(new RuntimeException());
         $service = $this->getStorageService();
 
         $this->expectException(RuntimeException::class);
@@ -419,8 +415,6 @@ class EntityStorageServiceTest extends UnitTestCase
         $size = $this->getFaker()->randomNumber();
         $hash = $this->getFaker()->sha256();
         $mimetype = $this->getFaker()->word();
-        $targetId = Uuid::v6();
-
         $sourceFileInfo = new FileInfo()
             ->setPath(sprintf('%s/%s', $sourceRootPath, $fileName))
             ->setSize($size)
@@ -435,8 +429,7 @@ class EntityStorageServiceTest extends UnitTestCase
         $source->expects('getFileInfo')->times(3)->andReturn($sourceFileInfo);
 
         $target = Mockery::mock(EntityWithFileInfo::class);
-        $target->expects('getFileInfo')->times(2)->andReturn($targetFileInfo);
-        $target->expects('getId')->andReturn($targetId);
+        $target->expects('getFileInfo')->times(1)->andReturn($targetFileInfo);
 
         $storageRootPathGenerator = Mockery::mock(StorageRootPathGenerator::class);
         $storageRootPathGenerator->expects('__invoke')->with($target)->andReturn($targetRootPath);
@@ -448,22 +441,13 @@ class EntityStorageServiceTest extends UnitTestCase
             ->with(sprintf('%s/%s', $sourceRootPath, $fileName), sprintf('%s/%s', $targetRootPath, $fileName))
             ->andReturnTrue();
 
-        $messageBus = Mockery::mock(MessageBusInterface::class);
-        $messageBus
-            ->expects('dispatch')
-            ->with(Mockery::on(static function (EntityFileUpdateEvent $event) use ($targetId): bool {
-                return $event->entityId === $targetId;
-            }))
-            ->andReturn(new Envelope(new stdClass()));
-
         $entityStorageService = new EntityStorageService(
             $remoteFilesystem,
             Mockery::mock(LocalFilesystem::class),
             Mockery::mock(LoggerInterface::class),
             $storageRootPathGenerator,
-            $messageBus,
             Mockery::mock(EntityManagerInterface::class),
-            new StreamFactory(new HttpFactory()),
+            $this->streamHasher,
         );
 
         self::assertTrue($entityStorageService->copyEntity($source, $target));
@@ -488,7 +472,6 @@ class EntityStorageServiceTest extends UnitTestCase
         $source->expects('getFileInfo')->times(2)->andReturn($sourceFileInfo);
 
         $target = Mockery::mock(EntityWithFileInfo::class);
-        $target->expects('getFileInfo')->andReturn($targetFileInfo);
 
         $storageRootPathGenerator = Mockery::mock(StorageRootPathGenerator::class);
         $storageRootPathGenerator->expects('__invoke')->with($target)->andReturn($targetRootPath);
@@ -505,9 +488,8 @@ class EntityStorageServiceTest extends UnitTestCase
             Mockery::mock(LocalFilesystem::class),
             Mockery::mock(LoggerInterface::class),
             $storageRootPathGenerator,
-            Mockery::mock(MessageBusInterface::class),
             Mockery::mock(EntityManagerInterface::class),
-            new StreamFactory(new HttpFactory()),
+            $this->streamHasher,
         );
 
         self::assertFalse($entityStorageService->copyEntity($source, $target));
@@ -523,9 +505,8 @@ class EntityStorageServiceTest extends UnitTestCase
             $this->localFilesystem,
             $this->logger,
             $this->rootPathGenerator,
-            $this->messageBus,
             $this->doctrine,
-            new StreamFactory(new HttpFactory()),
+            $this->streamHasher,
             $isLocal,
             $documentRoot,
         ])

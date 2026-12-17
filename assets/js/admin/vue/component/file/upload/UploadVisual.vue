@@ -26,7 +26,7 @@ const slideInUp = async () => {
   dotElementClassNames.value = ['bhr-upload-visual__dot--slide-in-up'];
 };
 
-const slideOut = async (direction: 'up' | 'down') => {
+const slideOut = (direction: 'up' | 'down') => {
   elementClassNames.animation = ['delay-100', 'opacity-0'];
   dotElementClassNames.value = [
     direction === 'up'

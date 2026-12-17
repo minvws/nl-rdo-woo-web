@@ -36,7 +36,7 @@ Adjust this to the desired version/tag. **Be sure to include the full tag, inclu
 [official PHP image tags](https://hub.docker.com/_/php/tags) for what is available.
 
 > This guide deliberately does not name concrete versions — they go stale. Check `docker/php/Dockerfile`,
-> `compose.yml` and `composer.json` for what is actually pinned right now.
+> `PHP_IMAGE_TAG` in `.env` and `composer.json` for what is actually pinned right now.
 
 ---
 
@@ -45,10 +45,17 @@ Adjust this to the desired version/tag. **Be sure to include the full tag, inclu
 - Build the new PHP image:
 
 ```bash
-task build:php
+task bake:php
 ```
 
 - Resolve any build errors/conflicts immediately in the Dockerfile or dependency lists.
+
+The build reuses the build cache of the published image that `PHP_IMAGE_TAG` in `.env` points to, so only the steps you
+changed are rebuilt. To build from scratch instead:
+
+```bash
+task bake:php -- --no-cache
+```
 
 ---
 
@@ -60,10 +67,8 @@ task build:php
 export PHP_IMAGE_TAG=dev
 ```
 
-Or update the `.env`/compose config if needed.
-
-> When running `task build:php` it will always tag the image as `ghcr.io/minvws/nl-rdo-woo-web-private/php:dev`. To actually test your image,
-> you can temporarily adjust your local `.env` file and add `PHP_IMAGE_TAG=dev`. **This change should NOT be committed and is just for local testing purposes.**
+> `task bake:php` tags the image as `ghcr.io/minvws/nl-rdo-woo-web-private/php:dev`, or with another tag through `VERSION` (`VERSION=0.29.0 task bake:php`).
+> The exported `PHP_IMAGE_TAG` overrides the one in `.env`, so compose uses your image without changing any file.
 
 ---
 
@@ -101,16 +106,14 @@ Zend Engine <version> ...
 
 ---
 
-## 8. Update compose.yml
+## 8. Update .env
 
-- Adjust the PHP image tag in `compose.yml` so it points to the new image. There is a single YAML anchor, reused by the
-  `public`, `admin`, `publication_api`, `worker_minvws` and `worker_minfin` services, so only one line changes:
+- Set `PHP_IMAGE_TAG` in `.env` to the new image version. Both `compose.yml` (for the `public`, `admin`,
+  `publication_api`, `worker_minvws` and `worker_minfin` services) and `task bake:*` (for the build cache) read it:
 
-```yml
-image: &PHP_IMAGE "ghcr.io/minvws/nl-rdo-woo-web-private/php:${PHP_IMAGE_TAG:-<image-version>}"
+```dotenv
+PHP_IMAGE_TAG=<image-version>
 ```
-
-The default after `:-` is the tag to bump. `PHP_IMAGE_TAG` lets you test another tag without editing the file.
 
 ---
 
@@ -161,7 +164,7 @@ composer checkstyle   # phpcs + php-cs-fixer, --dry-run
 Commit all relevant files in the branch:
 
 - Dockerfile
-- compose.yml
+- .env
 - composer.json + composer.lock
 
 ---
@@ -170,5 +173,7 @@ Commit all relevant files in the branch:
 
 - Create a Pull Request.
 - Trigger the `Build PHP image` workflow ([.github/workflows/build-php-image.yml](../../.github/workflows/build-php-image.yml))
-  with the correct version, so the new tag exists in ghcr.io before anything tries to pull it.
+  with the correct version, so the new tag exists in ghcr.io before anything tries to pull it. The workflow starts from
+  the build cache of the current `PHP_IMAGE_TAG` and publishes the cache of the new version as
+  `php-cache:<version>-<arch>`. Tick `no-cache` to build from scratch.
 - Check that tests pass in CI.

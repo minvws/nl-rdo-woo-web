@@ -39,8 +39,6 @@ use Symfony\Component\HttpFoundation\Response;
         ),
     ],
     stateless: false,
-    security: "is_granted('DraftDecisionFeature')",
-    securityMessage: 'feature is not enabled',
     openapi: new Operation(
         tags: ['DraftDecision'],
         summary: 'Upload an attachment file',

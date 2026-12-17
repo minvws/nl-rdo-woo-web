@@ -2,6 +2,101 @@
 
 # Changelog
 
+## Release 3.10.0
+
+_December 2026_
+
+### Balie
+
+- **Superbeheerder heet nu Tenantbeheerder.** De rol superbeheerder is hernoemd naar Tenantbeheerder en beperkt tot het beheer van organisaties, bestuursorganen, gebruikers, onderwerpen en publicaties van alle organisaties.
+Content- en platformbeheer horen niet meer bij deze rol.
+
+- **Nieuwe rol Platformbeheerder.** Technisch beheer (Elasticsearch, datacontroles, statistieken, acties op publicaties en zaken, downloadarchieven) is ondergebracht in de nieuwe sitebrede rol Platformbeheerder.
+Personen met deze rol hebben geen toegang tot publicaties, organisaties of gebruikersbeheer. De beheerpagina's zijn hernoemd naar Acties op publicaties, Acties op zaken en Downloadarchieven.
+
+- **Statistieken bij de Platformbeheerder.** De pagina Statistieken & Monitoring is beschikbaar voor de Platformbeheerder.
+
+- **Contentbeheerder bewerkt landingspagina's van alle bestuursorganen.** De Contentbeheerder kan de landingspagina's van alle bestuursorganen bewerken via een eigen menu-item.
+Bestuursorganen aanmaken en koppelen blijft bij de Tenantbeheerder.
+
+- **Organisatiebinding van rollen zichtbaar in gebruikersbeheer.** Rollen zijn organisatiegebonden of sitebreed, en dat is zichtbaar in het overzicht en bij het bewerken van een gebruiker.
+Sitebrede rollen worden toegekend door de Tenantbeheerder.
+
+- **Verticaal menu gegroepeerd per beheergebied.** Het menu staat nu aan de linkerkant, met bovenaan de onderdelen die afhangen van de gekozen organisatie en daaronder de groepen Beheer, Content en Platformbeheer.
+De aparte beheerpagina is vervallen.
+
+- **Startpagina na het inloggen.** Na het inloggen komt iedere gebruiker op een nieuwe startpagina. Gebruikers met alleen een sitebrede rol krijgen daardoor geen foutmelding meer.
+
+- **API-publicaties alleen-lezen in de Balie.** Publicaties die via de Publication API zijn aangemaakt, tonen het label Beheerd via API en kunnen in de Balie niet worden gewijzigd of verwijderd, ook niet als concept.
+De documenten ervan zijn wel te bekijken via Naar documenten.
+
+- **Publieke link verplicht bij Reeds openbaar.** Een nieuw document met de beoordeling Reeds openbaar wordt bij het inlezen van het productierapport geweigerd als de publieke link ontbreekt of geen geldige URL is.
+Documenten die al in het platform stonden, zijn vrijgesteld.
+
+- **Zoeken op een deel van een nummer of bestandsnaam.** In de Balie vind je publicaties en documenten ook met een deel van het referentienummer, documentnummer, zaaknummer of de bestandsnaam.
+Zonder onderscheid tussen hoofdletters en kleine letters. Volledige overeenkomsten staan bovenaan.
+
+- **Filteren op Actie vereist.** Het publicatieoverzicht heeft een filter op Actie vereist, met de opties upload vereist, incompleet, ingetrokken en opgeschort.
+
+- **Detailpagina voor hoofddocumenten en bijlagen.** Een hoofddocument of bijlage in een publicatie linkt nu naar een detailpagina met de gegevens van het document, in plaats van het bestand direct te downloaden.
+
+- **Eén term: referentienummer.** Het nummer van een publicatie heet overal referentienummer, ook bij Woo-besluiten, in de historie en in foutmeldingen. Besluitnummer en dossiernummer worden hiervoor niet meer gebruikt.
+
+- **Kolom Referentie zonder prefix.** De eerste kolom van het publicatieoverzicht heet Referentie en toont alleen het referentienummer. Sorteren gebeurt ook op het referentienummer.
+
+- **Geplande publicatiedatum in de historie.** De historie van een publicatie toont de geplande publicatiedatum en bij een wijziging de oude en nieuwe datum.
+
+- **Direct verwerkingsstatus na bevestigen.** Na Ja, verwerk documenten ziet de gebruiker direct dat de documenten worden verwerkt. Het tussenscherm met Terug naar uploaden is vervallen.
+
+- **Zaken niet meer aan een besluit koppelen.** Een zaak kan niet meer aan een Woo-besluit als geheel worden gekoppeld; koppelen gaat via de documenten. Bestaande koppelingen blijven behouden.
+
+- **Nieuwe datacontroles voor onvolledige brondata.** Datacontroles toont nu documenten zonder bestandsnaam, documenten zonder documentdatum en publicaties zonder onderwerp. Conceptpublicaties tellen niet mee.
+
+- **Leesbare aantallen per zoekindex.** De pagina met aantallen per Elasticsearch-index toont per kolom wat er geteld wordt en berekent het percentage ten opzichte van wat in de index hoort te staan. Ook de indexeringsstatus wordt getoond.
+
+- **Gebruikershandleiding opnieuw ingedeeld.** De handleiding bestaat nu uit vier delen: hoe het platform werkt, werken in de Balie, naslag en aansluiten op het platform.
+Er zijn concept- en naslagpagina's toegevoegd, onder andere over rollen en wat per status gewijzigd kan worden.
+
+### Publication API
+
+- **Publieke link verplicht bij Reeds openbaar.** Ook via de API wordt een nieuw document met de beoordeling Reeds openbaar zonder geldige publieke link geweigerd.
+Het verwijderen van de publieke link bij zo'n document wordt eveneens geweigerd.
+
+- **Conceptbesluiten altijd beschikbaar.** De featureflag voor conceptbesluiten is verwijderd, waardoor deze functionaliteit in alle omgevingen beschikbaar is.
+
+- **Referentienummer in foutmelding.** De foutmelding bij een al gebruikt nummer spreekt nu van referentienummer. Het veld `dossierNumber` behoudt zijn naam.
+
+### Publieke website
+
+- **Verhaallijnen standaard ingeklapt.** De verhaallijnen op de landingspagina van een onderwerp zijn standaard ingeklapt. Met de knop Alles in- of uitklappen open of sluit je alle onderdelen tegelijk.
+
+- **Links als eigen veld op de documentpagina.** Publieke links van een document staan in een eigen veld Link of Links, los van de Toelichting en ongeacht de beoordeling. De Toelichting wordt niet getoond als die leeg is.
+
+- **Referentienummer bij Woo-besluiten.** Op de detailpagina van een Woo-besluit heet het nummer nu referentienummer in plaats van besluitnummer.
+
+### Backend
+
+- **Mislukte indexupdates worden opnieuw geprobeerd.** Updates van de zoekindex die mislukken, worden opnieuw uitgevoerd in plaats van verloren te gaan.
+
+- **Paginanummering vanaf 1 voor andere bestanden dan PDF's.** Bestanden zoals csv, txt en xlsx staan in de zoekindex nu met paginanummer 1 in plaats van 0. Bestaande documenten worden pas bijgewerkt na een rollover.
+
+### Fixes
+
+- **Woo-besluiten uit de API niet meer Incompleet.** Via de API aangemaakte Woo-besluiten werden in de Balie als Incompleet getoond, ook als alle bestanden waren geüpload. Ze worden nu als compleet getoond.
+
+- **Documenten van API-publicaties te openen.** De detailpagina van een document in een via de API aangemaakte publicatie gaf Toegang geweigerd. De pagina wordt nu getoond, zonder acties die het document wijzigen.
+
+- **Mededeling niet openbaar niet meer te verwijderen na publicatie.** Het verwijderen van de mededeling niet openbaar bij een gepubliceerde publicatie leidde tot een foutpagina op de publieke website.
+De verwijderknop is na publicatie uitgeschakeld. Ontbreekt de mededeling toch, dan krijgt de bezoeker nu de melding dat de pagina niet bestaat in plaats van een foutmelding.
+
+- **Huidige maand kiesbaar als begin- en eindmaand.** De huidige maand ontbrak meestal in de keuzelijsten voor de periode, afhankelijk van de dag. Deze is nu altijd te kiezen, ook bij convenanten.
+
+- **Geen 0 pagina's meer in zoekresultaten.** Bij andere bestanden dan PDF's stond in de zoekresultaten 0 pagina's. Het aantal pagina's wordt nu niet getoond als het onbekend is.
+
+- **Metadata van PDF's na mislukte extractie.** Als het uitlezen van PDF-metadata mislukte, bleef de metadata voorgoed leeg. Een mislukte extractie wordt nu opnieuw geprobeerd, en een geforceerde ingest haalt de metadata altijd opnieuw op.
+
+- **Menu-item Gebruikers niet actief op profielpagina.** Op de eigen profielpagina werd ook Gebruikers als actief gemarkeerd. Nu wordt alleen de eigen naam gemarkeerd.
+
 ## Release 3.9.0
 
 _November 2026_

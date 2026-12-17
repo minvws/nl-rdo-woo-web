@@ -13,6 +13,7 @@ use org\bovigo\vfs\vfsStreamFile;
 use Psr\Log\LoggerInterface;
 use Shared\Service\Storage\LocalFilesystem;
 use Shared\Service\Storage\StorageRuntimeException;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\Service\Storage\Streams\FailingReadStreamWrapper;
 use Shared\Tests\Integration\Service\Storage\Streams\FailingWriteStreamWrapper;
 use Shared\Tests\Integration\SharedWebTestCase;
@@ -27,6 +28,8 @@ use function unlink;
 
 final class LocalFilesystemTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private vfsStreamDirectory $root;
     private LoggerInterface&MockInterface $logger;
 

@@ -7,6 +7,7 @@ namespace Shared\Domain\Publication\Dossier\Type\WooDecision\Document;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
@@ -27,6 +28,8 @@ use Symfony\Component\Uid\Uuid;
 use Webmozart\Assert\Assert;
 
 use function array_map;
+use function array_unique;
+use function array_values;
 use function intval;
 use function sprintf;
 
@@ -290,18 +293,6 @@ class DocumentRepository extends ServiceEntityRepository
     /**
      * @return iterable<int,Document>
      */
-    public function getDocumentsMissingPublicationContextIterable(): iterable
-    {
-        $qb = $this->createQueryBuilder('d')
-            ->where('d.publicationContext IS NULL')
-            ->orderBy('d.id', SortDirection::Ascending);
-
-        return $qb->getQuery()->toIterable();
-    }
-
-    /**
-     * @return iterable<int,Document>
-     */
     public function getPublishedDocumentsIterable(): iterable
     {
         $qb = $this->createQueryBuilder('d')
@@ -422,6 +413,29 @@ class DocumentRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<ExternalId> $externalIds
+     *
+     * @return list<Document>
+     */
+    public function findByExternalIds(array $externalIds): array
+    {
+        if ($externalIds === []) {
+            return [];
+        }
+
+        $values = array_values(array_unique(array_map(
+            static fn (ExternalId $externalId): string => $externalId->__toString(),
+            $externalIds,
+        )));
+
+        return $this->createQueryBuilder('document')
+            ->where('document.externalId IN (:externalIds)')
+            ->setParameter('externalIds', $values)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @throws Exception
      */
     public function hasIncompleteDocumentsForDossier(Uuid $dossierId): bool
@@ -435,8 +449,7 @@ class DocumentRepository extends ServiceEntityRepository
         INNER JOIN document_dossier dd ON d.id = dd.document_id
         WHERE dd.woo_decision_id = :dossierId
           AND (
-              TRIM(COALESCE(d.document_number, '')) = ''
-              OR TRIM(COALESCE(d.judgement, '')) = ''
+              TRIM(COALESCE(d.judgement, '')) = ''
               OR (
                   d.suspended = FALSE
                   AND d.withdrawn = FALSE
@@ -452,8 +465,7 @@ class DocumentRepository extends ServiceEntityRepository
         INNER JOIN document_referrals dr ON d_ref.id = dr.referred_document_id
         INNER JOIN document_chain dc ON dr.document_id = dc.id
         WHERE
-            TRIM(COALESCE(d_ref.document_number, '')) = ''
-            OR TRIM(COALESCE(d_ref.judgement, '')) = ''
+            TRIM(COALESCE(d_ref.judgement, '')) = ''
             OR (
                 d_ref.suspended = FALSE
                 AND d_ref.withdrawn = FALSE
@@ -489,34 +501,14 @@ class DocumentRepository extends ServiceEntityRepository
             ->getSingleColumnResult();
     }
 
-    public function countDocumentsWithoutPublicationContext(): int
-    {
-        return $this->count(['publicationContext' => null]);
-    }
-
-    /**
-     * @return array<int, Document>
-     */
-    public function getDocumentsWithoutPublicationContext(int $limit): array
-    {
-        $documents = $this->createQueryBuilder('d')
-            ->where('d.publicationContext IS NULL')
-            ->orderBy('d.documentNumber')
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
-
-        Assert::allIsInstanceOf($documents, Document::class);
-
-        return $documents;
-    }
-
-    public function countDocumentsWithDriftedDocumentNumber(): int
+    public function countDocumentsWithoutFileName(): int
     {
         $count = $this->createQueryBuilder('d')
-            ->select('COUNT(d.id)')
-            ->where('d.publicationContext IS NOT NULL')
-            ->andWhere("d.documentNumber <> CONCAT(d.publicationContext, '-', d.documentId)")
+            ->select('COUNT(DISTINCT d.id)')
+            ->innerJoin('d.dossiers', 'ds')
+            ->where('ds.status <> :conceptStatus')
+            ->andWhere("d.fileInfo.name IS NULL OR d.fileInfo.name = ''")
+            ->setParameter('conceptStatus', DossierStatus::CONCEPT)
             ->getQuery()
             ->getSingleScalarResult();
 
@@ -528,10 +520,13 @@ class DocumentRepository extends ServiceEntityRepository
     /**
      * @return array<int, Document>
      */
-    public function getDocumentsWithDriftedDocumentNumber(int $limit): array
+    public function getDocumentsWithoutFileName(int $limit): array
     {
         $documents = $this->createQueryBuilder('d')
-            ->where("d.publicationContext IS NOT NULL AND d.documentNumber <> CONCAT(d.publicationContext, '-', d.documentId)")
+            ->innerJoin('d.dossiers', 'ds')
+            ->where('ds.status <> :conceptStatus')
+            ->andWhere("d.fileInfo.name IS NULL OR d.fileInfo.name = ''")
+            ->setParameter('conceptStatus', DossierStatus::CONCEPT)
             ->orderBy('d.documentNumber')
             ->setMaxResults($limit)
             ->getQuery()
@@ -542,11 +537,14 @@ class DocumentRepository extends ServiceEntityRepository
         return $documents;
     }
 
-    public function countDocumentsWithMixedCaseDocumentId(): int
+    public function countDocumentsWithoutDocumentDate(): int
     {
         $count = $this->createQueryBuilder('d')
-            ->select('COUNT(d.id)')
-            ->where('d.documentId <> LOWER(d.documentId)')
+            ->select('COUNT(DISTINCT d.id)')
+            ->innerJoin('d.dossiers', 'ds')
+            ->where('ds.status <> :conceptStatus')
+            ->andWhere('d.documentDate IS NULL')
+            ->setParameter('conceptStatus', DossierStatus::CONCEPT)
             ->getQuery()
             ->getSingleScalarResult();
 
@@ -558,10 +556,13 @@ class DocumentRepository extends ServiceEntityRepository
     /**
      * @return array<int, Document>
      */
-    public function getDocumentsWithMixedCaseDocumentId(int $limit): array
+    public function getDocumentsWithoutDocumentDate(int $limit): array
     {
         $documents = $this->createQueryBuilder('d')
-            ->where('d.documentId <> LOWER(d.documentId)')
+            ->innerJoin('d.dossiers', 'ds')
+            ->where('ds.status <> :conceptStatus')
+            ->andWhere('d.documentDate IS NULL')
+            ->setParameter('conceptStatus', DossierStatus::CONCEPT)
             ->orderBy('d.documentNumber')
             ->setMaxResults($limit)
             ->getQuery()
@@ -570,5 +571,66 @@ class DocumentRepository extends ServiceEntityRepository
         Assert::allIsInstanceOf($documents, Document::class);
 
         return $documents;
+    }
+
+    public function countDocumentsWithUnnormalizedDocumentId(): int
+    {
+        $count = $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*)
+            FROM document d
+            INNER JOIN document_dossier dd ON dd.document_id = d.id
+            WHERE d.document_id <> lower(d.document_id)',
+        );
+
+        Assert::numeric($count);
+
+        return (int) $count;
+    }
+
+    /**
+     * @return list<array{
+     *     document_prefix: string,
+     *     dossier_number: string,
+     *     document_id: string,
+     *     normalized_document_id: string,
+     *     collisions: ?string,
+     * }>
+     */
+    public function getDocumentsWithUnnormalizedDocumentId(int $limit): array
+    {
+        /**
+         * @var list<array{
+         *     document_prefix: string,
+         *     dossier_number: string,
+         *     document_id: string,
+         *     normalized_document_id: string,
+         *     collisions: ?string,
+         * }> $rows
+         */
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            "SELECT
+                dossier.document_prefix,
+                dossier.dossier_number,
+                d.document_id,
+                lower(d.document_id) AS normalized_document_id,
+                (
+                    SELECT string_agg(other.document_id, ', ' ORDER BY other.document_id)
+                    FROM document other
+                    INNER JOIN document_dossier other_dd ON other_dd.document_id = other.id
+                    WHERE other_dd.woo_decision_id = dd.woo_decision_id
+                    AND other.id <> d.id
+                    AND lower(other.document_id) = lower(d.document_id)
+                ) AS collisions
+            FROM document d
+            INNER JOIN document_dossier dd ON dd.document_id = d.id
+            INNER JOIN dossier ON dossier.id = dd.woo_decision_id
+            WHERE d.document_id <> lower(d.document_id)
+            ORDER BY dossier.document_prefix, dossier.dossier_number, d.document_id
+            LIMIT :limit",
+            ['limit' => $limit],
+            ['limit' => ParameterType::INTEGER],
+        );
+
+        return $rows;
     }
 }

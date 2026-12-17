@@ -41,7 +41,7 @@ class DepartmentController extends AbstractController
     public function index(Request $request): Response
     {
         $organisation = null;
-        if ($this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::ORGANISATION_ONLY)) {
+        if ($this->authorizationMatrix->hasFilter('department', 'read', AuthorizationMatrixFilter::ORGANISATION_ONLY)) {
             $organisation = $this->authorizationMatrix->getActiveOrganisation();
         }
 

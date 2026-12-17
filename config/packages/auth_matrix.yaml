@@ -1,317 +1,106 @@
 auth_matrix:
-    entries: [
-      # -- User ----------------------------------------------------------------------------
-        {
-            # The prefix for this entry. This in combination with the permission is what we are checking against.
-            prefix: "user",
-            # At least one of these roles a logged-in user should have to be able to perform the action.
-            roles: [ "ROLE_ORGANISATION_ADMIN" ],
-            # Set of permissions that are allowed for this prefix. Defaults to false if not specified.
-            permissions: {
-                # The user has create permission for this prefix.
-                create: true,
-                # The user has read permission for this prefix.
-                read: true,
-                # The user has update permission for this prefix.
-                update: true,
-                # The user has delete permission for this prefix.
-                delete: true,
-            },
-            # Filters are supplementary checks that can be performed entities.
-            filters: {
-                # The matching user can only access entities that belong to the same organisation as the user.
-                organisation_only: true,
-            }
-        },
-        {
-            prefix: "user",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-            },
-            filters: {
-                organisation_only: false,
-            }
-        },
-        {
-            prefix: "super_admin",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                update: true,
-            }
-        },
+    roles:
+        ROLE_TENANT_ADMIN:
+            user.create: []
+            user.read: []
+            user.update: []
+            tenant_admin.read: []
+            tenant_admin.update: []
+            role_tenant_admin.assign: []
+            role_organisation_admin.assign: []
+            role_dossier_admin.assign: []
+            role_view_access.assign: []
+            role_content_admin.assign: []
+            role_platform_admin.assign: []
+            department.create: []
+            department.read: []
+            department.update: []
+            department_landing_page.update: []
+            subject.create: []
+            subject.read: []
+            subject.update: []
+            dossier.create: [published_dossiers, unpublished_dossiers]
+            dossier.read: [published_dossiers, unpublished_dossiers]
+            dossier.update: [published_dossiers, unpublished_dossiers]
+            dossier.delete: [published_dossiers, unpublished_dossiers]
+            dossier.execute: [published_dossiers, unpublished_dossiers]
+            document.create: [published_dossiers, unpublished_dossiers]
+            document.read: [published_dossiers, unpublished_dossiers]
+            document.update: [published_dossiers, unpublished_dossiers]
+            document.delete: [published_dossiers, unpublished_dossiers]
+            organisation.create: []
+            organisation.read: []
+            organisation.update: []
+            organisation.switch: []
+            # The (un)published_dossier filter settings are needed to filter the dossier selection during linking
+            inquiry.create: [published_dossiers, unpublished_dossiers]
+            inquiry.read: [published_dossiers, unpublished_dossiers]
+            inquiry.update: [published_dossiers, unpublished_dossiers]
+            balie.read: []
+            admin.read: []
+            upload.create: []
 
-      # -- Department ----------------------------------------------------------------------------
-        {
-            prefix: "department",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-            }
-        },
-        {
-            prefix: "department",
-            roles: [ "ROLE_ORGANISATION_ADMIN" ],
-            permissions: {
-                read: true,
-            },
-            filters: {
-                organisation_only: true,
-            }
-        },
+        ROLE_ORGANISATION_ADMIN:
+            user.create: [organisation_only]
+            user.read: [organisation_only]
+            user.update: [organisation_only]
+            user.delete: [organisation_only]
+            role_organisation_admin.assign: []
+            role_dossier_admin.assign: []
+            role_view_access.assign: []
+            department.read: [organisation_only]
+            department_landing_page.update: [organisation_only]
+            subject.create: []
+            subject.read: []
+            subject.update: []
+            dossier_number.update: []
+            inquiry.create: []
+            inquiry.read: []
+            inquiry.update: []
+            balie.read: []
+            upload.create: []
 
-      # -- Department landing page --------------------------------------------------------------
-        {
-            prefix: "department_landing_page",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                update: true,
-            }
-        },
-        {
-            prefix: "department_landing_page",
-            roles: [ "ROLE_ORGANISATION_ADMIN" ],
-            permissions: {
-                update: true,
-            },
-            filters: {
-                organisation_only: true,
-            }
-        },
+        ROLE_DOSSIER_ADMIN:
+            dossier.create: [published_dossiers, unpublished_dossiers]
+            dossier.read: [published_dossiers, unpublished_dossiers]
+            dossier.update: [published_dossiers, unpublished_dossiers]
+            dossier.delete: [unpublished_dossiers]
+            document.create: [published_dossiers, unpublished_dossiers]
+            document.read: [published_dossiers, unpublished_dossiers]
+            document.update: [published_dossiers, unpublished_dossiers]
+            document.delete: [unpublished_dossiers]
+            inquiry.create: []
+            inquiry.read: []
+            inquiry.update: []
+            balie.read: []
+            upload.create: []
 
-      # -- Content page --------------------------------------------------------------
-        {
-            prefix: "content_page",
-            roles: [ "ROLE_SUPER_ADMIN", "ROLE_CONTENT_ADMIN" ],
-            permissions: {
-                read: true,
-                update: true,
-            }
-        },
+        ROLE_VIEW_ACCESS:
+            dossier.read: [published_dossiers, unpublished_dossiers]
+            document.read: [published_dossiers]
+            inquiry.read: []
+            balie.read: []
 
+        ROLE_CONTENT_ADMIN:
+            content_page.read: []
+            content_page.update: []
+            department_landing_page.read: []
+            department_landing_page.update: []
+            balie.read: []
+            upload.create: []
 
-      # -- Subject ----------------------------------------------------------------------------
-        {
-            prefix: "subject",
-            roles: [ "ROLE_SUPER_ADMIN", "ROLE_ORGANISATION_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-            }
-        },
+        ROLE_PLATFORM_ADMIN:
+            dossier.administration: [published_dossiers, unpublished_dossiers]
+            inquiry.administration: [published_dossiers, unpublished_dossiers]
+            balie.read: []
+            stat.read: []
+            elastic.create: []
+            elastic.read: []
+            elastic.update: []
+            elastic.delete: []
+            data_check.read: []
 
-      # -- Dossier ----------------------------------------------------------------------------
-        {
-            prefix: "dossier",
-            roles: [ "ROLE_DOSSIER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: false,
-            },
-            filters: {
-                published_dossiers: true,
-            }
-        },
-        {
-            prefix: "dossier",
-            roles: [ "ROLE_DOSSIER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: true,
-            },
-            filters: {
-                published_dossiers: false,
-                unpublished_dossiers: true,
-            }
-        },
-        {
-            prefix: "dossier",
-            roles: [ "ROLE_VIEW_ACCESS" ],
-            permissions: {
-                create: false,
-                read: true,
-                update: false,
-                delete: false,
-            },
-            filters: {
-                published_dossiers: true,
-                unpublished_dossiers: true,
-            }
-        },
-        {
-            prefix: "dossier",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: true,
-                execute: true,
-                administration: true,
-            },
-            filters: {
-                published_dossiers: true,
-                unpublished_dossiers: true,
-            }
-        },
-        {
-            prefix: "dossier",
-            roles: [ "ROLE_API_CLIENT" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: false,
-            },
-            filters: {
-                published_dossiers: false,
-                unpublished_dossiers: true,
-            }
-        },
-
-      # -- Document ----------------------------------------------------------------------------
-        {
-            prefix: "document",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: true,
-            },
-            filters: {
-                published_dossiers: true,
-                unpublished_dossiers: true,
-            }
-        },
-        {
-            prefix: "document",
-            roles: [ "ROLE_DOSSIER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: true,
-            },
-            filters: {
-                published_dossiers: false,
-                unpublished_dossiers: true,
-            }
-        },
-        {
-            prefix: "document",
-            roles: [ "ROLE_DOSSIER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: false,
-            },
-            filters: {
-                published_dossiers: true,
-                unpublished_dossiers: false,
-            }
-        },
-        {
-            prefix: "document",
-            roles: [ "ROLE_VIEW_ACCESS" ],
-            permissions: {
-                create: false,
-                read: true,
-                update: false,
-                delete: false,
-            },
-            filters: {
-                published_dossiers: true,
-                unpublished_dossiers: false,
-            }
-        },
-
-      # -- Organisation ----------------------------------------------------------------------------
-        {
-            prefix: "organisation",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-            }
-        },
-
-      # -- Inquiry ----------------------------------------------------------------------------
-      # The (un)published_dossier filter settings are needed to filter the dossier selection during linking
-        {
-            prefix: "inquiry",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                administration: true,
-            },
-            filters: {
-                published_dossiers: true,
-                unpublished_dossiers: true,
-            }
-        },
-        {
-            prefix: "inquiry",
-            roles: [ "ROLE_ORGANISATION_ADMIN", "ROLE_DOSSIER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-            }
-        },
-        {
-            prefix: "inquiry",
-            roles: [ "ROLE_VIEW_ACCESS" ],
-            permissions: {
-                create: false,
-                read: true,
-                update: false,
-            }
-        },
-
-      # -- Misc ----------------------------------------------------------------------------
-        {
-            prefix: "stat",
-            roles: [ "ROLE_ORGANISATION_ADMIN", "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                read: true,
-            }
-        },
-        {
-            prefix: "elastic",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                create: true,
-                read: true,
-                update: true,
-                delete: true,
-            }
-        },
-        {
-            prefix: "data_check",
-            roles: [ "ROLE_SUPER_ADMIN" ],
-            permissions: {
-                read: true,
-            }
-        },
-        {
-            prefix: "upload",
-            roles: [ "ROLE_SUPER_ADMIN", "ROLE_ORGANISATION_ADMIN", "ROLE_DOSSIER_ADMIN" ],
-            permissions: {
-                create: true,
-            }
-        }
-    ]
+        ROLE_API_CLIENT:
+            dossier.create: [unpublished_dossiers]
+            dossier.read: [unpublished_dossiers]
+            dossier.update: [unpublished_dossiers]

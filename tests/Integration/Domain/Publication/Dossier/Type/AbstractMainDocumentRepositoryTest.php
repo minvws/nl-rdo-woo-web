@@ -10,11 +10,14 @@ use Shared\Domain\Publication\MainDocument\AbstractMainDocumentRepository;
 use Shared\Domain\Publication\MainDocument\Command\CreateMainDocumentCommand;
 use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportMainDocumentFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Uid\Uuid;
 
 final class AbstractMainDocumentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private AbstractMainDocumentRepository $mainDocumentRepository;
 
     protected function setUp(): void

@@ -1,0 +1,19 @@
+Woo for tenant {{ .Values.tenant }} ({{ include "woo.tag" . }}) in namespace {{ .Release.Namespace }}.
+{{- if .Values.components.public.enabled }}
+
+Public site:
+{{- if .Values.env.PUBLIC_BASE_URL }}
+  {{ tpl (toString .Values.env.PUBLIC_BASE_URL) $ }}
+{{- else }}
+{{- range include "woo.tplList" (list $ .Values.hosts.public) | fromJsonArray }}
+  http://{{ . }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if .Values.components.admin.enabled }}
+
+Admin (balie) on {{ include "woo.tplList" (list $ .Values.hosts.admin) | fromJsonArray | join ", " }}, at /balie/login. A first user:
+  kubectl exec --namespace {{ .Release.Namespace }} deploy/{{ include "woo.componentName" (list $ "admin") }} -- bin/console woopie:user:create …
+{{- end }}
+
+The ConfigMap{{ if include "woo.secretName" . }} and Secret{{ end }} are Helm hooks: helm uninstall leaves them, deleting the namespace removes them.

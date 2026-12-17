@@ -6,12 +6,16 @@ on:
       image-tag:
         description: "The tag of the image to build"
         required: true
+      no-cache:
+        description: "Build from scratch, without the cache of earlier builds"
+        type: boolean
+        default: false
 
 jobs:
   build:
     name: Build
     uses: ./.github/workflows/build-image.yml
     with:
-      image: php
-      dockerfile: docker/php/Dockerfile
+      target: php
       image-tag: ${{ inputs.image-tag }}
+      no-cache: ${{ inputs.no-cache }}

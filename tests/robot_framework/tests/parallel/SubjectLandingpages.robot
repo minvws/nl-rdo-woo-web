@@ -92,6 +92,7 @@ Content Tree Renders When Visible And Populated
   Get Text  //*[@data-e2e-name="subject-landing-page-body"]/parent::*/h2  contains  Een titel voor de verhaallijn
   Get Text  //*[@data-e2e-name="subject-landing-page-body"]/parent::*  contains  Achtergrondinformatie bij de verhaallijn.
   Get Text  //ul[contains(@class,'woo-accordion-list')]//summary  contains  Eerste onderwerp
+  Toggle All Content Tree Nodes
   Get Text  //ul[contains(@class,'woo-accordion-list')]  contains  Beschrijving van het eerste onderwerp.
   Get Text  //*[@data-e2e-name="subject-landing-page-body"]/parent::*  contains  Afsluitende samenvatting van de verhaallijn.
 
@@ -159,6 +160,10 @@ Content Tree Supports Nested Nodes
   Get Text
   ...  //*[@data-e2e-name="subject-landing-page-body"]/parent::*
   ...  contains  Achtergrond bij de geneste verhaallijn.
+  # All nodes start closed; the toggle button opens and closes every level at once.
+  Open Content Tree Node Count Should Be  0
+  Toggle All Content Tree Nodes
+  Open Content Tree Node Count Should Be  9
   # Each level's own children list carries a data-e2e-name keyed to its node number, so it can be targeted
   # directly instead of matching individual <summary> elements (ambiguous with three siblings) or descending
   # relative to the previous level (which would also match a node's own grandchildren list nested further down).
@@ -177,6 +182,8 @@ Content Tree Supports Nested Nodes
   Get Text
   ...  //*[@data-e2e-name="subject-landing-page-body"]/parent::*
   ...  contains  Samenvatting van de geneste verhaallijn.
+  Toggle All Content Tree Nodes
+  Open Content Tree Node Count Should Be  0
 
 Content Tree Rejects Nesting Beyond Three Levels
   [Documentation]  SubjectContentTree caps nesting at 3 levels; a 4th level
@@ -225,6 +232,7 @@ Removing A Content Tree Node Removes It From The Public Page
   Go To  ${URL_PUBLIC}/onderwerp/${slug}
   Get Text  //*[@data-e2e-name="subject-landing-page-body"]/parent::*/h2  contains  Titel die blijft staan
   Get Text  //*[@data-e2e-name="subject-landing-page-body"]/parent::*  contains  Introductie die blijft staan.
+  Toggle All Content Tree Nodes
   Get Text  //ul[contains(@class,'woo-accordion-list')]  contains  Blijft staan
   Get Text  //ul[contains(@class,'woo-accordion-list')]  not contains  Wordt verwijderd
   Get Text  //*[@data-e2e-name="subject-landing-page-body"]/parent::*  contains  Samenvatting die blijft staan.

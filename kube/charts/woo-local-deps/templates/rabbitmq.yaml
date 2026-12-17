@@ -1,0 +1,79 @@
+{{- if .Values.rabbitmq.enabled }}
+{{- $vhosts := list }}
+{{- $users := list }}
+{{- $permissions := list }}
+{{- range .Values.tenants }}
+{{- $vhosts = append $vhosts (dict "name" .) }}
+{{- $users = append $users (dict "name" . "password" "secret" "tags" "management") }}
+{{- $permissions = append $permissions (dict "user" . "vhost" . "configure" ".*" "write" ".*" "read" ".*") }}
+{{- end }}
+# A vhost and user per tenant, like docker/rabbitmq/definitions.json.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rabbitmq
+  labels: {{- include "deps.labels" (list $ "rabbitmq") | nindent 4 }}
+data:
+  10-definitions.conf: |
+    management.load_definitions = /etc/rabbitmq/definitions.json
+  definitions.json: {{ dict "vhosts" $vhosts "users" $users "permissions" $permissions | toPrettyJson | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+  labels: {{- include "deps.labels" (list $ "rabbitmq") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "rabbitmq") | nindent 4 }}
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+    - name: management
+      port: 15672
+      targetPort: management
+---
+# No volume, like compose.yml: the definitions are loaded again on every start.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  labels: {{- include "deps.labels" (list $ "rabbitmq") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "rabbitmq") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "rabbitmq") | nindent 8 }}
+      annotations:
+        checksum/config: {{ .Values.tenants | toJson | sha256sum }}
+    spec:
+      containers:
+        - name: rabbitmq
+          image: {{ .Values.rabbitmq.image }}
+          ports:
+            - name: amqp
+              containerPort: 5672
+            - name: management
+              containerPort: 15672
+          readinessProbe:
+            exec:
+              command: [rabbitmq-diagnostics, -q, check_port_connectivity]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/rabbitmq/conf.d/10-definitions.conf
+              subPath: 10-definitions.conf
+            - name: config
+              mountPath: /etc/rabbitmq/definitions.json
+              subPath: definitions.json
+      volumes:
+        - name: config
+          configMap:
+            name: rabbitmq
+{{- end }}

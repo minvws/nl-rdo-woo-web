@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -e
+
+eval $( fixuid -q )
+
+export WOO_SITE="${APP_ID,,}"
+
+exec docker-php-entrypoint "$@"

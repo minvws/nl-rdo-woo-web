@@ -12,9 +12,12 @@ use Shared\Domain\Organisation\OrganisationRepository;
 use Shared\Domain\PostDeploy\InitialTenantSetup;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 
 final class InitialTenantSetupTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     private OrganisationRepository $organisationRepository;
     private DepartmentRepository $departmentRepository;
     private InitialTenantSetup $initialSetup;

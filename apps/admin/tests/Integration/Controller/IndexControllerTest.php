@@ -6,70 +6,40 @@ namespace Admin\Tests\Integration\Controller;
 
 use Admin\Tests\Integration\AdminWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Tests\Factory\UserFactory;
 use Symfony\Component\HttpFoundation\Response;
 
 final class IndexControllerTest extends AdminWebTestCase
 {
-    #[DataProvider('indexRedirectData')]
-    public function testIndexRedirect(string $role, string $expectedLocation): void
+    #[DataProvider('indexData')]
+    public function testIndex(Role $role): void
     {
         $client = static::createClient();
 
         $user = UserFactory::new()
             ->isEnabled()
-            ->create(['roles' => [$role]]);
+            ->create(['roles' => [$role->value]]);
 
         $client
             ->loginUser($user, 'balie')
             ->request('GET', '/balie');
 
-        $this->assertResponseRedirects($expectedLocation);
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('[data-e2e-name="dashboard-documentation-link"]');
     }
 
     /**
-     * @return array<string,array{role:Roles::ROLE_*, expectedLocation:string}>
+     * @return array<string,array{role:Role}>
      */
-    public static function indexRedirectData(): array
+    public static function indexData(): array
     {
-        return [
-            Roles::ROLE_SUPER_ADMIN => ['role' => Roles::ROLE_SUPER_ADMIN, 'expectedLocation' => '/balie/dossiers'],
-            Roles::ROLE_ORGANISATION_ADMIN => ['role' => Roles::ROLE_ORGANISATION_ADMIN, 'expectedLocation' => '/balie/gebruikers'],
-            Roles::ROLE_DOSSIER_ADMIN => ['role' => Roles::ROLE_DOSSIER_ADMIN, 'expectedLocation' => '/balie/dossiers'],
-            Roles::ROLE_VIEW_ACCESS => ['role' => Roles::ROLE_VIEW_ACCESS, 'expectedLocation' => '/balie/dossiers'],
-            Roles::ROLE_CONTENT_ADMIN => ['role' => Roles::ROLE_CONTENT_ADMIN, 'expectedLocation' => '/balie/content-pages'],
-        ];
-    }
+        $data = [];
+        foreach (Role::cases() as $role) {
+            $data[$role->value] = ['role' => $role];
+        }
 
-    #[DataProvider('adminResponsCodeData')]
-    public function testAdminResponseCode(string $role, int $expectedResponseCode): void
-    {
-        $client = static::createClient();
-
-        $user = UserFactory::new()
-            ->isEnabled()
-            ->create(['roles' => [$role]]);
-
-        $client
-            ->loginUser($user, 'balie')
-            ->request('GET', '/balie/admin');
-
-        $this->assertResponseStatusCodeSame($expectedResponseCode);
-    }
-
-    /**
-     * @return array<string,array{role:Roles::ROLE_*, expectedResponseCode:int}>
-     */
-    public static function adminResponsCodeData(): array
-    {
-        return [
-            Roles::ROLE_SUPER_ADMIN => ['role' => Roles::ROLE_SUPER_ADMIN, 'expectedResponseCode' => 200],
-            Roles::ROLE_ORGANISATION_ADMIN => ['role' => Roles::ROLE_ORGANISATION_ADMIN, 'expectedResponseCode' => 403],
-            Roles::ROLE_DOSSIER_ADMIN => ['role' => Roles::ROLE_DOSSIER_ADMIN, 'expectedResponseCode' => 403],
-            Roles::ROLE_VIEW_ACCESS => ['role' => Roles::ROLE_VIEW_ACCESS, 'expectedResponseCode' => 403],
-            Roles::ROLE_CONTENT_ADMIN => ['role' => Roles::ROLE_CONTENT_ADMIN, 'expectedResponseCode' => 403],
-        ];
+        return $data;
     }
 
     public function testIndexWhenUserNotEnabled(): void
@@ -80,7 +50,7 @@ final class IndexControllerTest extends AdminWebTestCase
             ->create([
                 'enabled' => false,
                 'changepwd' => false,
-                'roles' => [Roles::ROLE_SUPER_ADMIN],
+                'roles' => [Role::TENANT_ADMIN->value],
             ]);
 
         $client
@@ -96,7 +66,7 @@ final class IndexControllerTest extends AdminWebTestCase
 
         $user = UserFactory::new()
             ->isEnabled()
-            ->create(['roles' => [Roles::ROLE_SUPER_ADMIN]]);
+            ->create(['roles' => [Role::TENANT_ADMIN->value]]);
 
         $client
             ->loginUser($user, 'balie')

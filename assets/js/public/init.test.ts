@@ -11,6 +11,7 @@ import { jsEnabled } from '@utils';
 import { init } from './init';
 
 let autoSubmitFormInitializeSpy: MockInstance;
+let collapsibleAccordionListsInitializeSpy: MockInstance;
 let collapsiblesInitializeSpy: MockInstance;
 let detailsComponentsInitializeSpy: MockInstance;
 let mainNavInitializeSpy: MockInstance;
@@ -36,6 +37,12 @@ vi.mock('@js/shared', () => ({
 vi.mock('./auto-submit-form', () => ({
   autoSubmitForm: () => ({
     initialize: autoSubmitFormInitializeSpy,
+  }),
+}));
+
+vi.mock('./collapsible-accordion-lists', () => ({
+  collapsibleAccordionLists: () => ({
+    initialize: collapsibleAccordionListsInitializeSpy,
   }),
 }));
 
@@ -66,6 +73,7 @@ vi.mock('./search-spreadsheet-file', () => ({
 describe('the main "init" function for the admin', () => {
   beforeEach(() => {
     autoSubmitFormInitializeSpy = vi.fn();
+    collapsibleAccordionListsInitializeSpy = vi.fn();
     collapsiblesInitializeSpy = vi.fn();
     detailsComponentsInitializeSpy = vi.fn();
     mainNavInitializeSpy = vi.fn();
@@ -87,6 +95,7 @@ describe('the main "init" function for the admin', () => {
 
   test('should initialize the functionalities used on the public side', () => {
     expect(autoSubmitFormInitializeSpy).not.toHaveBeenCalled();
+    expect(collapsibleAccordionListsInitializeSpy).not.toHaveBeenCalled();
     expect(collapsiblesInitializeSpy).not.toHaveBeenCalled();
     expect(detailsComponentsInitializeSpy).not.toHaveBeenCalled();
     expect(mainNavInitializeSpy).not.toHaveBeenCalled();
@@ -96,6 +105,7 @@ describe('the main "init" function for the admin', () => {
 
     init();
     expect(autoSubmitFormInitializeSpy).toHaveBeenCalled();
+    expect(collapsibleAccordionListsInitializeSpy).toHaveBeenCalled();
     expect(collapsiblesInitializeSpy).toHaveBeenCalled();
     expect(detailsComponentsInitializeSpy).toHaveBeenCalled();
     expect(mainNavInitializeSpy).toHaveBeenCalled();

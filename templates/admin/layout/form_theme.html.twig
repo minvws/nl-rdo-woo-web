@@ -162,15 +162,48 @@
 {%- endblock form_row -%}
 
 {%- block button_row -%}
-    {%- set row_attr = row_attr|merge({ class: '' ~ row_attr.class|default('') }) -%}
-    {% if attr['data-first-button'] is defined %}
-        <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
-    {% endif %}
-        {{- form_widget(form) -}}
-    {% if attr['data-last-button'] is defined %}
-        </div>
-    {% endif %}
+    {{- form_widget(form) -}}
 {%- endblock button_row -%}
+
+{#
+    Renders the unrendered children of `form`: fields first, then all buttons together in one wrapper.
+    Opening and closing the wrapper in the same block keeps the markup balanced. The wrapper takes the
+    row_attr of the first button.
+#}
+{%- block rows_with_grouped_buttons -%}
+    {%- set buttons = [] -%}
+    {%- for child in form|filter(child => not child.rendered) -%}
+        {%- if 'button' in child.vars.block_prefixes -%}
+            {%- set buttons = buttons|merge([child]) -%}
+        {%- else -%}
+            {{- form_row(child) -}}
+        {%- endif -%}
+    {%- endfor -%}
+
+    {%- if buttons is not empty -%}
+        <div{% with {attr: (buttons|first).vars.row_attr} %}{{ block('attributes') }}{% endwith %}>
+            {%- for button in buttons -%}
+                {{- form_row(button) -}}
+            {%- endfor -%}
+        </div>
+    {%- endif -%}
+{%- endblock rows_with_grouped_buttons -%}
+
+{%- block form_rows -%}
+    {{- block('rows_with_grouped_buttons') -}}
+{%- endblock form_rows -%}
+
+{%- block form_rest -%}
+    {{- block('rows_with_grouped_buttons') -}}
+
+    {%- if not form.methodRendered and form is rootform -%}
+        {%- do form.setMethodRendered() -%}
+        {%- set method = method|upper -%}
+        {%- if method not in ['GET', 'POST'] -%}
+            <input type="hidden" name="_method" value="{{ method }}" />
+        {%- endif -%}
+    {%- endif -%}
+{%- endblock form_rest -%}
 
 {%- block checkbox_row -%}
     {%- set row_attr = row_attr|merge({ class: ('bhr-form-row ' ~ (errors|length > 0 ? 'bhr-form-row--invalid' : '') ~ row_attr.class|default(''))|trim }) -%}
@@ -193,7 +226,7 @@
 {% block button_attributes %}
     {%- set attr = attr|merge({ class: 'mr-4 ' ~ attr.class|default('bhr-btn-filled-primary')}) -%}
      id="{{ id }}" name="{{ full_name }}"
-    {% for attrname, attrvalue in attr %}{% if attrvalue != 'data-first-button' and attrvalue != 'data-last-button'%} {{ attrname }}="{{ attrvalue }}"{%endif%}{% endfor %}
+    {% for attrname, attrvalue in attr %} {{ attrname }}="{{ attrvalue }}"{% endfor %}
 {% endblock button_attributes %}
 
 {%- block textarea_widget -%}

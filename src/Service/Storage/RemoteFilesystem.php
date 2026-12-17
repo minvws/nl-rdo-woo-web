@@ -6,6 +6,8 @@ namespace Shared\Service\Storage;
 
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
+use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
@@ -18,18 +20,14 @@ readonly class RemoteFilesystem
         protected LoggerInterface $logger,
         #[Target('documentStorage')]
         protected FilesystemOperator $documentStorage,
+        protected StreamFactoryInterface $streamFactory,
     ) {
     }
 
-    /**
-     * Reads from the storage adapter and returns a resource. Returns NULL when we cannot read the file.
-     *
-     * @return resource|null
-     */
-    public function readStream(string $location)
+    public function readStream(string $location): ?StreamInterface
     {
         try {
-            return $this->documentStorage->readStream($location);
+            return $this->streamFactory->createStreamFromResource($this->documentStorage->readStream($location));
         } catch (FilesystemException $e) {
             $this->logger->error('Could not read file stream from storage adapter', [
                 'location' => $location,

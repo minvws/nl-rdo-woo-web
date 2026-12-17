@@ -23,16 +23,16 @@ import PublicationFileForm from './PublicationFileForm.vue';
 import PublicationFilesList from './PublicationFilesList.vue';
 
 interface Props {
-  canDelete: boolean;
+  canDelete?: boolean;
   dateLabel?: string;
   endpoint: string;
   e2eName?: string;
-  fileLimits: FileUploadLimit[];
-  fileTypeOptions: PublicationFileTypes;
-  groundOptions: GroundOptions;
+  fileLimits?: FileUploadLimit[];
+  fileTypeOptions?: PublicationFileTypes;
+  groundOptions?: GroundOptions;
   hasNoticeNotPublic?: boolean;
   isMainDocument?: boolean;
-  languageOptions: SelectOptions;
+  languageOptions?: SelectOptions;
   maxLength?: number;
   readableFileType?: string;
   shouldValidateExcelFiles?: boolean;
@@ -142,7 +142,7 @@ const onDeleted = (id: string) => {
     file: deletedFile,
   };
 
-  resetFocus();
+  void resetFocus();
 };
 
 const onEdit = (id: string) => {
@@ -167,7 +167,7 @@ const onSaved = (file: PublicationFile) => {
   syncMainDocumentState();
   isDialogOpen.value = false;
 
-  resetFocus();
+  void resetFocus();
 };
 
 const resetFocus = async () => {
@@ -205,11 +205,13 @@ const retrieveFiles = async () => {
       files.value.set(file.id as string, file);
     });
     syncMainDocumentState();
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
-  } catch (error) {}
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (error) {
+    // It's ok if this request fails. We then know there aren't any files currently.
+  }
 };
 
-retrieveFiles();
+void retrieveFiles();
 </script>
 
 <template>

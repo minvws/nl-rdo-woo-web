@@ -1,6 +1,6 @@
 {
     "_meta" : {
-        "version" : 33
+        "version" : 34
     },
     "properties": {
         "id": {
@@ -37,7 +37,12 @@
             "type": "date"
         },
         "filename": {
-            "type": "text"
+            "type": "text",
+            "fields": {
+                "keyword": {
+                    "type": "keyword"
+                }
+            }
         },
         "family_id": {
             "type": "integer"

@@ -7,7 +7,7 @@ Documentation       Dossier/inquiry/admin-page access control tests, split out o
 ...                 to keep individual pabot suites balanced. "Documents" needs a dossier that
 ...                 "Dossiers" creates, so those two stay together and in order in this file.
 ...                 Doesn't create the fixed-name "Test Org 1" organisation used by
-...                 AccessControl.robot's "Super Admin" test -- not needed here, and creating it
+...                 AccessControl.robot's "Tenant Admin" test -- not needed here, and creating it
 ...                 from two suites at once would race.
 Library             String
 Library             Browser
@@ -29,18 +29,20 @@ Test Tags           ci  accesscontrol
 Inquiries
   [Template]  Verify Permissions On Inquiries
   # ${role}  ${create}  ${read}  ${administration}  ${dataset}
-  super_admin  ${TRUE}  ${TRUE}  ${TRUE}
+  tenant_admin  ${TRUE}  ${TRUE}  ${FALSE}
   # organisation_admin  ${TRUE}  ${TRUE}  ${FALSE}  # Organisation admins cannot read dossiers, so they can't find any to link.
   dossier_admin  ${TRUE}  ${TRUE}  ${FALSE}
   view_access  ${FALSE}  ${TRUE}  ${FALSE}
+  platform_admin  ${FALSE}  ${FALSE}  ${TRUE}
 
 Dossiers
   [Template]  Verify Permissions On Dossiers
   # ${role}  ${create}  ${read}  ${update}  ${delete}  ${published_dossiers}  ${unpublished_dossiers}  ${administration}
   dossier_admin  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${FALSE}  ${TRUE}  ${FALSE}
   view_access  ${FALSE}  ${TRUE}  ${FALSE}  ${FALSE}  ${TRUE}  ${TRUE}  ${FALSE}
-  super_admin  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}
+  tenant_admin  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${TRUE}  ${FALSE}
   organisation_admin  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}
+  platform_admin  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}  ${FALSE}  ${TRUE}
 
 Documents
   [Documentation]  Note this test does need one dossier, so don't run it individually
@@ -48,20 +50,71 @@ Documents
   # ${role}  ${update}
   dossier_admin  ${TRUE}
   view_access  ${FALSE}
-  super_admin  ${TRUE}
+  tenant_admin  ${TRUE}
+
+Platform Admin Can Only Open Platform Admin Pages
+  Login Admin With Role  platform_admin
+  Menu Does Not Contain Item With E2E Name  nav-publications
+  Menu Does Not Contain Item With E2E Name  nav-access-control
+  Go To  ${URL_ADMIN}/admin/dossiers/downloads
+  Get Text  //*[@data-e2e-name="page-title"]  should be  Downloadarchieven: overzicht
+  Go To  ${URL_ADMIN}/data-checks
+  Get Text  //main[@id="inhoud"]//h1  should be  Datacontroles
+  Go To  ${URL_ADMIN}/dossiers
+  Verify Page Error  403
+  Go To  ${URL_ADMIN}/gebruikers
+  Verify Page Error  403
+  No-Click Logout
+
+Platform Admin Has No Delete Action On A Dossier
+  [Documentation]  Note this test does need one dossier, so don't run it individually
+  [Template]  Verify Delete Action In Dossier Administration
+  # ${role}  ${delete}
+  platform_admin  ${FALSE}
+
+Platform Admin Can Execute An Action On A Dossier
+  [Documentation]  Note this test does need one dossier, so don't run it individually
+  Login Admin With Role  platform_admin
+  Open Dossier Administration  ${DOSSIER_REFERENCE}
+  Select Options By  //select[contains(@name,'[action]')]  value  index
+  Click With CSRF Retry  //main[@id="inhoud"]//form//button[@type="submit"]
+  Success Alert Is Visible  De actie wordt nu op de achtergrond uitgevoerd
+  No-Click Logout
+
+Platform Admin Can Open A Dossier From The Download Archives
+  [Documentation]  Note this test does need one public decision, so don't run it individually
+  Login Admin With Role  platform_admin
+  Go To  ${URL_ADMIN}/admin/dossiers/downloads
+  VAR  ${first_dossier_link} =  (//main[@id="inhoud"]//table/tbody/tr/td[1]/a)[1]
+  ${dossier_number} =  Get Text  ${first_dossier_link}
+  Click  ${first_dossier_link}
+  Get Text  //*[@data-e2e-name="page-title"]  should be  ${dossier_number}
+  Get Url  contains  /balie/admin/dossiers/
+  No-Click Logout
+
+Platform Admin Can Open An Inquiry In The Inquiry Administration
+  [Documentation]  Note this test does need an inquiry that "Inquiries" creates, so don't run it individually
+  Login Admin With Role  platform_admin
+  Go To  ${URL_ADMIN}/admin/inquiry
+  Click  //main[@id="inhoud"]//a[contains(.,'${INQUIRY_CASE_ID}')]
+  Get Text  //*[@data-e2e-name="page-title"]  should be  ${INQUIRY_CASE_ID}
+  Get Element Count  //select[contains(@name,'[action]')]  should be  1
+  No-Click Logout
 
 Statistics
   [Template]  Verify Permissions On Statistics
   # ${role}  ${read}
-  super_admin  ${TRUE}
-  organisation_admin  ${TRUE}
+  tenant_admin  ${FALSE}
+  platform_admin  ${TRUE}
+  organisation_admin  ${FALSE}
   dossier_admin  ${FALSE}
   view_access  ${FALSE}
 
 Elastic
   [Template]  Verify Permissions On Elastic
   # ${role}  ${read}
-  super_admin  ${TRUE}
+  tenant_admin  ${FALSE}
+  platform_admin  ${TRUE}
   organisation_admin  ${FALSE}
   dossier_admin  ${FALSE}
   view_access  ${FALSE}
@@ -73,10 +126,10 @@ Deactivation Should Logout A User And Prevent Login
   ${context1} =  Get Current Context
   New Context
   New Page
-  Login Admin With Role  super_admin
+  Login Admin With Role  tenant_admin
   Select Organisation  E2E Test Organisation
   Click Access Control
-  Deactivate User  ${user1}  Active users
+  Deactivate User  ${user1}
   Switch Context  ${context1}
   Click Departments
   Verify Page Error  403
@@ -94,14 +147,15 @@ Deactivation Should Logout A User And Prevent Login
 Suite Setup
   Suite Setup Generic
   Login Admin
-  Create Test User  organisation=E2E Test Organisation  role=super_admin
+  Create Test User  organisation=E2E Test Organisation  role=tenant_admin
   Create Test User  organisation=E2E Test Organisation  role=organisation_admin
   Create Test User  organisation=E2E Test Organisation  role=dossier_admin
   Create Test User  organisation=E2E Test Organisation  role=view_access
+  Create Test User  organisation=E2E Test Organisation  role=platform_admin
 
-Menu Does Not Contain Item
-  [Arguments]  ${item}
-  Get Text  //*[@id="main-nav"]  not contains  ${item}
+Menu Does Not Contain Item With E2E Name
+  [Arguments]  ${e2e_name}
+  Get Element Count  //*[@data-e2e-name="main-nav"]//*[@data-e2e-name="${e2e_name}"]  should be  0
 
 Verify Permissions On Inquiries
   [Arguments]
@@ -111,21 +165,25 @@ Verify Permissions On Inquiries
   ...  ${administration}
   Login Admin  # as default admin user who may create dossiers
   Select Organisation  organisation=E2E Test Organisation
+  Click Publications
   Publish Generated Test WooDecision
+  ${case_id} =  FakerLibrary.Uuid 4
+  Publish Generated Test WooDecision  case_id=${case_id}
+  VAR  ${INQUIRY_CASE_ID} =  ${case_id}  scope=suite
   Login Admin With Role  ${role}
   IF  ${read} and ${create}
     Select Organisation  organisation=E2E Test Organisation
     Click Inquiries
     Click Manual Inquiry Linking
-    Click Manual Woo Decision Linking
-    Link Inquiry To Decision  ZAAK-1  ${DOSSIER_REFERENCE}
-    Open Inquiry  ZAAK-1
+    Wait For Elements State  id=inquiry_link_documents_form_upload  attached
+    Click Inquiries
+    Open Inquiry  ${case_id}
   END
   Go To  ${URL_ADMIN}/admin/inquiry
   IF  not ${administration}
     Verify Page Error  403
   ELSE
-    Get Text  //*[@data-e2e-name="page-title"]  should be  Verzoekenbeheer
+    Get Text  //*[@data-e2e-name="page-title"]  should be  Acties op zaken
   END
   No-Click Logout
 
@@ -141,7 +199,7 @@ Verify Permissions On Dossiers
   ...  ${administration}
   Login Admin With Role  ${role}
   IF  not ${read}
-    Menu Does Not Contain Item  Publicaties
+    Menu Does Not Contain Item With E2E Name  nav-publications
   ELSE
     IF  ${create}
       Click Publications
@@ -171,14 +229,30 @@ Verify Permissions On Dossiers
         END
       END
     END
-    Go To  ${URL_ADMIN}/admin/dossiers
-    IF  not ${administration}
-      Verify Page Error  403
-    ELSE
-      Get Text  //*[@data-e2e-name="page-title"]  should be  Publicatiebeheer
-    END
+  END
+  Go To  ${URL_ADMIN}/admin/dossiers
+  IF  not ${administration}
+    Verify Page Error  403
+  ELSE
+    Get Text  //*[@data-e2e-name="page-title"]  should be  Acties op publicaties
   END
   No-Click Logout
+
+Verify Delete Action In Dossier Administration
+  [Arguments]  ${role}  ${delete}
+  Login Admin With Role  ${role}
+  Open Dossier Administration  ${DOSSIER_REFERENCE}
+  # The other actions prove that the form is shown, so a missing delete action is not a page error
+  Get Element Count  //select[contains(@name,'[action]')]/option[@value="index"]  should be  1
+  ${expected_count} =  Evaluate  int(${delete})
+  Get Element Count  //select[contains(@name,'[action]')]/option[@value="delete"]  should be  ${expected_count}
+  No-Click Logout
+
+Open Dossier Administration
+  [Arguments]  ${dossier_reference}
+  Go To  ${URL_ADMIN}/admin/dossiers
+  ${reference_lower} =  Convert To Lower Case  ${dossier_reference}
+  Click  //main[@id="inhoud"]//a[contains(@href,'${reference_lower}')]
 
 Verify Permissions On Documents
   [Arguments]
@@ -186,6 +260,7 @@ Verify Permissions On Documents
   ...  ${update}
   Login Admin With Role  ${role}
   Select Organisation  organisation=E2E Test Organisation
+  Click Publications
   Select First Public Woo Decision
   IF  ${update}
     Click Documents Edit

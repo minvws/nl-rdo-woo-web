@@ -12,8 +12,8 @@ use Shared\Command\RecalculateFileHashes\FailedFile;
 use Shared\Domain\Publication\Attachment\Entity\AbstractAttachment;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\MainDocument\AbstractMainDocument;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Service\Storage\EntityStorageService;
-use Shared\Service\Storage\FileHashService;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -61,6 +61,7 @@ final class RecalculateFileHashes extends Command
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly EntityStorageService $entityStorageService,
+        private readonly StreamHasher $streamHasher,
     ) {
         parent::__construct();
     }
@@ -159,7 +160,7 @@ final class RecalculateFileHashes extends Command
 
         $stream = null;
         try {
-            $stream = $this->entityStorageService->retrieveResourceEntityAsStream($entity);
+            $stream = $this->entityStorageService->retrieveResourceEntity($entity);
             if (! $stream instanceof StreamInterface) {
                 $this->unreadableCount++;
                 $this->addFailedFile($entity, self::UNREADABLE_REASON);
@@ -167,7 +168,7 @@ final class RecalculateFileHashes extends Command
                 return;
             }
 
-            $hash = FileHashService::calculatePsrStreamHash($stream);
+            $hash = $this->streamHasher->hash($stream);
             $oldHash = $entity->getFileInfo()->getHash();
             if ($oldHash === $hash) {
                 return;

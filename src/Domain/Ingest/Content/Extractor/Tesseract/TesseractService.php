@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Shared\Domain\Ingest\Content\Extractor\Tesseract;
 
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Service\ProcessFactory;
+use Webmozart\Assert\Assert;
+
+use function fclose;
 
 /**
  * Generates a hi-res PNG image of a (single-page) PDF file, and use tesseract to extract text from it by OCR.
@@ -24,17 +28,21 @@ class TesseractService
     ) {
     }
 
-    /**
-     * @param resource $source
-     */
-    public function extract($source): string
+    public function extract(StreamInterface $source): string
     {
         $params = [self::PDFTOPPM_PATH, '-png', '-r', '300', '-singlefile', self::PDFTOPPM_INPUT_FROM_STDIN];
 
-        $process = $this->processFactory->create($params);
-        $process->setInput($source);
-        $process->setTimeout(120);
-        $process->run();
+        $resource = $source->detach();
+        Assert::resource($resource);
+
+        try {
+            $process = $this->processFactory->create($params);
+            $process->setInput($resource);
+            $process->setTimeout(120);
+            $process->run();
+        } finally {
+            fclose($resource);
+        }
 
         if (! $process->isSuccessful()) {
             $this->logger->error('pdftoppm failed', [

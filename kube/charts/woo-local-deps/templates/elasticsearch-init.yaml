@@ -1,0 +1,49 @@
+{{- if .Values.elasticsearch.enabled }}
+{{- $files := .Files.Glob "files/elasticsearch/init/**" }}
+# A ConfigMap key can't hold a slash, so roles/minvws_role.json is stored as roles__minvws_role.json.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: elasticsearch-init
+  labels: {{- include "deps.labels" (list $ "elasticsearch-init") | nindent 4 }}
+data:
+  {{- range $path, $_ := $files }}
+  {{ trimPrefix "files/elasticsearch/init/" $path | replace "/" "__" }}: {{ $.Files.Get $path | quote }}
+  {{- end }}
+---
+# init.sh only PUTs, so it runs again after every install and upgrade.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: elasticsearch-init
+  labels: {{- include "deps.labels" (list $ "elasticsearch-init") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "elasticsearch-init") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        # The Elasticsearch image has the sh and curl that init.sh needs.
+        - name: init
+          image: {{ .Values.elasticsearch.image }}
+          command: [sh, /init/init.sh]
+          volumeMounts:
+            - name: init
+              mountPath: /init
+      volumes:
+        - name: init
+          configMap:
+            name: elasticsearch-init
+            items:
+              {{- range $path, $_ := $files }}
+              {{- $name := trimPrefix "files/elasticsearch/init/" $path }}
+              - key: {{ $name | replace "/" "__" }}
+                path: {{ $name }}
+              {{- end }}
+{{- end }}

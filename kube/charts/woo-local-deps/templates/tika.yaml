@@ -1,0 +1,38 @@
+{{- if .Values.tika.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: tika
+  labels: {{- include "deps.labels" (list $ "tika") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "tika") | nindent 4 }}
+  ports:
+    - name: http
+      port: 9998
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tika
+  labels: {{- include "deps.labels" (list $ "tika") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "tika") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "tika") | nindent 8 }}
+    spec:
+      containers:
+        - name: tika
+          image: {{ .Values.tika.image }}
+          ports:
+            - name: http
+              containerPort: 9998
+          readinessProbe:
+            httpGet:
+              path: /tika
+              port: http
+            periodSeconds: 10
+{{- end }}

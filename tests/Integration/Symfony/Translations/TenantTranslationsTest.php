@@ -6,11 +6,14 @@ namespace Shared\Tests\Integration\Symfony\Translations;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shared\TenantId;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class TenantTranslationsTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     #[DataProvider('tenantTranslationIntroLabelOgaDataProvider')]
     public function testIntroLabelTranslation(TenantId $tenantId, string $expectedResult): void
     {

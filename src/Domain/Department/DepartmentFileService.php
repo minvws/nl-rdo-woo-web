@@ -7,6 +7,8 @@ namespace Shared\Domain\Department;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToReadFile;
+use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\StreamInterface;
 use Shared\Domain\Department\Exception\DepartmentAssetNotFound;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -18,6 +20,7 @@ final readonly class DepartmentFileService
         #[Target('assetsStorage')]
         private FilesystemOperator $assetsStorage,
         private EntityManagerInterface $doctrine,
+        private StreamFactoryInterface $streamFactory,
     ) {
     }
 
@@ -37,10 +40,7 @@ final readonly class DepartmentFileService
         $this->doctrine->flush();
     }
 
-    /**
-     * @return resource
-     */
-    public function getLogoAsStream(Department $department)
+    public function getLogoAsStream(Department $department): StreamInterface
     {
         $fileInfo = $department->getFileInfo();
         if (! $fileInfo->isUploaded()) {
@@ -56,9 +56,7 @@ final readonly class DepartmentFileService
             throw DepartmentAssetNotFound::noLogoFound($department, $e);
         }
 
-        Assert::resource($stream);
-
-        return $stream;
+        return $this->streamFactory->createStreamFromResource($stream);
     }
 
     private function unsetFileInfo(EntityWithFileInfo $entity): void

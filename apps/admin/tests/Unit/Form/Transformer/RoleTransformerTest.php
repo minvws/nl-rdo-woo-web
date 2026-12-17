@@ -6,8 +6,9 @@ namespace Admin\Tests\Unit\Form\Transformer;
 
 use Admin\Form\Transformer\RoleTransformer;
 use InvalidArgumentException;
-use PHPUnit\Framework\Attributes\DataProvider;
+use Shared\Service\Security\Role;
 use Shared\Tests\Unit\UnitTestCase;
+use ValueError;
 
 class RoleTransformerTest extends UnitTestCase
 {
@@ -21,64 +22,70 @@ class RoleTransformerTest extends UnitTestCase
         self::assertSame([], new RoleTransformer()->transform([]));
     }
 
-    #[DataProvider('transformProvider')]
-    public function testTransformRole(string $input, string $expected): void
+    public function testTransformRoleValues(): void
     {
-        self::assertSame([$expected], new RoleTransformer()->transform([$input]));
+        $organisationRole = $this->getFaker()->randomEnum(Role::organisationRoles());
+        $sitewideRole = $this->getFaker()->randomEnum(Role::sitewideRoles());
+
+        self::assertSame(
+            [$organisationRole, $sitewideRole],
+            new RoleTransformer()->transform([$organisationRole->value, $sitewideRole->value]),
+        );
     }
 
-    /**
-     * @return array<array-key, list<string>>
-     */
-    public static function transformProvider(): array
+    public function testTransformWithUnknownRole(): void
     {
-        return [
-            ['ROLE_ADMIN', 'admin'],
-            ['ROLE_user', 'user'],
-            ['ROLE_SuperAdmin', 'superadmin'],
-            ['ADMIN', 'admin'],
-        ];
-    }
+        $roleValue = $this->getFaker()->word();
 
-    public function testReverseTransformEmptyArrayReturnsEmptyArray(): void
-    {
-        self::assertSame([], new RoleTransformer()->reverseTransform([]));
-    }
-
-    #[DataProvider('reverseTransformProvider')]
-    public function testReverseTransformRole(string $input, string $expected): void
-    {
-        self::assertSame([$expected], new RoleTransformer()->reverseTransform([$input]));
-    }
-
-    /**
-     * @return array<array-key, list<string>>
-     */
-    public static function reverseTransformProvider(): array
-    {
-        return [
-            ['admin', 'ROLE_ADMIN'],
-            ['ADMIN', 'ROLE_ADMIN'],
-            ['SuperAdmin', 'ROLE_SUPERADMIN'],
-            ['', 'ROLE_'],
-        ];
+        $this->expectException(ValueError::class);
+        new RoleTransformer()->transform([$roleValue]);
     }
 
     public function testTransformThrowsOnNonArray(): void
     {
+        $value = $this->getFaker()->word();
+
         $this->expectException(InvalidArgumentException::class);
-        new RoleTransformer()->transform('not-an-array');
+        new RoleTransformer()->transform($value);
     }
 
     public function testTransformThrowsOnNonStringElements(): void
     {
+        $value = $this->getFaker()->randomNumber();
+
         $this->expectException(InvalidArgumentException::class);
-        new RoleTransformer()->transform([1, 2, 3]);
+        new RoleTransformer()->transform([$value]);
     }
 
-    public function testReverseTransformThrowsOnNonArray(): void
+    public function testReverseTransformWithEmptyArray(): void
     {
+        self::assertSame([], new RoleTransformer()->reverseTransform([]));
+    }
+
+    public function testReverseTransformRoles(): void
+    {
+        $organisationRole = $this->getFaker()->randomEnum(Role::organisationRoles());
+        $sitewideRole = $this->getFaker()->randomEnum(Role::sitewideRoles());
+
+        self::assertSame(
+            [$organisationRole->value, $sitewideRole->value],
+            new RoleTransformer()->reverseTransform([$organisationRole, $sitewideRole]),
+        );
+    }
+
+    public function testReverseTransformWithNonArray(): void
+    {
+        $value = $this->getFaker()->word();
+
         $this->expectException(InvalidArgumentException::class);
-        new RoleTransformer()->reverseTransform('not-an-array');
+        new RoleTransformer()->reverseTransform($value);
+    }
+
+    public function testReverseTransformWithNonRoleElements(): void
+    {
+        $role = $this->getFaker()->randomEnum(Role::class);
+
+        $this->expectException(InvalidArgumentException::class);
+        new RoleTransformer()->reverseTransform([$role->value]);
     }
 }

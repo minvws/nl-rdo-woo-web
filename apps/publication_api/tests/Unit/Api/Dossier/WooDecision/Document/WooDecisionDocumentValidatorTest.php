@@ -9,6 +9,7 @@ use Mockery;
 use Mockery\MockInterface;
 use PublicationApi\Api\Dossier\WooDecision\Document\WooDecisionDocumentRequestDto;
 use PublicationApi\Api\Dossier\WooDecision\Document\WooDecisionDocumentValidator;
+use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentRepository;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Domain\Publication\SourceType;
@@ -41,6 +42,41 @@ final class WooDecisionDocumentValidatorTest extends UnitTestCase
     public function testValidatePassesForEmptyBatch(): void
     {
         $this->assertValidationPasses([]);
+    }
+
+    public function testValidatePublicLinksLooksUpExistingDocumentsInOneBatch(): void
+    {
+        $exemptDocumentExternalId = ExternalId::create('exempt');
+        $mandatoryDocumentExternalId = ExternalId::create('mandatory');
+        $newDocumentExternalId = ExternalId::create('new');
+        $exemptDocument = new Document()
+            ->setExternalId($exemptDocumentExternalId)
+            ->setPublicLinksMandatory(false);
+        $mandatoryDocument = new Document()
+            ->setExternalId($mandatoryDocumentExternalId)
+            ->setPublicLinksMandatory(true);
+
+        $this->documentRepository
+            ->expects('findByExternalIds')
+            ->with([$exemptDocumentExternalId, $mandatoryDocumentExternalId, $newDocumentExternalId])
+            ->andReturn([$exemptDocument, $mandatoryDocument]);
+
+        $dtos = [
+            $this->createDto('exempt', judgement: Judgement::ALREADY_PUBLIC),
+            $this->createDto('mandatory', judgement: Judgement::ALREADY_PUBLIC),
+            $this->createDto('new', judgement: Judgement::ALREADY_PUBLIC),
+        ];
+
+        try {
+            $this->validator->validatePublicLinks($dtos);
+            self::fail('Expected ValidationException to be thrown');
+        } catch (ValidationException $exception) {
+            $violations = $exception->getConstraintViolationList();
+        }
+
+        self::assertCount(2, $violations);
+        self::assertSame('documents[1].links', $violations->get(0)->getPropertyPath());
+        self::assertSame('documents[2].links', $violations->get(1)->getPropertyPath());
     }
 
     public function testValidatePassesWhenNoDocumentHasRefersTo(): void
@@ -282,8 +318,11 @@ final class WooDecisionDocumentValidatorTest extends UnitTestCase
     /**
      * @param list<ExternalId> $refersTo
      */
-    private function createDto(string $externalId, array $refersTo = []): WooDecisionDocumentRequestDto
-    {
+    private function createDto(
+        string $externalId,
+        array $refersTo = [],
+        Judgement $judgement = Judgement::PUBLIC,
+    ): WooDecisionDocumentRequestDto {
         return new WooDecisionDocumentRequestDto(
             inquiryNumbers: [],
             documentDate: PlainDate::create('2025-01-01'),
@@ -293,7 +332,7 @@ final class WooDecisionDocumentValidatorTest extends UnitTestCase
             fileName: FileName::create('test.pdf'),
             grounds: [],
             isSuspended: false,
-            judgement: Judgement::PUBLIC,
+            judgement: $judgement,
             links: [],
             refersTo: $refersTo,
             remark: null,

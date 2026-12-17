@@ -1,7 +1,8 @@
 {% set hasVisibleDepartmentFilters = form.departments | length > 1 %}
 {% set hasVisibleTypeFilters = (form.types | default([])) | length > 1 %}
 {% set hasVisibleStatusFilters = form.statuses | length > 1 %}
-{% set isFormUseful = [hasVisibleDepartmentFilters, hasVisibleTypeFilters, hasVisibleStatusFilters] | filter(hasVisibleFilters => hasVisibleFilters) | length > 0 %}
+{% set hasVisibleActionRequiredFilters = (form.actionRequired is defined and form.actionRequired | length > 1) %}
+{% set isFormUseful = [hasVisibleDepartmentFilters, hasVisibleTypeFilters, hasVisibleStatusFilters, hasVisibleActionRequiredFilters] | filter(hasVisibleFilters => hasVisibleFilters) | length > 0 %}
 
 {% if isFormUseful %}
 <details class="js-details">
@@ -44,6 +45,16 @@
         </div>
         {% endif %}
         {% do form.statuses.setRendered %}
+
+        {% if hasVisibleActionRequiredFilters %}
+        <div class="bhr-form-row">
+            <fieldset>
+                <legend class="bhr-label">{{ 'admin.global.needs_action' | trans() }}</legend>
+                {{ form_widget(form.actionRequired) }}
+            </fieldset>
+        </div>
+        {% endif %}
+        {% do form.actionRequired.setRendered %}
 
         {{ form_widget(form.submit, { 'label': 'admin.publications.submit.filter'|trans }) }}
         {{ form_end(form) }}

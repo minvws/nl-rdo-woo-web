@@ -1,0 +1,72 @@
+{{- range $component := list "admin" "public" }}
+{{- $values := index $.Values.components $component }}
+{{- if $values.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "woo.componentName" (list $ $component) }}
+  labels: {{- include "woo.labels" (list $ $component) | nindent 4 }}
+spec:
+  replicas: {{ $values.replicas }}
+  selector:
+    matchLabels: {{- include "woo.selectorLabels" (list $ $component) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "woo.labels" (list $ $component) | nindent 8 }}
+      annotations:
+        kubectl.kubernetes.io/default-container: {{ kebabcase $component }}
+        checksum/config: {{ include "woo.configData" $ | sha256sum }}
+        checksum/secret: {{ toJson $.Values.secretEnv | sha256sum }}
+        {{- with $values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      securityContext: {{- include "woo.podSecurityContext" (list $ $component) | nindent 8 }}
+      {{- with $.Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers: {{- include "woo.phpInitContainers" (list $ $component) | nindent 8 }}
+      containers:
+        - name: {{ kebabcase $component }}
+          image: {{ include "woo.image" (list $ $component) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: {{ include "woo.fullname" $ }}
+            {{- with include "woo.secretName" $ }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          {{- with $values.extraEnv }}
+          env:
+            {{- range $name, $value := . }}
+            - name: {{ $name }}
+              value: {{ tpl (toString $value) $ | quote }}
+            {{- end }}
+          {{- end }}
+          # Apache serves version.json as a file: no PHP, no tenant and no backing services, unlike /health.
+          readinessProbe:
+            httpGet:
+              path: /version.json
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /version.json
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext: {{- toYaml $.Values.securityContext | nindent 12 }}
+          volumeMounts: {{- include "woo.phpVolumeMounts" (list $ $component) | nindent 12 }}
+          {{- with $values.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes: {{- include "woo.phpVolumes" $ | nindent 8 }}
+{{- end }}
+{{- end }}

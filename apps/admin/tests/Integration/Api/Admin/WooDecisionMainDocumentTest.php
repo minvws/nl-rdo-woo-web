@@ -14,6 +14,7 @@ use Shared\Domain\Publication\Attachment\Enum\AttachmentType;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Upload\Handler\UploadHandlerInterface;
 use Shared\Domain\Upload\UploadEntity;
+use Shared\Service\Storage\EntityStorageService;
 use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\OrganisationFactory;
@@ -161,6 +162,52 @@ final class WooDecisionMainDocumentTest extends AdminApiTestCase
         self::assertMatchesResourceItemJsonSchema(WooDecisionMainDocumentDto::class);
 
         $this->assertSame($updateResponse->toArray(), $getResponse->toArray());
+    }
+
+    public function testReplacingMainDocumentWithDifferentFilenameRemovesOldFile(): void
+    {
+        $user = UserFactory::new()->asDossierAdmin()->isEnabled()->create();
+        $dossier = WooDecisionFactory::createOne([
+            'organisation' => $user->getOrganisation(),
+            'status' => DossierStatus::PREVIEW,
+        ]);
+        $document = WooDecisionMainDocumentFactory::createOne(['dossier' => $dossier]);
+        $storage = self::getContainer()->get('document.storage');
+        $entityStorage = self::getContainer()->get(EntityStorageService::class);
+        $oldPath = $entityStorage->generateEntityPath($document, 'besluitbrief.txt');
+        $newPath = $entityStorage->generateEntityPath($document, 'dummy.txt');
+        $document->getFileInfo()->setPath($oldPath)->setUploaded(true);
+        save($document);
+
+        $upload = UploadEntityFactory::createOne([
+            'uploadGroupId' => UploadGroupId::MAIN_DOCUMENTS,
+            'context' => new InputBag(['dossierId' => $dossier->getId()->toRfc4122()]),
+        ]);
+        $upload->finishUploading(filename: 'dummy.txt', size: 3);
+        $upload->passValidation(mimeType: 'text/plain');
+        save($upload);
+
+        $this->uploadHandler->expects('moveUploadedFileToStorage')
+            ->with(
+                Mockery::on(static fn (UploadEntity $entity) => $entity->getId()->equals($upload->getId())),
+                Mockery::type(FilesystemOperator::class),
+                $newPath,
+            )
+            ->andReturnUsing(static function (UploadEntity $entity, FilesystemOperator $filesystem, string $path): void {
+                $filesystem->write($path, 'new');
+            });
+
+        $storage->write($oldPath, 'old');
+
+        self::createAdminApiClient($user)->request(
+            Request::METHOD_PUT,
+            sprintf('/balie/api/dossiers/%s/woo-decision-main-document/%s', $dossier->getId(), $document->getId()),
+            ['json' => ['uploadUuid' => $upload->getUploadId()]],
+        );
+
+        self::assertResponseStatusCodeSame(Response::HTTP_OK);
+        self::assertTrue($storage->fileExists($newPath), 'The replacement file should exist in document storage.');
+        self::assertFalse($storage->fileExists($oldPath), 'The original file should be removed from document storage.');
     }
 
     public function testWooDecisionMainDocumentCanBeDeletedAfterCreation(): void

@@ -1,0 +1,4 @@
+{% set is_sitewide = isSitewideRole | default(false) %}
+<span class="bhr-badge {{ is_sitewide ? 'bhr-badge--green' : 'bhr-badge--grey' }}" data-e2e-name="{{ is_sitewide ? 'sitewide-role' : 'organisation-role' }}">
+    {{ role }}
+</span>

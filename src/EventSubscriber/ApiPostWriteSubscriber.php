@@ -27,7 +27,7 @@ final readonly class ApiPostWriteSubscriber
         $request = $event->getRequest();
 
         $method = $request->getMethod();
-        if (! in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'])) {
+        if (! in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
             return;
         }
 

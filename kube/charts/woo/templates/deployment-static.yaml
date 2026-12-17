@@ -1,0 +1,63 @@
+{{- /* The documentation images: nginx on 8080, each serving its own path (docker/static/default.conf). */}}
+{{- range $component, $path := dict "docs" "/documentatie/" "apiDocs" "/api/" }}
+{{- $values := index $.Values.components $component }}
+{{- if $values.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "woo.componentName" (list $ $component) }}
+  labels: {{- include "woo.labels" (list $ $component) | nindent 4 }}
+spec:
+  replicas: {{ $values.replicas }}
+  selector:
+    matchLabels: {{- include "woo.selectorLabels" (list $ $component) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "woo.labels" (list $ $component) | nindent 8 }}
+      {{- with $values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {{- include "woo.podSecurityContext" (list $ $component) | nindent 8 }}
+      {{- with $.Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ kebabcase $component }}
+          image: {{ include "woo.image" (list $ $component) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          {{- with $values.extraEnv }}
+          env:
+            {{- range $name, $value := . }}
+            - name: {{ $name }}
+              value: {{ tpl (toString $value) $ | quote }}
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ $path }}
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: {{ $path }}
+              port: http
+            periodSeconds: 20
+          securityContext: {{- toYaml $.Values.securityContext | nindent 12 }}
+          # nginx keeps its pid and temporary files in /tmp.
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          {{- with $values.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+{{- end }}
+{{- end }}

@@ -23,7 +23,7 @@ export const collapsibleFilters = () => {
     ) as HTMLElement;
 
   const getFiltersGroupKey = (filtersGroupElement: HTMLElement) =>
-    filtersGroupElement.getAttribute('data-key') || '';
+    filtersGroupElement.dataset.key || '';
 
   const getToggleGroupButtonElement = (filtersGroupElement: HTMLElement) =>
     filtersGroupElement.querySelector(

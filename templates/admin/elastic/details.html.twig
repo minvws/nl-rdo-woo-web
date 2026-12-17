@@ -2,62 +2,64 @@
 
 {% block body %}
 <div class="bhr-container">
-    <h1 class="bhr-title mb-6">{{ 'elastic.index' | trans() }} {{ details.index.name }}</h1>
+    <h1 class="bhr-title mb-6">{{ 'elastic.index' | trans() }} {{ elasticIndexDetails.name }}</h1>
 
     <div class="bhr-card">
         <table class="bhr-table w-auto">
-            <caption class="sr-only">{{ 'elastic.rollover' | trans() }} {{ details.index.name }}</caption>
+            <caption class="sr-only">{{ 'elastic.rollover' | trans() }} {{ elasticIndexDetails.name }}</caption>
             <tbody>
                 <tr>
                     <th scope="row">{{ 'global.name' | trans() }}</th>
-                    <td>{{ index.name }}</td>
+                    <td>{{ elasticIndexDetails.name }}</td>
                 </tr>
                 <tr>
                     <th scope="row">{{ 'elastic.health' | trans() }}</th>
-                    <td>{{ index.health }}</td>
+                    <td>{{ elasticIndexDetails.health }}</td>
                 </tr>
                 <tr>
                     <th scope="row">{{ 'elastic.status' | trans() }}</th>
-                    <td>{{ index.status }}</td>
+                    <td>{{ elasticIndexDetails.status }}</td>
                 </tr>
                 <tr>
                     <th scope="row">{{ 'elastic.object_count' | trans() }}</th>
-                    <td>{{ index.docsCount }}</td>
+                    <td>{{ elasticIndexDetails.docsCount }}</td>
                 </tr>
                 <tr>
                     <th scope="row">{{ 'public.global.size' | trans() }}</th>
-                    <td>{{ index.storeSize }}</td>
+                    <td>{{ elasticIndexDetails.storeSize }}</td>
                 </tr>
                 <tr>
                     <th scope="row">{{ 'admin.elastic.mapping_version' | trans() }}</th>
-                    <td>{{ index.mappingVersion }}</td>
+                    <td>{{ elasticIndexDetails.mappingVersion }}</td>
                 </tr>
                 <tr>
                     <th scope="row">{{ 'elastic.aliases' | trans() }}</th>
                     <td>
-                        {% for alias in index.aliases %}
+                        {% for alias in elasticIndexDetails.aliases %}
                             <span>{{ alias }}</span>{% if not loop.last %},{% endif %}
                         {% endfor %}
-                        {% if index.aliases | length == 0 %}-{% endif %}
+                        {% if elasticIndexDetails.aliases | length == 0 %}-{% endif %}
                     </td>
                 </tr>
             </tbody>
         </table>
 
         <div class="pt-8">
+            {% include 'admin/elastic/queue_status.html.twig' %}
+
             {% include 'admin/elastic/counts.html.twig' %}
         </div>
 
-        {% if index.aliases | length == 0 %}
+        {% if elasticIndexDetails.aliases | length == 0 %}
             <p class="mt-6">
                 <a
                     class="bhr-btn-filled-primary"
-                    href="{{ path('app_admin_elastic_live', {indexName: index.name}) }}"
+                    href="{{ path('app_admin_elastic_live', {indexName: elasticIndexDetails.name}) }}"
                 >{{ "admin.elastic.promote_to_live" | trans() }}</a>
             </p>
         {% endif %}
 
-        {% if matrix_has_permission('elastic.update') and index.aliases | length == 0 %}
+        {% if matrix_has_permission('elastic.update') and elasticIndexDetails.aliases | length == 0 %}
             <div class="mt-6">
                 {{ form(deleteForm) }}
             </div>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Admin\Tests\Integration\Api\Admin;
 
 use Admin\Api\Admin\NoticeNotPublic\NoticeNotPublicDto;
+use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Service\Security\User;
 use Shared\Tests\Factory\Publication\Dossier\NoticeNotPublic\NoticeNotPublicFactory;
@@ -113,7 +114,10 @@ final class NoticeNotPublicApiTest extends AdminApiTestCase
     public function testDeleteNoticeNotPublic(): void
     {
         $dossierAdminUser = $this->createDossierAdminUser();
-        $dossier = CovenantFactory::createOne(['organisation' => $dossierAdminUser->getOrganisation()]);
+        $dossier = CovenantFactory::createOne([
+            'organisation' => $dossierAdminUser->getOrganisation(),
+            'status' => DossierStatus::CONCEPT,
+        ]);
         $noticeNotPublic = NoticeNotPublicFactory::createOne(['dossier' => $dossier]);
 
         self::createAdminApiClient($dossierAdminUser)

@@ -9,7 +9,7 @@ use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Domain\Publication\Dossier\ViewModel\SubjectViewFactory;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\LandingPageSlug;
 use Shared\Domain\Publication\Subject\LandingPageTitle;
 use Shared\Domain\Publication\Subject\Subject;
@@ -24,7 +24,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class SubjectViewFactoryTest extends UnitTestCase
 {
-    private PublicUrlGenerator&MockInterface $publicUrlGenerator;
+    private PublicUrlBuilder&MockInterface $publicUrlBuilder;
     private SubjectPreviewUrlGenerator&MockInterface $subjectPreviewUrlGenerator;
     private SubjectViewFactory $factory;
 
@@ -32,11 +32,11 @@ final class SubjectViewFactoryTest extends UnitTestCase
     {
         parent::setUp();
 
-        $this->publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
+        $this->publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
         $this->subjectPreviewUrlGenerator = Mockery::mock(SubjectPreviewUrlGenerator::class);
 
         $this->factory = new SubjectViewFactory(
-            $this->publicUrlGenerator,
+            $this->publicUrlBuilder,
             new FacetDefinitions([new SubjectFacet()]),
             $this->subjectPreviewUrlGenerator,
         );
@@ -54,7 +54,7 @@ final class SubjectViewFactoryTest extends UnitTestCase
         $subject->expects('hasPublishedContentTree')->andReturnFalse();
         $subject->expects('hasLandingPageContent')->andReturnFalse();
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with('app_search', ['subject' => ['Foo']])
             ->andReturn(Url::create($expectedSearchUrl = 'https://example.com/foo/bar'));
@@ -92,12 +92,12 @@ final class SubjectViewFactoryTest extends UnitTestCase
         $subject->expects('hasPublishedContentTree')->andReturnTrue();
         $subject->expects('hasLandingPageContent')->andReturnTrue();
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with('app_search', ['subject' => ['Foo']])
             ->andReturn(Url::create('https://example.com/foo/bar'));
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with('app_subject_landing_page', ['slug' => 'foo'])
             ->andReturn(Url::create($expectedLandingPageUrl = 'https://example.com/onderwerp/foo'));
@@ -133,7 +133,7 @@ final class SubjectViewFactoryTest extends UnitTestCase
         $subject->expects('hasPublishedContentTree')->andReturnFalse();
         $subject->expects('hasLandingPageContent')->andReturnFalse();
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with('app_search', ['subject' => ['Foo']])
             ->andReturn(Url::create($expectedSearchUrl = 'https://example.com/foo/bar'));
@@ -173,7 +173,7 @@ final class SubjectViewFactoryTest extends UnitTestCase
             ->andReturn($hasPublishedContentTree);
         $subject->expects('hasLandingPageContent')->andReturn($expected);
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with('app_search', ['subject' => ['Foo']])
             ->andReturn(Url::create('https://example.com/foo/bar'));
@@ -223,7 +223,7 @@ final class SubjectViewFactoryTest extends UnitTestCase
         $dossier = Mockery::mock(WooDecision::class);
         $dossier->expects('getSubject')->times(2)->andReturn($subject);
 
-        $this->publicUrlGenerator
+        $this->publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with('app_search', ['subject' => ['Foo']])
             ->andReturn(Url::create($expectedSearchUrl = 'https://example.com/foo/bar'));

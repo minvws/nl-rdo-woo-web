@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Mockery;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Ingest\IngestDispatcher;
 use Shared\Domain\Ingest\Process\Pdf\IngestPdfCommand;
@@ -61,7 +62,7 @@ final class IngestPdfHandlerTest extends UnitTestCase
         $entity = Mockery::mock(Document::class);
         $entity->expects('getFileInfo')->times(5)->andReturn($fileInfo);
 
-        $entityClass = $entity::class;
+        $entityClass = Document::class;
         $message = new IngestPdfCommand(Uuid::v6(), $entityClass, false);
 
         $this->doctrine->expects('getRepository')->with($entityClass)->andReturn($this->repository);
@@ -79,31 +80,36 @@ final class IngestPdfHandlerTest extends UnitTestCase
 
         $fileInfo->expects('setPageCount')->with($pageCount);
 
-        $this->processor->expects('processEntity')->with($entity);
+        $this->processor->expects('processEntity')->with($entity, false);
 
         $this->handler->__invoke($message);
     }
 
-    public function testInvokeSkipsPageCountExtractWhenPageCountIsAlreadyAvailable(): void
+    /**
+     * @param class-string<EntityWithFileInfo> $entityType
+     */
+    #[TestWith([Document::class, true])]
+    #[TestWith([EntityWithFileInfo::class, false])]
+    public function testInvokeOnlyForcesMetadataRefreshForWooDecisionDocuments(string $entityType, bool $forceRefresh): void
     {
         $fileInfo = Mockery::mock(FileInfo::class);
         $fileInfo->expects('isUploaded')->andReturnTrue();
         $fileInfo->expects('isPaginatable')->andReturnTrue();
         $fileInfo->expects('getPageCount')->times(4)->andReturn(2);
 
-        $entity = Mockery::mock(Document::class);
+        $entity = Mockery::mock($entityType);
         $entity->expects('getFileInfo')->times(6)->andReturn($fileInfo);
 
         $message = new IngestPdfCommand(
             $id = Uuid::v6(),
-            $entityClass = $entity::class,
-            false,
+            $entityClass = $entityType,
+            true,
         );
 
         $this->doctrine->expects('getRepository')->with($entityClass)->andReturn($this->repository);
 
         $this->repository->expects('find')->andReturn($entity);
-        $this->processor->expects('processEntity')->with($entity);
+        $this->processor->expects('processEntity')->with($entity, $forceRefresh);
 
         $this->ingestDispatcher->expects('dispatchIngestPdfPageCommand')->with($id, $entityClass, 1);
         $this->ingestDispatcher->expects('dispatchIngestPdfPageCommand')->with($id, $entityClass, 2);
@@ -162,12 +168,6 @@ final class IngestPdfHandlerTest extends UnitTestCase
             'id' => $id->toRfc4122(),
             'class' => $entityClass,
         ]);
-
-        $this->doctrine->expects('persist')->never();
-        $this->doctrine->expects('flush')->never();
-        $this->extractor->expects('extract')->never();
-        $this->extractor->expects('getOutPut')->never();
-        $this->processor->expects('processEntity')->never();
 
         $this->handler->__invoke($message);
     }

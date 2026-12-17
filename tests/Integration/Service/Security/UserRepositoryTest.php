@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Integration\Service\Security;
 
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
+use Shared\Service\Security\UserFilter;
 use Shared\Service\Security\UserRepository;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\UserFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Webmozart\Assert\Assert;
 
+use function array_map;
+
 final class UserRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private UserRepository $userRepository;
 
     protected function setUp(): void
@@ -23,171 +29,73 @@ final class UserRepositoryTest extends SharedWebTestCase
         $this->userRepository = self::fromContainer(UserRepository::class);
     }
 
-    public function testFindActiveUsersForOrganisationQuery(): void
+    public function testFindByFilterWithOrganisationReturnsOnlyUsersWithOrganisationRolesInThatOrganisation(): void
     {
-        $organisationOne = OrganisationFactory::createOne();
-        $organisationTwo = OrganisationFactory::createOne();
+        $organisation = OrganisationFactory::createOne();
+        $other = OrganisationFactory::createOne();
 
-        UserFactory::new()
-            ->sequence([
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_ORGANISATION_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_DOSSIER_ADMIN],
-                    'enabled' => false,
-                ],
-                [
-                    'roles' => [Roles::ROLE_CONTENT_ADMIN],
-                    'enabled' => true,
-                ],
-            ])
-            ->create(['organisation' => $organisationOne]);
-
-        UserFactory::new()
-            ->sequence([
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_ORGANISATION_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_DOSSIER_ADMIN],
-                    'enabled' => true,
-                ],
-            ])
-            ->create(['organisation' => $organisationTwo]);
+        $organisationAdmin = UserFactory::createOne(['roles' => [Role::ORGANISATION_ADMIN->value], 'organisation' => $organisation]);
+        $mixed = UserFactory::createOne(['roles' => [Role::TENANT_ADMIN->value, Role::VIEW_ACCESS->value], 'organisation' => $organisation]);
+        UserFactory::createOne(['roles' => [Role::CONTENT_ADMIN->value], 'organisation' => $organisation]);
+        UserFactory::createOne(['roles' => [Role::ORGANISATION_ADMIN->value], 'organisation' => $other]);
 
         $result = $this->userRepository
-            ->findActiveUsersForOrganisationQuery($organisationOne)
+            ->findByFilterQuery(new UserFilter(organisation: $organisation))
             ->getResult();
+        Assert::isArray($result);
         Assert::allIsInstanceOf($result, User::class);
 
-        $this->assertCount(2, $result);
+        $this->assertEqualsCanonicalizing(
+            [$organisationAdmin->getId(), $mixed->getId()],
+            array_map(static fn (User $user) => $user->getId(), $result),
+        );
     }
 
-    public function testFindDeactivatedUsersForOrganisationQuery(): void
+    public function testFindByFilterWithOnlySitewideRolesExcludesUsersWithOrganisationRoles(): void
     {
-        $organisationOne = OrganisationFactory::createOne();
-        $organisationTwo = OrganisationFactory::createOne();
-
-        UserFactory::new()
-            ->sequence([
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => false,
-                ],
-                [
-                    'roles' => [Roles::ROLE_ORGANISATION_ADMIN],
-                    'enabled' => false,
-                ],
-                [
-                    'roles' => [Roles::ROLE_DOSSIER_ADMIN],
-                    'enabled' => false,
-                ],
-                [
-                    'roles' => [Roles::ROLE_VIEW_ACCESS],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_CONTENT_ADMIN],
-                    'enabled' => false,
-                ],
-            ])
-            ->create(['organisation' => $organisationOne]);
-
-        UserFactory::new()
-            ->sequence([
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_ORGANISATION_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_DOSSIER_ADMIN],
-                    'enabled' => true,
-                ],
-            ])
-            ->create(['organisation' => $organisationTwo]);
+        $sitewide = UserFactory::createOne(['roles' => [Role::TENANT_ADMIN->value, Role::CONTENT_ADMIN->value]]);
+        UserFactory::createOne(['roles' => [Role::TENANT_ADMIN->value, Role::VIEW_ACCESS->value]]);
+        UserFactory::createOne(['roles' => [Role::DOSSIER_ADMIN->value]]);
 
         $result = $this->userRepository
-            ->findDeactivatedUsersForOrganisationQuery($organisationOne)
+            ->findByFilterQuery(new UserFilter(onlySitewideRoles: true))
             ->getResult();
+        Assert::isArray($result);
         Assert::allIsInstanceOf($result, User::class);
 
-        $this->assertCount(3, $result);
+        $this->assertSame([$sitewide->getId()], array_map(static fn (User $user) => $user->getId(), $result));
     }
 
-    public function testFindActiveAdminsQuery(): void
+    public function testFindByFilterSearchesNameAndEmailCaseInsensitively(): void
     {
-        UserFactory::new()
-            ->sequence([
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_DOSSIER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_VIEW_ACCESS],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => false,
-                ],
-            ])
-            ->create();
+        $byName = UserFactory::createOne(['name' => 'Jantje Smit', 'email' => 'a@example.local']);
+        $byEmail = UserFactory::createOne(['name' => 'Piet', 'email' => 'jantje.x@example.local']);
+        UserFactory::createOne(['name' => 'Kees', 'email' => 'k@example.local']);
 
         $result = $this->userRepository
-            ->findActiveAdminsQuery()
+            ->findByFilterQuery(new UserFilter(search: 'JANTJE'))
             ->getResult();
+        Assert::isArray($result);
         Assert::allIsInstanceOf($result, User::class);
 
-        $this->assertCount(1, $result);
+        $this->assertEqualsCanonicalizing(
+            [$byName->getId(), $byEmail->getId()],
+            array_map(static fn (User $user) => $user->getId(), $result),
+        );
     }
 
-    public function testFindDeactivatedAdminsQuery(): void
+    public function testFindByFilterFiltersOnRoleAndStatus(): void
     {
-        UserFactory::new()
-            ->sequence([
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_DOSSIER_ADMIN],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_VIEW_ACCESS],
-                    'enabled' => true,
-                ],
-                [
-                    'roles' => [Roles::ROLE_SUPER_ADMIN],
-                    'enabled' => false,
-                ],
-            ])
-            ->create();
+        $match = UserFactory::createOne(['roles' => [Role::DOSSIER_ADMIN->value], 'enabled' => false]);
+        UserFactory::createOne(['roles' => [Role::DOSSIER_ADMIN->value], 'enabled' => true]);
+        UserFactory::createOne(['roles' => [Role::VIEW_ACCESS->value], 'enabled' => false]);
 
         $result = $this->userRepository
-            ->findDeactivatedAdminsQuery()
+            ->findByFilterQuery(new UserFilter(role: Role::DOSSIER_ADMIN->value, isEnabled: false))
             ->getResult();
+        Assert::isArray($result);
         Assert::allIsInstanceOf($result, User::class);
 
-        $this->assertCount(1, $result);
+        $this->assertSame([$match->getId()], array_map(static fn (User $user) => $user->getId(), $result));
     }
 }

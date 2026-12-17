@@ -1,0 +1,38 @@
+{{- if .Values.gateway.parentRefs }}
+{{- range $component := list "admin" "public" }}
+{{- $hosts := index $.Values.hosts $component }}
+{{- if and (index $.Values.components $component).enabled $hosts }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "woo.componentName" (list $ $component) }}
+  labels: {{- include "woo.labels" (list $ $component) | nindent 4 }}
+spec:
+  parentRefs: {{- toYaml $.Values.gateway.parentRefs | nindent 4 }}
+  hostnames: {{- include "woo.tplList" (list $ $hosts) | fromJsonArray | toYaml | nindent 4 }}
+  rules:
+    {{- if eq $component "public" }}
+    {{- /* PathPrefix matches whole segments, so /apis still goes to public, which has no routes under /api. */}}
+    {{- range $static, $path := dict "apiDocs" "/api" "docs" "/documentatie" }}
+    {{- if (index $.Values.components $static).enabled }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $path }}
+      backendRefs:
+        - name: {{ include "woo.componentName" (list $ $static) }}
+          port: 80
+    {{- end }}
+    {{- end }}
+    {{- end }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "woo.componentName" (list $ $component) }}
+          port: 80
+{{- end }}
+{{- end }}
+{{- end }}

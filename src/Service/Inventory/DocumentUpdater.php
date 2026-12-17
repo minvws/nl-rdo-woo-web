@@ -44,7 +44,7 @@ readonly class DocumentUpdater
      */
     public function updateMetadata(DocumentMetadata $documentMetadata, Document $document): void
     {
-        $this->mapMetadataToDocument($documentMetadata, $document, $document->getDocumentNumber());
+        $this->mapMetadataToDocument($documentMetadata, $document);
 
         $this->obsoleteFileRemover->removeIfObsolete($document);
     }
@@ -73,11 +73,8 @@ readonly class DocumentUpdater
         $this->documentDispatcher->dispatchRemoveDocumentCommand($dossier->getId(), $document->getId());
     }
 
-    private function mapMetadataToDocument(
-        DocumentMetadata $documentMetadata,
-        Document $document,
-        DocumentNumber $documentNumber,
-    ): void {
+    private function mapMetadataToDocument(DocumentMetadata $documentMetadata, Document $document): void
+    {
         $document->setJudgement($documentMetadata->getJudgement());
         $document->setDocumentDate($documentMetadata->getDate());
         $document->setFamilyId($documentMetadata->getFamilyId());
@@ -90,7 +87,7 @@ readonly class DocumentUpdater
         $document->setRemark($documentMetadata->getRemark());
         $document->setPublicationContext($documentMetadata->getPublicationContext());
 
-        $fileName = $documentMetadata->getFilename($documentNumber);
+        $fileName = $documentMetadata->getFilename($document->getDocumentNumber());
 
         $file = $document->getFileInfo();
         $file->setSourceType($documentMetadata->getSourceType());

@@ -16,7 +16,6 @@ use Shared\Domain\Publication\FileInfo;
 use Shared\Domain\Publication\SourceType;
 use Shared\Domain\Search\Index\Dossier\Mapper\WooDecisionMapper;
 use Shared\Domain\Search\Index\ElasticDocument;
-use Shared\Domain\Search\Index\Schema\ElasticField;
 use Shared\Domain\Search\Index\SubType\Mapper\WooDecisionDocumentMapper;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\DocumentId;
@@ -62,17 +61,7 @@ class WooDecisionDocumentMapperTest extends UnitTestCase
         );
     }
 
-    public function testMapWithoutPublicationContextIndexesNull(): void
-    {
-        $document = $this->createDocumentMock(null);
-
-        $fields = $this->mapper->map($document, ['foo'], [1 => 'bar'])->getDocumentValues();
-
-        self::assertArrayHasKey(ElasticField::PUBLICATION_CONTEXT->value, $fields);
-        self::assertNull($fields[ElasticField::PUBLICATION_CONTEXT->value]);
-    }
-
-    private function createDocumentMock(?PublicationContext $publicationContext): Document&MockInterface
+    private function createDocumentMock(PublicationContext $publicationContext): Document&MockInterface
     {
         $dossier = Mockery::mock(WooDecision::class);
         $dossier->expects('getDossierNumber')->andReturn('dos-123');

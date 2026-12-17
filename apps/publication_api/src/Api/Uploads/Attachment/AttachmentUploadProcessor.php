@@ -12,9 +12,9 @@ use PublicationApi\Domain\Upload\UploadValidationService;
 use Shared\Domain\Publication\Attachment\Command\UpdateAttachmentCommand;
 use Shared\Domain\Publication\Attachment\Entity\AbstractAttachment;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Domain\Upload\StreamUpload;
 use Shared\Domain\Upload\UploadService;
-use Shared\Service\Storage\FileHashService;
 use Shared\Service\Uploader\UploadGroupId;
 use Symfony\Component\Messenger\HandleTrait;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -28,6 +28,7 @@ class AttachmentUploadProcessor
 
     public function __construct(
         private readonly AttachmentUploadStatusService $attachmentUploadStatusService,
+        private readonly StreamHasher $streamHasher,
         private readonly UploadValidationService $uploadValidationService,
         private readonly UploadService $uploadService,
         MessageBusInterface $messageBus,
@@ -92,6 +93,8 @@ class AttachmentUploadProcessor
             return false;
         }
 
-        return $attachmentHash === FileHashService::calculatePsrStreamHash($stream);
+        Assert::true($stream->isSeekable(), 'Hashing a non-seekable stream would consume the content needed for upload.');
+
+        return $attachmentHash === $this->streamHasher->hash($stream);
     }
 }

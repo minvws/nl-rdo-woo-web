@@ -9,6 +9,7 @@ use Shared\Domain\Publication\Dossier\Type\DossierValidationGroup;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Disposition\DispositionFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\ExternalId;
 use Shared\ValueObject\PlainDate;
@@ -17,6 +18,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class AbstractDossierTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private ValidatorInterface $validator;
 
     protected function setUp(): void
@@ -34,6 +37,21 @@ final class AbstractDossierTest extends SharedWebTestCase
         $disposition->setExternalId($externalId);
 
         self::assertSame($externalId, $disposition->getExternalId());
+    }
+
+    public function testIsCreatedByApiWithExternalId(): void
+    {
+        $disposition = DispositionFactory::new()->create();
+        $disposition->setExternalId($this->getFaker()->externalId());
+
+        self::assertTrue($disposition->isCreatedByApi());
+    }
+
+    public function testIsCreatedByApiWithoutExternalId(): void
+    {
+        $disposition = DispositionFactory::new()->create();
+
+        self::assertFalse($disposition->isCreatedByApi());
     }
 
     public function testSettingIdenticalExternalIdWithinSameOrganisationFails(): void

@@ -59,6 +59,22 @@ return static function (Config $config): void {
         'WooMinVWS\\Tests',
     ];
 
+    $productionNamespaces = [
+        'Shared\\',
+        ...array_values($sharedKernelNamespaces),
+        'WooMinVWS\\',
+    ];
+    $excludedNamespaces = [
+        ...$testNamespaces,
+        'Shared\\Domain\\Stream',
+    ];
+
+    $rules[] = Rule::allClasses()
+        ->except(...$excludedNamespaces)
+        ->that(new ResideInOneOfTheseNamespaces(...$productionNamespaces))
+        ->should(new NotDependsOnTheseNamespaces(['GuzzleHttp\\Psr7\\']))
+        ->because('production classes should use the PSR-7 stream adapter instead of Guzzle PSR-7 directly');
+
     $rules[] = Rule::namespace(...$testNamespaces)
         ->should(new NotExtend(MockeryTestCase::class))
         ->because('test classes should not extend MockeryTestCase, but use UnitTestCase or IntegrationTestCase instead');

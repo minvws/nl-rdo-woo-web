@@ -13,11 +13,12 @@ Test Tags           ci  documentation
 Validate Documentation
   Click Documentation Link In Footer
   Get Text  //section//h1  contains  Welkom bij de documentatie van het Woo Publicatieplatform
-  Verify Index Item  Publicaties aanmaken
+  Open Create Publications Page
   Verify Image  (//section//img)[1]
 
 Validate Link In WooDecision Upload Step
   Go To Admin
+  Click Publications
   Create New Dossier  woo-decision
   Fill Out Basic Details
   Fill Out WooDecision Details  Openbaarmaking
@@ -30,7 +31,7 @@ Validate Minfin Documentation Styling
   Go To  ${TENANT_CONFIGS}[minfin][URL_PUBLIC]/documentatie
   Get Text  //section//h1  contains  Welkom bij de documentatie van het Woo Publicatieplatform
   Get Text  //header//a[contains(@class,'logo')]  contains  Ministerie van Financiën
-  Verify Index Item  Publicaties aanmaken
+  Open Create Publications Page
   Verify Image  (//section//img)[1]
 
 
@@ -47,3 +48,8 @@ Verify Index Item
   [Arguments]  ${item_text}
   Click  //nav//a[contains(.,'${item_text}')]
   Get Text  //main//h1  contains  ${item_text}
+
+Open Create Publications Page
+  Verify Index Item  Werken in de Balie
+  Click  //section//a[contains(.,'Publicaties aanmaken')]
+  Get Text  //main//h1  contains  Publicaties aanmaken

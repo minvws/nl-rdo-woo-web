@@ -7,11 +7,31 @@ kind: Simple
 servers: 1
 agents: 0
 image: docker.io/rancher/k3s:v1.36.4-k3s1
+# 8280 is free of the compose ports. Traefik's web entrypoint listens on 80 behind the load balancer.
+ports:
+  - port: 8280:80
+    nodeFilters:
+      - loadbalancer
+files:
+  - source: k3d/traefik-config.yaml
+    destination: k3s-manifests-custom/traefik-config.yaml
+    nodeFilters:
+      - server:*
 options:
+  # kube:up writes kube/kubeconfig itself, so creating the cluster by hand can't change ~/.kube/config.
   kubeconfig:
-    updateDefaultKubeconfig: true
-    switchCurrentContext: true
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false
 registries:
+  # kube:build pushes here. With the same port inside and outside, woo-registry.localhost:5050 works from the host
+  # and from the nodes.
+  create:
+    name: woo-registry.localhost
+    # Latest version: https://hub.docker.com/_/registry/tags
+    image: docker.io/library/registry:2.8.3
+    host: 127.0.0.1
+    hostPort: "5050"
+    enforcePortMatch: true
   config: |
     configs:
       ghcr.io:

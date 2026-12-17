@@ -8,11 +8,14 @@ use Carbon\CarbonImmutable;
 use Shared\Domain\Upload\UploadEntity;
 use Shared\Domain\Upload\UploadEntityRepository;
 use Shared\Tests\Factory\UploadEntityFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 
 class UploadEntityRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testFindLatestByContextData(): void
     {
         $key = $this->getFaker()->unique()->word();
@@ -35,11 +38,11 @@ class UploadEntityRepositoryTest extends SharedWebTestCase
 
         $expectedResult = UploadEntityFactory::createOne([
             'context' => new InputBag([$key => $value]),
-            'createdAt' => CarbonImmutable::now()->toDateTime(),
+            'createdAt' => CarbonImmutable::now()->toDateTimeImmutable(),
         ]);
         UploadEntityFactory::createOne([
             'context' => new InputBag([$key => $value]),
-            'createdAt' => CarbonImmutable::now()->subDay()->toDateTime(),
+            'createdAt' => CarbonImmutable::now()->subDay()->toDateTimeImmutable(),
         ]);
 
         $uploadEntityRepository = self::fromContainer(UploadEntityRepository::class);

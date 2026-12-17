@@ -37,8 +37,10 @@ framework:
                     write_timeout: 130
                     connect_timeout: 3
                 retry_strategy:
-                    max_retries: 3
+                    max_retries: 8
+                    delay: 1000
                     multiplier: 2
+                    max_delay: 60000   # 1, 2, 4, 8, 16, 32, 60, 60 s ≈ 3 minutes
 
             ingestor:
                 dsn: '%ingestor_transport_dsn%'
@@ -49,8 +51,10 @@ framework:
                     write_timeout: 130
                     connect_timeout: 3
                 retry_strategy:
-                    max_retries: 3
+                    max_retries: 8
+                    delay: 1000
                     multiplier: 2
+                    max_delay: 60000   # 1, 2, 4, 8, 16, 32, 60, 60 s ≈ 3 minutes
 
             global:
                 dsn: '%global_transport_dsn%'
@@ -116,6 +120,8 @@ framework:
             Shared\Domain\Publication\Subject\Event\SubjectCreatedEvent: esupdater
             Shared\Domain\Publication\Subject\Event\SubjectDeletedEvent: esupdater
             Shared\Domain\Search\Index\Subject\IndexSubjectCommand: esupdater
+            Shared\Domain\Search\Index\SubType\IndexMainDocumentCommand: esupdater
+            Shared\Domain\Search\Index\SubType\IndexAttachmentCommand: esupdater
 
             Shared\Domain\Publication\BatchDownload\Command\GenerateBatchDownloadCommand: global
 

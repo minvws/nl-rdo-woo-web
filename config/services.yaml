@@ -10,7 +10,6 @@ parameters:
     configPageLimit: '%env(int:DOCUMENT_PAGE_LIMIT)%'
     env(DOCUMENT_PAGE_LIMIT): '0'
     env(HAS_FEATURE_WOO_GPT): 'false'
-    env(HAS_FEATURE_DRAFT_DECISION): 'false'
 
     env(ENABLE_TOOLBAR) : 'true'
     enable_symfony_toolbar: '%env(bool:ENABLE_TOOLBAR)%'
@@ -25,6 +24,62 @@ parameters:
     spreadsheet_table.max_columns: 50
 
     elasticsearch.suggestions_search_input: 'search-input'
+
+    # tenant: reads <TENANT>_<NAME> and falls back to <NAME>, see Shared\TenantEnvVarProcessor
+    app_secret: '%env(tenant:APP_SECRET)%'
+    public_base_url: '%env(string:tenant:PUBLIC_BASE_URL)%'
+    public_host: '%env(key:host:url:tenant:PUBLIC_BASE_URL)%'
+    site_name: '%env(tenant:SITE_NAME)%'
+    cookie_name: '%env(tenant:COOKIE_NAME)%'
+    totp_issuer: '%env(tenant:TOTP_ISSUER)%'
+    trusted_hosts: '%env(tenant:TRUSTED_HOSTS)%'
+    database_encryption_key: '%env(tenant:DATABASE_ENCRYPTION_KEY)%'
+
+    # Elasticsearch
+    elasticsearch.host: '%env(tenant:ELASTICSEARCH_HOST)%'
+    elasticsearch.user: '%env(tenant:ELASTICSEARCH_USER)%'
+    elasticsearch.pass: '%env(tenant:ELASTICSEARCH_PASS)%'
+    elasticsearch.mtls.cert_path: '%env(tenant:ELASTICSEARCH_MTLS_CERT_PATH)%'
+    elasticsearch.mtls.key_path: '%env(tenant:ELASTICSEARCH_MTLS_KEY_PATH)%'
+    elasticsearch.mtls.ca_path: '%env(tenant:ELASTICSEARCH_MTLS_CA_PATH)%'
+
+    # ElasticSearch indexes
+    elasticsearch.index.prefix.default: '%kernel.tenant_id_value%-'
+    elasticsearch.index.prefix: '%env(default:elasticsearch.index.prefix.default:tenant:ELASTICSEARCH_INDEX_PREFIX)%'
+    elasticsearch.index.read: '%elasticsearch.index.prefix%read'
+    elasticsearch.index.write: '%elasticsearch.index.prefix%write'
+
+    # RabbitMQ
+    rabbitmq_url: '%env(tenant:RABBITMQ_URL)%'
+    rabbitmq_stats_url: '%env(tenant:RABBITMQ_STATS_URL)%'
+
+    high_transport_dsn: '%env(tenant:HIGH_TRANSPORT_DSN)%'
+    ingestor_transport_dsn: '%env(tenant:INGESTOR_TRANSPORT_DSN)%'
+    esupdater_transport_dsn: '%env(tenant:ESUPDATER_TRANSPORT_DSN)%'
+    global_transport_dsn: '%env(tenant:GLOBAL_TRANSPORT_DSN)%'
+    api_documents_transport_dsn: '%env(tenant:API_DOCUMENTS_TRANSPORT_DSN)%'
+
+    # S3
+    storage.s3.region: '%env(tenant:STORAGE_S3_REGION)%'
+    storage.s3.endpoint: '%env(tenant:STORAGE_S3_ENDPOINT)%'
+    storage.s3.access_key: '%env(tenant:STORAGE_S3_ACCESS_KEY)%'
+    storage.s3.secret_key: '%env(tenant:STORAGE_S3_SECRET_KEY)%'
+
+    storage.s3.bucket.upload: '%env(tenant:STORAGE_S3_UPLOAD_BUCKET)%'
+    storage.s3.bucket.document: '%env(tenant:STORAGE_S3_DOCUMENT_BUCKET)%'
+    storage.s3.bucket.batch: '%env(tenant:STORAGE_S3_BATCH_BUCKET)%'
+    storage.s3.bucket.woo_index: '%env(tenant:STORAGE_S3_WOO_INDEX_BUCKET)%'
+    storage.s3.bucket.assets: '%env(tenant:STORAGE_S3_ASSETS_BUCKET)%'
+
+    # Redis
+    redis.url: '%env(tenant:REDIS_URL)%'
+    redis.tls.cafile: '%env(tenant:REDIS_TLS_CAFILE)%'
+    redis.tls.local_cert: '%env(tenant:REDIS_TLS_LOCAL_CERT)%'
+    redis.tls.local_pk: '%env(tenant:REDIS_TLS_LOCAL_PK)%'
+
+    # Application publication_api specific configs:
+    publication_api_ssl_username_whitelist: '%env(string:tenant:PUBLICATION_API_SSL_USERNAME_WHITELIST)%'
+    publication_api_ssl_organization_identifier: '%env(string:tenant:PUBLICATION_API_SSL_ORGANIZATION_IDENTIFIER)%'
 
 imports:
     - { resource: services/default_autowire.yaml }
@@ -74,15 +129,12 @@ services:
             $factories:
                 - '@Shared\Service\FileReader\ExcelCsvReaderFactory'
 
-    # Public is true, because we need to inject this service in the DBAL types (see /App/Doctrine/Encrypted*.php files)
     Shared\Service\Encryption\EncryptionService:
-        public: true
         arguments:
             $encryptionKey: '%database_encryption_key%'
 
     Shared\Service\Encryption\EncryptionServiceInterface:
         alias: 'Shared\Service\Encryption\EncryptionService'
-        public: true
 
     GuzzleHttp\Psr7\HttpFactory: ~
 
@@ -120,7 +172,6 @@ services:
     Shared\Controller\Public\StatsController:
         arguments:
             $redis: '@snc_redis.ingest'
-            $rabbitMqStatUrl: '%rabbitmq_stats_url%'
 
 
     Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler:
@@ -149,18 +200,6 @@ services:
               credentials:
                 key: '%storage.s3.access_key%'
                 secret: '%storage.s3.secret_key%'
-
-    Shared\Service\Security\Authorization\AuthorizationMatrix:
-        arguments:
-            $entries: '@=service("Shared\\Service\\Security\\Authorization\\ConfigFactory").create()'
-
-    Shared\Service\Security\Authorization\ConfigFactory:
-        arguments:
-            $config: '%authorization_matrix%'
-
-    Shared\Service\Inventory\Sanitizer\InventorySanitizer:
-        arguments:
-            $writer: '@Shared\Service\Inventory\Sanitizer\ExcelWriter'
 
     Shared\Service\HistoryService:
         arguments:

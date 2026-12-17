@@ -17,7 +17,7 @@ use Shared\Domain\Publication\BatchDownload\BatchDownload;
 use Shared\Domain\Publication\BatchDownload\Type\BatchDownloadTypeInterface;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\FileInfo;
-use Shared\Domain\S3\StreamFactory;
+use Shared\Domain\S3\S3ObjectStreamFactory;
 use Shared\Service\DownloadFilenameGenerator;
 use Shared\Tests\Unit\UnitTestCase;
 use ZipStream\Exception\FileNotReadableException;
@@ -33,7 +33,7 @@ final class ZipStreamBatchArchiverTest extends UnitTestCase
     private ZipStreamFactory&MockInterface $zipStreamFactory;
     private DownloadFilenameGenerator&MockInterface $filenameGenerator;
     private LoggerInterface&MockInterface $logger;
-    private StreamFactory&MockInterface $streamFactory;
+    private S3ObjectStreamFactory&MockInterface $streamFactory;
     private ZipStreamBatchArchiver $batchArchiver;
 
     private StreamInterface&MockInterface $zipFile;
@@ -47,7 +47,7 @@ final class ZipStreamBatchArchiverTest extends UnitTestCase
         $this->zipStreamFactory = Mockery::mock(ZipStreamFactory::class);
         $this->filenameGenerator = Mockery::mock(DownloadFilenameGenerator::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
-        $this->streamFactory = Mockery::mock(StreamFactory::class);
+        $this->streamFactory = Mockery::mock(S3ObjectStreamFactory::class);
 
         $this->zipFile = Mockery::mock(StreamInterface::class);
         $this->zipStream = Mockery::mock(ZipStream::class);

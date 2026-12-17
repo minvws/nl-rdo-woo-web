@@ -42,11 +42,7 @@ Login Admin
     Fill Text  id=inputEmail  ${username}
     Fill Text  id=inputPassword  ${password}
     Click  //*[@data-e2e-name="login"]
-    Parse Potential Login Error
-    ${otp} =  Get Otp  ${otp_secret}
-    Fill Text  id=auth-code  ${otp}
-    Click  //*[@data-e2e-name="check"]
-    Parse Potential Otp Error
+    Enter Otp If Asked  ${otp_secret}
     ${password_change_required} =  Get Element Count  //*[@data-e2e-name="update-password-required"]
     IF  ${password_change_required} > 0
       Fill Text  id=change_password_current_password  ${password}
@@ -56,10 +52,25 @@ Login Admin
       Success Alert Is Visible  Wachtwoord succesvol gewijzigd
       VAR  ${password} =  ${new_password}
     END
-    Get Text  //*[@id="main-nav"]  contains  Uitloggen
+    Wait For Elements State  //*[@data-e2e-name="logout-link"]  attached
     Log  Logged in as: ${username}
   END
   RETURN  ${password}
+
+Enter Otp If Asked
+  [Documentation]  The dev environment skips the 2fa step with TWO_FACTOR_ENABLED=false.
+  [Arguments]  ${otp_secret}
+  Wait For Elements State
+  ...  css=#auth-code, [data-e2e-name="login-error"], [data-e2e-name="logout-link"], [data-e2e-name="update-password-required"] >> nth=0
+  ...  attached
+  Parse Potential Login Error
+  ${otp_required} =  Get Element Count  id=auth-code
+  IF  ${otp_required} > 0
+    ${otp} =  Get Otp  ${otp_secret}
+    Fill Text  id=auth-code  ${otp}
+    Click  //*[@data-e2e-name="check"]
+    Parse Potential Otp Error
+  END
 
 Parse Potential Login Error
   ${login_error_visible} =  Get Element Count  //*[@data-e2e-name="login-error"]

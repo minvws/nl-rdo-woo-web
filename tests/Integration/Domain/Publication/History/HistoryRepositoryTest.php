@@ -14,6 +14,7 @@ use Shared\Service\HistoryService;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\History\HistoryFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\PlainDate;
 
@@ -22,6 +23,8 @@ use function array_values;
 
 final class HistoryRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private HistoryRepository $repository;
 
     private EntityManagerInterface $entityManager;

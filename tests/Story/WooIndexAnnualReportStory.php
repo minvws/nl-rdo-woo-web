@@ -9,10 +9,10 @@ use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\AnnualReport\AnnualReportMainDocumentFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Shared\ValueObject\PlainDate;
 use Symfony\Component\Uid\UuidV1;
 use Symfony\Component\Uid\UuidV6;
-use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Story;
 
 use function range;
@@ -44,7 +44,7 @@ final class WooIndexAnnualReportStory extends Story
         $this->addState('unpublishedAnnualReport', $unpublishedAnnualReport);
 
         $annualReportMainDocument = AnnualReportMainDocumentFactory::new()
-            ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
             ->create([
                 'overwrite_id' => $this->getUniqueUuid(),
                 'formalDate' => PlainDate::create('2022-01-30'),
@@ -57,7 +57,7 @@ final class WooIndexAnnualReportStory extends Story
         $annualReportAttachments = [];
         foreach (range(1, 3) as $i) {
             $annualReportAttachments[] = AnnualReportAttachmentFactory::new()
-                ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+                ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
                 ->create([
                     'overwrite_id' => $this->getUniqueUuid(),
                     'formalDate' => PlainDate::create('2022-01-21')->addDays($i),

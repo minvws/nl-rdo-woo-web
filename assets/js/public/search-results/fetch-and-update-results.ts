@@ -16,6 +16,8 @@ export const fetchAndUpdateResults = async (params: URLSearchParams) => {
     resultsElement.innerHTML = JSON.parse(data.results);
 
     return previousActiveElement as HTMLElement | null;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-empty
-  } catch (error) {}
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  } catch (error) {
+    window.location.reload();
+  }
 };

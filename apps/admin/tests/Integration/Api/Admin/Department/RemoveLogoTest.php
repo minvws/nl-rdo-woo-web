@@ -49,7 +49,7 @@ final class RemoveLogoTest extends AdminApiTestCase
     public function testRemoveLogo(): void
     {
         $user = UserFactory::new()
-            ->asSuperAdmin()
+            ->asTenantAdmin()
             ->isEnabled()
             ->create();
 
@@ -90,7 +90,7 @@ final class RemoveLogoTest extends AdminApiTestCase
     public function testRemoveLogoOnDepartmentWithoutCurrentlyHavingALogo(): void
     {
         $user = UserFactory::new()
-            ->asSuperAdmin()
+            ->asTenantAdmin()
             ->isEnabled()
             ->create();
 
@@ -117,7 +117,7 @@ final class RemoveLogoTest extends AdminApiTestCase
     public function testRemoveLogoOnNonExistingDepartment(): void
     {
         $user = UserFactory::new()
-            ->asSuperAdmin()
+            ->asTenantAdmin()
             ->isEnabled()
             ->create();
 
@@ -130,6 +130,27 @@ final class RemoveLogoTest extends AdminApiTestCase
             );
 
         self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
+    public function testRemoveLogoAsContentAdmin(): void
+    {
+        $user = UserFactory::new()
+            ->asContentAdmin()
+            ->isEnabled()
+            ->create();
+
+        $department = DepartmentFactory::createOne([
+            'name' => 'Department of Magic',
+            'fileInfo' => new FileInfo(),
+        ]);
+
+        self::createAdminApiClient($user)
+            ->request(
+                Request::METHOD_DELETE,
+                sprintf('/balie/api/department/%s/logo', $department->getId()),
+            );
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NO_CONTENT);
     }
 
     public function testRemoveLogoWithoutHavingAccess(): void

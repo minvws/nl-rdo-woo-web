@@ -51,7 +51,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testGetAllAnnualReportAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AnnualReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -70,7 +70,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AnnualReportAttachmentFactory::createOne([
             'dossier' => AnnualReportFactory::createOne([
@@ -90,7 +90,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AnnualReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -105,7 +105,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testCreateAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = AnnualReportFactory::createOne(['organisation' => $organisation]);
 
@@ -170,7 +170,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateAnnualReportAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AnnualReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -301,7 +301,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testDeleteAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AnnualReportAttachmentFactory::createOne([
             'dossier' => AnnualReportFactory::createOne([
@@ -321,7 +321,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AnnualReportFactory::createOne([
             'organisation' => $user->getOrganisation(),
@@ -338,7 +338,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testUpdateAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AnnualReportAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -381,7 +381,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingAnnualReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AnnualReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -401,7 +401,7 @@ final class AnnualReportAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateAnnualReportAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AnnualReportAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

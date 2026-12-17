@@ -8,6 +8,10 @@ inputs:
     description: Only run the Robot service, don't start the other services
     default: 'false'
     required: false
+  docs:
+    description: Build the documentation, which only the app tests need
+    default: 'true'
+    required: false
 
 runs:
   using: composite
@@ -28,8 +32,9 @@ runs:
         registry: ghcr.io
         username: ${{ github.actor }}
         password: ${{ inputs.github-token }}
-    - name: Run task setup
+    - name: Start the E2E environment
       if: ${{ inputs.robot-only != 'true' }}
       shell: bash
-      run: |
-        task setup
+      env:
+        DOCS: ${{ inputs.docs }}
+      run: task ci:e2e:up DOCS="$DOCS"

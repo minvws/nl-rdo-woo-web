@@ -9,11 +9,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Shared\Domain\Department\Department;
 use Shared\Domain\Search\Query\SearchParametersFactory;
 use Shared\Service\Search\Query\Definition\BrowseDepartmentAggregationsQueryDefinition;
+use Shared\Tests\Integration\PublicApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 #[Group('search')]
 final class BrowseDepartmentAggregationsQueryDefinitionTest extends SharedWebTestCase
 {
+    use PublicApplication;
     use QueryDefinitionTestTrait;
 
     public function testElasticQueryBuiltFromDefinition(): void

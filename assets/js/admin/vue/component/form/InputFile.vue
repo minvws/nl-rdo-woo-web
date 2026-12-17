@@ -22,7 +22,6 @@ const props = defineProps({
   },
   fileLimits: {
     type: Array,
-    required: true,
     default: () => [],
   },
   hasFormRow: {

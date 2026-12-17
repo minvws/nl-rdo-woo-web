@@ -65,9 +65,9 @@ final class DepartmentServiceTest extends UnitTestCase
         $department = Mockery::mock(DepartmentEntity::class);
 
         $this->authorizationMatrix
-            ->expects('isAuthorized')
+            ->expects('getAuthorizedMatches')
             ->with('department_landing_page', 'update')
-            ->andReturnFalse();
+            ->andReturn([]);
 
         self::assertFalse(
             $this->departmentService->userCanEditLandingpage($department),
@@ -79,14 +79,9 @@ final class DepartmentServiceTest extends UnitTestCase
         $department = Mockery::mock(DepartmentEntity::class);
 
         $this->authorizationMatrix
-            ->expects('isAuthorized')
+            ->expects('getAuthorizedMatches')
             ->with('department_landing_page', 'update')
-            ->andReturnTrue();
-
-        $this->authorizationMatrix
-            ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::ORGANISATION_ONLY)
-            ->andReturnFalse();
+            ->andReturn([[]]);
 
         self::assertTrue(
             $this->departmentService->userCanEditLandingpage($department),
@@ -98,14 +93,9 @@ final class DepartmentServiceTest extends UnitTestCase
         $department = Mockery::mock(DepartmentEntity::class);
 
         $this->authorizationMatrix
-            ->expects('isAuthorized')
+            ->expects('getAuthorizedMatches')
             ->with('department_landing_page', 'update')
-            ->andReturnTrue();
-
-        $this->authorizationMatrix
-            ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::ORGANISATION_ONLY)
-            ->andReturnTrue();
+            ->andReturn([[AuthorizationMatrixFilter::ORGANISATION_ONLY->value]]);
 
         $this->authorizationMatrix
             ->expects('getActiveOrganisation->hasDepartment')
@@ -122,19 +112,30 @@ final class DepartmentServiceTest extends UnitTestCase
         $department = Mockery::mock(DepartmentEntity::class);
 
         $this->authorizationMatrix
-            ->expects('isAuthorized')
+            ->expects('getAuthorizedMatches')
             ->with('department_landing_page', 'update')
-            ->andReturnTrue();
-
-        $this->authorizationMatrix
-            ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::ORGANISATION_ONLY)
-            ->andReturnTrue();
+            ->andReturn([[AuthorizationMatrixFilter::ORGANISATION_ONLY->value]]);
 
         $this->authorizationMatrix
             ->expects('getActiveOrganisation->hasDepartment')
             ->with($department)
             ->andReturnTrue();
+
+        self::assertTrue(
+            $this->departmentService->userCanEditLandingpage($department),
+        );
+    }
+
+    public function testUserCanEditLandingpageIsUnrestrictedWhenAnyRoleHasNoOrganisationFilter(): void
+    {
+        $department = Mockery::mock(DepartmentEntity::class);
+
+        $this->authorizationMatrix
+            ->expects('getAuthorizedMatches')
+            ->with('department_landing_page', 'update')
+            ->andReturn([[], [AuthorizationMatrixFilter::ORGANISATION_ONLY->value]]);
+
+        $this->authorizationMatrix->expects('getActiveOrganisation')->never();
 
         self::assertTrue(
             $this->departmentService->userCanEditLandingpage($department),

@@ -8,10 +8,13 @@ use Shared\Domain\Publication\Dossier\Type\Covenant\CovenantMainDocumentReposito
 use Shared\Domain\Publication\MainDocument\Command\CreateMainDocumentCommand;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantMainDocumentFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class CovenantMainDocumentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testCreate(): void
     {
         $dossier = CovenantFactory::createOne();

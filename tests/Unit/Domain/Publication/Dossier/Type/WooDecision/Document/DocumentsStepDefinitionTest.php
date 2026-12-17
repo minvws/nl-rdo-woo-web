@@ -14,6 +14,7 @@ use Shared\Domain\Publication\Dossier\Step\StepName;
 use Shared\Domain\Publication\Dossier\Type\Covenant\Covenant;
 use Shared\Domain\Publication\Dossier\Type\DossierType;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentsStepDefinition;
+use Shared\Domain\Publication\Dossier\Type\WooDecision\DossierUploadStatus;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -57,9 +58,50 @@ class DocumentsStepDefinitionTest extends UnitTestCase
         self::assertTrue($this->isStepCompleted());
     }
 
+    public function testIsCompletedReturnsTrueWhenApiDossierUploadsAreComplete(): void
+    {
+        $dossierUploadStatus = Mockery::mock(DossierUploadStatus::class);
+        $dossierUploadStatus->expects('isComplete')->andReturnTrue();
+
+        $wooDecision = Mockery::mock(WooDecision::class);
+        $wooDecision->expects('canProvideInventory')->andReturnTrue();
+        $wooDecision->expects('isCreatedByApi')->andReturnTrue();
+        $wooDecision->expects('getUploadStatus')->andReturn($dossierUploadStatus);
+
+        $documentsStepDefinition = new DocumentsStepDefinition(
+            StepName::DOCUMENTS,
+            DossierType::WOO_DECISION,
+            $this->getFaker()->word(),
+            $this->getFaker()->word(),
+        );
+
+        self::assertTrue($documentsStepDefinition->isCompleted($wooDecision, Mockery::mock(ValidatorInterface::class)));
+    }
+
+    public function testIsCompletedReturnsFalseWhenApiDossierUploadsAreIncomplete(): void
+    {
+        $dossierUploadStatus = Mockery::mock(DossierUploadStatus::class);
+        $dossierUploadStatus->expects('isComplete')->andReturnFalse();
+
+        $wooDecision = Mockery::mock(WooDecision::class);
+        $wooDecision->expects('canProvideInventory')->andReturnTrue();
+        $wooDecision->expects('isCreatedByApi')->andReturnTrue();
+        $wooDecision->expects('getUploadStatus')->andReturn($dossierUploadStatus);
+
+        $documentsStepDefinition = new DocumentsStepDefinition(
+            StepName::DOCUMENTS,
+            DossierType::WOO_DECISION,
+            $this->getFaker()->word(),
+            $this->getFaker()->word(),
+        );
+
+        self::assertFalse($documentsStepDefinition->isCompleted($wooDecision, Mockery::mock(ValidatorInterface::class)));
+    }
+
     public function testIsCompletedReturnsTrueWhenUploadsAreComplete(): void
     {
         $this->dossier->expects('canProvideInventory')->andReturnTrue();
+        $this->dossier->expects('isCreatedByApi')->andReturnFalse();
         $this->dossier->expects('hasAllExpectedUploads')->andReturnTrue();
 
         self::assertTrue($this->isStepCompleted());
@@ -68,6 +110,7 @@ class DocumentsStepDefinitionTest extends UnitTestCase
     public function testIsCompletedReturnsFalseWhenUploadsAreIncomplete(): void
     {
         $this->dossier->expects('canProvideInventory')->andReturnTrue();
+        $this->dossier->expects('isCreatedByApi')->andReturnFalse();
         $this->dossier->expects('hasAllExpectedUploads')->andReturnFalse();
         $this->dossier->expects('hasProductionReport')->andReturnTrue();
 
@@ -78,6 +121,7 @@ class DocumentsStepDefinitionTest extends UnitTestCase
     public function testIsCompletedForOptionalInventoryAndDossierStatus(DossierStatus $status, bool $expectedIsCompleted): void
     {
         $this->dossier->expects('canProvideInventory')->andReturnTrue();
+        $this->dossier->expects('isCreatedByApi')->andReturnFalse();
         $this->dossier->expects('hasAllExpectedUploads')->andReturnFalse();
         $this->dossier->expects('hasProductionReport')->andReturnFalse();
         $this->dossier->expects('isInventoryOptional')->andReturnTrue();

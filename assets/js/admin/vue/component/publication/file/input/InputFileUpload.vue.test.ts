@@ -30,7 +30,7 @@ describe('The "InputFileUpload" component', () => {
   });
 
   test('should display a message saying only one file can be uploaded when the property "displayMaxOneFileMessage" is true', () => {
-    expect(getInputFileComponent().props('helpText')).toBe(undefined);
+    expect(getInputFileComponent().props('helpText')).toBeUndefined();
     expect(getInputFileComponent(createComponent(true)).props('helpText')).toBe(
       'Je kunt maximaal 1 bestand uploaden',
     );

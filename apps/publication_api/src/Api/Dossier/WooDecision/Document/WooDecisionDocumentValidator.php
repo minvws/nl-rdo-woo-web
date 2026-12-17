@@ -74,6 +74,62 @@ readonly class WooDecisionDocumentValidator
     }
 
     /**
+     * @param iterable<int, WooDecisionDocumentRequestDto> $wooDecisionDocumentRequestDtos
+     *
+     * @throws ApiPlatformValidationException
+     */
+    public function validatePublicLinks(iterable $wooDecisionDocumentRequestDtos): void
+    {
+        $violations = [];
+        $documentsToValidate = [];
+        $externalIds = [];
+        $index = 0;
+        foreach ($wooDecisionDocumentRequestDtos as $dto) {
+            $documentIndex = $index++;
+            if (! $dto->judgement->isAlreadyPublic() || $dto->links !== []) {
+                continue;
+            }
+
+            $documentsToValidate[] = [
+                'dto' => $dto,
+                'index' => $documentIndex,
+            ];
+            $externalIds[] = $dto->externalId;
+        }
+
+        if ($documentsToValidate === []) {
+            return;
+        }
+
+        $exemptExternalIds = [];
+        foreach ($this->documentRepository->findByExternalIds($externalIds) as $document) {
+            $externalId = $document->getExternalId();
+            if ($externalId instanceof ExternalId && ! $document->arePublicLinksMandatory()) {
+                $exemptExternalIds[$externalId->__toString()] = true;
+            }
+        }
+
+        foreach ($documentsToValidate as ['dto' => $dto, 'index' => $documentIndex]) {
+            if (array_key_exists($dto->externalId->__toString(), $exemptExternalIds)) {
+                continue;
+            }
+
+            $violations[] = new ConstraintViolation(
+                'A public link is required for an already public document.',
+                null,
+                [],
+                $dto,
+                sprintf('documents[%d].links', $documentIndex),
+                $dto->links,
+            );
+        }
+
+        if ($violations !== []) {
+            throw new ApiPlatformValidationException(new ConstraintViolationList($violations));
+        }
+    }
+
+    /**
      * @param list<WooDecisionDocumentRequestDto> $dtos
      *
      * @return list<array{externalId: ExternalId, docIndex: int, refersToIndex: int}>

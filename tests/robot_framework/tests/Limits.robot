@@ -52,6 +52,7 @@ Publish A WooDecision With Max Individual Archive Size Of 5GB
 Publish A Covenant With More Than Max Nr Of Attachments
   [Documentation]  Relates to #5112. Can also be more efficient with TXT files.
   Set Browser Timeout  30s
+  Click Publications
   Publish Test Covenant  has_attachment=${True}
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Edit Details

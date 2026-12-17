@@ -9,6 +9,7 @@ use Shared\Domain\WooIndex\Producer\UnconsumedPreviousChunkGeneratorException;
 use Shared\Domain\WooIndex\Producer\Url;
 use Shared\Domain\WooIndex\Producer\UrlProducer;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use Shared\Tests\Story\WooIndexAnnualReportStory;
 use Shared\Tests\Story\WooIndexCovenantStory;
 use Shared\Tests\Story\WooIndexWooDecisionStory;
@@ -18,6 +19,8 @@ use function iterator_to_array;
 
 final class UrlProducerTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     private UrlProducer $urlProducer;
 
     protected function setUp(): void

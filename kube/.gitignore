@@ -1,1 +1,3 @@
 kubeconfig
+kubeconfig.internal
+.image-tag

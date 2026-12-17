@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Service\Inventory;
 
 use Doctrine\ORM\EntityManagerInterface;
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
 use RuntimeException;
@@ -13,6 +13,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Inventory\Inventory;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\ProductionReport\ProductionReport;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\ProductionReport\ProductionReportProcessRun;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Exception\Import\InventoryCannotBeLoadedFromStorageException;
 use Shared\Service\Inventory\InventoryService;
 use Shared\Service\Inventory\Reader\InventoryReaderFactory;
@@ -69,11 +70,11 @@ class InventoryServiceTest extends UnitTestCase
         $this->run->expects('getFileInfo->isUploaded')->andReturnTrue();
         $this->run->expects('getFileInfo->getMimetype')->andReturn($this->getFaker()->mimeType());
 
-        $stream = Utils::tryFopen('php://memory', 'r');
+        $stream = new StreamFactory(new HttpFactory())->createStream();
         $this->entityStorageService->expects('retrieveResourceEntity')->with($this->run)->andReturn($stream);
 
         $reader = Mockery::mock(InventoryReaderInterface::class);
-        $reader->expects('open')->with($stream);
+        $reader->expects('open')->with(Mockery::type('resource'));
 
         $this->readerFactory->expects('create')->andReturn($reader);
 

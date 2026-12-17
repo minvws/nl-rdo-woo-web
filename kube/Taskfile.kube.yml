@@ -6,6 +6,10 @@ env:
   K3D_CLUSTER_NAME: woo-cluster
   K3D_CONFIG: '{{ .TASKFILE_DIR }}/k3d-woo.yml'
 
+vars:
+  # The cluster's registry, see registries.create in k3d-woo.yml.
+  IMAGE_REPO: woo-registry.localhost:5050/minvws/nl-rdo-woo-web-private
+
 tasks:
   install:
     desc: Install local k3d cluster
@@ -43,6 +47,225 @@ tasks:
     cmds:
       - cmd: k3d cluster create $K3D_CLUSTER_NAME
         if: '! k3d cluster get $K3D_CLUSTER_NAME'
+      - k3d kubeconfig get $K3D_CLUSTER_NAME > '{{ .TASKFILE_DIR }}/kubeconfig'
+      # For the kube compose service, which reaches the API through the load balancer on the cluster network.
+      - >-
+        k3d kubeconfig get $K3D_CLUSTER_NAME
+        | sed -E "s#(server: )https://.*#\1https://k3d-$K3D_CLUSTER_NAME-serverlb:6443#"
+        > '{{ .TASKFILE_DIR }}/kubeconfig.internal'
+
+  build:
+    desc: Build the Woo images the local cluster runs and push them to its registry (TENANT=minvws for one tenant)
+    vars:
+      TAG:
+        sh: git describe --tags --always --dirty=-dev
+      TENANTS: '{{ .TENANT | default (.LOCAL_TENANTS | join ",") }}'
+    preconditions:
+      - sh: '[ -z "{{ .TENANT }}" ] || echo " {{ .LOCAL_TENANTS | join " " }} " | grep -q " {{ .TENANT }} "'
+        msg: 'TENANT must be one of: {{ .LOCAL_TENANTS | join ", " }}'
+      - &registry_precon
+        sh: curl -fsS -o /dev/null http://{{ splitList "/" .IMAGE_REPO | first }}/v2/
+        msg: The cluster's registry isn't running. Start the cluster with task kube:up
+    cmds:
+      # The registry has no TLS. The tag of the last build is what kube:woo:up deploys.
+      - task: :bake:bake
+        vars:
+          BAKE_TARGETS: production
+          TENANTS: '{{ .TENANTS }}'
+          VERSION: '{{ .TAG }}'
+          REPO: '{{ .IMAGE_REPO }}'
+          CLI_ARGS: --set '*.output=type=image,push=true,registry.insecure=true' {{ .CLI_ARGS }}
+      - echo '{{ .TAG }}' > '{{ .TASKFILE_DIR }}/.image-tag'
+      - 'echo "Pushed {{ .TAG }} to {{ .IMAGE_REPO }}"'
+
+  build:clamav:
+    desc: Build the ClamAV image and push it to the local cluster's registry, unless it already has this version
+    vars: &clamav_vars
+      # The tree of docker/clamav, so a commit that doesn't touch ClamAV doesn't restart it.
+      TAG:
+        sh: echo "$(git rev-parse --short=12 HEAD:docker/clamav)$(git status --porcelain -- :/docker/clamav | grep -q . && echo -dev)"
+    preconditions:
+      - *registry_precon
+    status:
+      - '[ "{{ hasSuffix "-dev" .TAG }}" = false ]'
+      - >-
+        curl -fsS -o /dev/null -H 'Accept: application/vnd.oci.image.manifest.v1+json'
+        http://{{ splitList "/" .IMAGE_REPO | first }}/v2/{{ splitList "/" .IMAGE_REPO | rest | join "/" }}/clamav/manifests/{{ .TAG }}
+    cmds:
+      - task: :bake:bake
+        vars:
+          BAKE_TARGETS: clamav
+          VERSION: '{{ .TAG }}'
+          REPO: '{{ .IMAGE_REPO }}'
+          CLI_ARGS: --set '*.output=type=image,push=true,registry.insecure=true' {{ .CLI_ARGS }}
+
+  registry:
+    desc: List the images in the local cluster's registry, with their tags, platform and size
+    cmds:
+      - task: :dc:run:kube
+        vars:
+          SUB_CMD: kube/scripts/registry-images.sh {{ .IMAGE_REPO }}
+
+  registry:prune:
+    desc: Delete the images in the local cluster's registry that aren't the last kube:build and that the cluster doesn't use (-- --yes skips the question)
+    interactive: true
+    cmds:
+      - '"{{ .TASKFILE_DIR }}/scripts/registry-prune.sh" {{ .IMAGE_REPO }} {{ .CLI_ARGS }}'
+
+  deps:up:
+    desc: Install or upgrade the backing services (Postgres, KeyDB, RabbitMQ, Elasticsearch, Tika, ClamAV, RustFS) in namespace woo-deps
+    vars: *clamav_vars
+    cmds:
+      - task: build:clamav
+      - task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            helm upgrade --install woo-deps kube/charts/woo-local-deps --namespace woo-deps --create-namespace
+            --set-json 'tenants={{ .LOCAL_TENANTS | toJson }}'
+            --set clamav.image={{ .IMAGE_REPO }}/clamav:{{ .TAG }}
+            --wait --timeout 15m
+      # A -dev tag is reused by every build of uncommitted changes, so Helm sees no change: restart to pull it again.
+      - task: :dc:run:kube
+        if: '{{ hasSuffix "-dev" .TAG }}'
+        vars:
+          SUB_CMD: >-
+            bash -c 'kubectl rollout restart deployment/clamav --namespace woo-deps
+            && kubectl rollout status deployment/clamav --namespace woo-deps --timeout 10m'
+
+  deps:down:
+    desc: Remove the backing services, with their data
+    cmds:
+      - task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            bash -c 'helm uninstall woo-deps --namespace woo-deps --ignore-not-found --wait
+            && kubectl delete namespace woo-deps --ignore-not-found'
+
+  woo:secret:
+    desc: Put the Secret with APP_SECRET and DATABASE_ENCRYPTION_KEY in the namespace of each local tenant, created once (TENANT=minvws for one)
+    vars: &woo_vars
+      TENANTS: '{{ .TENANT | default (.LOCAL_TENANTS | join " ") }}'
+      BUILT_TAG:
+        sh: cat '{{ .TASKFILE_DIR }}/.image-tag' 2>/dev/null || true
+    preconditions: &woo_precon
+      - sh: '[ -z "{{ .TENANT }}" ] || echo " {{ .LOCAL_TENANTS | join " " }} " | grep -q " {{ .TENANT }} "'
+        msg: 'TENANT must be one of: {{ .LOCAL_TENANTS | join ", " }}'
+      - sh: '[ -n "{{ .TAG | default .BUILT_TAG }}" ]'
+        msg: No image tag. Build and push the images with task kube:build, or pass TAG=
+      - sh: >-
+          for tenant in {{ .TENANTS }}; do
+          curl -fsS -o /dev/null -H 'Accept: application/vnd.oci.image.manifest.v1+json'
+          http://{{ splitList "/" .IMAGE_REPO | first }}/v2/{{ splitList "/" .IMAGE_REPO | rest | join "/" }}/admin-$tenant/manifests/{{ .TAG | default .BUILT_TAG }}
+          || exit 1; done
+        msg: 'Not every tenant has images tagged {{ .TAG | default .BUILT_TAG }} in the registry. Build them with task kube:build (see task kube:registry)'
+    cmds:
+      - for: { var: TENANTS }
+        task: :dc:run:kube
+        vars:
+          SUB_CMD: kube/scripts/woo-secret.sh {{ .ITEM }} {{ .IMAGE_REPO }}/admin-{{ .ITEM }}:{{ .TAG | default .BUILT_TAG }}
+
+  woo:up:
+    desc: Install or upgrade Woo for each local tenant (TENANT=minvws for one), with the images of the last kube:build (or TAG=)
+    vars: *woo_vars
+    preconditions: *woo_precon
+    cmds:
+      - task: woo:secret
+        vars: { TENANT: '{{ .TENANT }}', TAG: '{{ .TAG }}' }
+      # A -dev tag is reused by every build of uncommitted changes, so Helm sees no change: restart to pull it again.
+      - for: { var: TENANTS }
+        task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            bash -c 'helm upgrade --install woo-{{ .ITEM }} kube/charts/woo --namespace woo-{{ .ITEM }} --create-namespace
+            --values kube/values/k3d.yaml --set tenant={{ .ITEM }} --set image.tag={{ .TAG | default .BUILT_TAG }}
+            --set existingSecret=woo-{{ .ITEM }}-secrets --wait --timeout 15m
+            {{- if hasSuffix "-dev" (.TAG | default .BUILT_TAG) }}
+            && kubectl rollout restart deployment --namespace woo-{{ .ITEM }}
+            && kubectl rollout status deployment --namespace woo-{{ .ITEM }} --timeout 10m
+            {{- end }}'
+      - task: woo:users
+        vars: { TENANT: '{{ .TENANT }}', TOTP_SECRET: '{{ .TOTP_SECRET }}' }
+
+  woo:users:
+    desc: 'Create or update the local tenant admin <tenant>@woo.local with password "password" and the 2fa secret WOOLOCALTOTPSECRETFORTESTING2345 for each local tenant (TENANT=, TOTP_SECRET= for another 2fa secret)'
+    vars:
+      TENANTS: '{{ .TENANT | default (.LOCAL_TENANTS | join " ") }}'
+      TOTP_SECRET: '{{ .TOTP_SECRET | default "WOOLOCALTOTPSECRETFORTESTING2345" }}'
+    cmds:
+      - for: { var: TENANTS }
+        task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            kubectl exec --namespace woo-{{ .ITEM }} deploy/woo-{{ .ITEM }}-admin --
+            bin/console woopie:user:ensure {{ .ITEM }}@woo.local '{{ .ITEM }} admin' --tenant-admin --password=password
+            --totp-secret={{ .TOTP_SECRET }}
+
+  woo:down:
+    desc: Remove Woo of each local tenant (TENANT=minvws for one) and its namespace. The database, index and buckets stay in woo-deps
+    vars: *woo_vars
+    preconditions:
+      - sh: '[ -z "{{ .TENANT }}" ] || echo " {{ .LOCAL_TENANTS | join " " }} " | grep -q " {{ .TENANT }} "'
+        msg: 'TENANT must be one of: {{ .LOCAL_TENANTS | join ", " }}'
+    cmds:
+      - for: { var: TENANTS }
+        task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            bash -c 'helm uninstall woo-{{ .ITEM }} --namespace woo-{{ .ITEM }} --ignore-not-found --wait
+            && kubectl delete namespace woo-{{ .ITEM }} --ignore-not-found'
+
+  console:
+    desc: 'Run bin/console in the admin pod of a tenant, e.g. task kube:console TENANT=minvws -- woopie:user:create "<email>" "<name>" --tenant-admin'
+    requires:
+      vars:
+        - name: TENANT
+          enum:
+            ref: .LOCAL_TENANTS
+    cmds:
+      - task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            kubectl exec --stdin --tty --namespace woo-{{ .TENANT }} deploy/woo-{{ .TENANT }}-admin
+            -- bin/console
+
+  user:otp:
+    desc: Show the current 2fa code of the local tenant admin <tenant>@woo.local (TENANT=minfin for another tenant than minvws)
+    vars:
+      TENANT: '{{ .TENANT | default "minvws" }}'
+    requires:
+      vars:
+        - name: TENANT
+          enum:
+            ref: .LOCAL_TENANTS
+    cmds:
+      - task: :dc:run:kube
+        vars:
+          SUB_CMD: >-
+            kubectl exec --namespace woo-{{ .TENANT }} deploy/woo-{{ .TENANT }}-admin
+            -- bin/console woopie:user:totp-code {{ .TENANT }}@woo.local
+
+  deploy:
+    desc: Make the local cluster run the current code - cluster, images, backing services and every local tenant (TENANT=minvws for one)
+    cmds:
+      - task: up
+      - task: build
+        vars: { TENANT: '{{ .TENANT }}' }
+      - task: deps:up
+      - task: woo:up
+        vars: { TENANT: '{{ .TENANT }}' }
+
+  shell:
+    desc: Open a shell on the cluster network with helm, kubectl, kubectx and kubens
+    cmds:
+      - task: :dc:run:kube
+        vars: { SUB_CMD: bash }
+
+  lint:
+    desc: Lint the Helm charts and validate the manifests they render for every tenant (no cluster needed)
+    cmds:
+      - task: :dc:run:utils
+        vars:
+          SUB_CMD: kube/scripts/lint-charts.sh {{ .ALL_TENANTS | join " " }}
 
   ps:
     desc: List the local k3d clusters
@@ -78,4 +301,4 @@ tasks:
     cmds:
       - cmd: k3d cluster delete $K3D_CLUSTER_NAME
         if: 'k3d cluster get $K3D_CLUSTER_NAME'
-      - rm -f '{{ .TASKFILE_DIR }}/kubeconfig'
+      - rm -f '{{ .TASKFILE_DIR }}/kubeconfig' '{{ .TASKFILE_DIR }}/kubeconfig.internal'

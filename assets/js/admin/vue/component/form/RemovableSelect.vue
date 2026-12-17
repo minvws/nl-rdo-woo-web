@@ -14,8 +14,8 @@ interface Props {
   emptyLabel?: string;
   forbiddenValues?: string[];
   label: string;
-  name: string;
-  options: SelectOptions;
+  name?: string;
+  options?: SelectOptions;
   optGroups?: Optgroup[];
   value?: string;
 }

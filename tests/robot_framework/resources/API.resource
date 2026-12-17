@@ -193,6 +193,14 @@ Update Previous Request Body
   [Arguments]  ${field}  ${value}
   Set To Dictionary  ${PREVIOUS_REQUEST_BODY}  ${field}  ${value}
 
+Previous Response Should Contain Violation
+  [Documentation]    This is not unused, it's referenced from yaml files.
+  [Arguments]  ${property_path}  ${message}
+  VAR  @{violations} =  @{PREVIOUS_RESPONSE_BODY}[violations]
+  ${matches} =  Evaluate
+  ...  [v for v in $violations if v['propertyPath'] == $property_path and v['message'] == $message]
+  Should Not Be Empty  ${matches}  msg=No violation '${message}' on ${property_path}: ${violations}
+
 Add Generated Attachment To Previous Request Body
   [Documentation]    This is not unused, it's referenced from yaml files.
   ...    Placeholders like <PYTHON GUID>/<ROBOT RANDOMIZE>/<ROBOT DATE ...> are only resolved for

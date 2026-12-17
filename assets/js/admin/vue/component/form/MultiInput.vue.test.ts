@@ -125,7 +125,7 @@ describe('The "MultiInput" component', () => {
       const component = createComponent();
 
       await (component as any).setProps({ values: [] });
-      expect(getLastEmittedUpdate(component).length).toEqual(1);
+      expect(getLastEmittedUpdate(component)).toHaveLength(1);
     });
   });
 
@@ -134,7 +134,7 @@ describe('The "MultiInput" component', () => {
       const component = createComponent();
 
       await getAddButton(component).trigger('click');
-      expect(getLastEmittedUpdate(component).length).toEqual(3);
+      expect(getLastEmittedUpdate(component)).toHaveLength(3);
     });
 
     test('should have an e2e name based on the provided e2e name', async () => {
@@ -223,11 +223,11 @@ describe('The "MultiInput" component', () => {
       const component = createComponent();
 
       const lastEmittedUpdate = getLastEmittedUpdate(component);
-      expect(lastEmittedUpdate.length).toEqual(2);
+      expect(lastEmittedUpdate).toHaveLength(2);
 
       const { id } = lastEmittedUpdate[0] as any;
       await (component.vm as any).deleteItem(id);
-      expect(getLastEmittedUpdate(component).length).toEqual(1);
+      expect(getLastEmittedUpdate(component)).toHaveLength(1);
     });
   });
 

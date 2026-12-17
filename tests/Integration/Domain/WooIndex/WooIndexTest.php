@@ -17,6 +17,7 @@ use Shared\Domain\WooIndex\WooIndexNamer;
 use Shared\Domain\WooIndex\WooIndexRunOptions;
 use Shared\Domain\WooIndex\WooIndexSitemap;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use Shared\Tests\Story\DepartmentStory;
 use Shared\Tests\Story\WooIndexAnnualReportStory;
 use Shared\Tests\Story\WooIndexCovenantStory;
@@ -29,6 +30,8 @@ use function sprintf;
 
 final class WooIndexTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     private StreamHelper&MockInterface $streamHelper;
     private FilesystemOperator $wooIndexStorage;
     private WooIndexNamer $wooIndexNamer;

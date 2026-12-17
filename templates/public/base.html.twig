@@ -150,10 +150,6 @@
                         <h3 class="woo-footer-nav__title" id="page-footer-nav-1-heading">{{ 'public.footer.title.service' | trans }}</h3>
                         <ul>
                             {{ _self.footer_nav_item(path('app_contact'), 'global.footer.label.contact' | trans) }}
-                           {% if app.user %}
-                                {{ _self.footer_nav_item(path('app_admin'), 'public.footer.label.counter' | trans) }}
-                                {{ _self.footer_nav_item(path('app_logout'), 'global.logout' | trans) }}
-                            {% endif %}
                         </ul>
                     </nav>
 

@@ -5,57 +5,79 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Domain\Publication\Dossier\Admin\Action;
 
 use Mockery;
-use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shared\Domain\Publication\Dossier\Admin\Action\DeleteDossierAdminAction;
 use Shared\Domain\Publication\Dossier\Admin\Action\DossierAdminAction;
 use Shared\Domain\Publication\Dossier\DossierDispatcher;
-use Shared\Domain\Publication\Dossier\Type\Covenant\Covenant;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
+use Shared\Service\Security\Authorization\AuthorizationMatrix;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Uid\Uuid;
 
 final class DeleteDossierAdminActionTest extends UnitTestCase
 {
-    private DossierDispatcher&MockInterface $dossierDispatcher;
-    private DeleteDossierAdminAction $action;
-
-    protected function setUp(): void
-    {
-        $this->dossierDispatcher = Mockery::mock(DossierDispatcher::class);
-
-        $this->action = new DeleteDossierAdminAction(
-            $this->dossierDispatcher,
-        );
-
-        parent::setUp();
-    }
-
     public function testGetAdminAction(): void
     {
-        self::assertEquals(
-            DossierAdminAction::DELETE,
-            $this->action->getAdminAction(),
+        $action = new DeleteDossierAdminAction(
+            Mockery::mock(DossierDispatcher::class),
+            Mockery::mock(AuthorizationMatrix::class),
         );
+
+        self::assertEquals(DossierAdminAction::DELETE, $action->getAdminAction());
     }
 
-    public function testSupports(): void
+    #[DataProvider('supportsProvider')]
+    public function testSupports(bool $isAuthorized): void
     {
-        self::assertTrue($this->action->supports(Mockery::mock(WooDecision::class)));
-        self::assertTrue($this->action->supports(Mockery::mock(Covenant::class)));
+        $authorizationMatrix = Mockery::mock(AuthorizationMatrix::class);
+        $authorizationMatrix->expects('isAuthorized')
+            ->with('dossier', 'delete')
+            ->andReturn($isAuthorized);
+
+        $action = new DeleteDossierAdminAction(
+            Mockery::mock(DossierDispatcher::class),
+            $authorizationMatrix,
+        );
+
+        self::assertSame($isAuthorized, $action->supports(Mockery::mock(WooDecision::class)));
+    }
+
+    /**
+     * @return array<string, array{isAuthorized: bool}>
+     */
+    public static function supportsProvider(): array
+    {
+        return [
+            'authorized' => ['isAuthorized' => true],
+            'not authorized' => ['isAuthorized' => false],
+        ];
     }
 
     public function testNeedsConfirmation(): void
     {
-        self::assertTrue($this->action->needsConfirmation());
+        $action = new DeleteDossierAdminAction(
+            Mockery::mock(DossierDispatcher::class),
+            Mockery::mock(AuthorizationMatrix::class),
+        );
+
+        self::assertTrue($action->needsConfirmation());
     }
 
     public function testExecute(): void
     {
+        $dossierId = Uuid::v6();
+
         $dossier = Mockery::mock(WooDecision::class);
-        $dossier->expects('getId')->andReturn($dossierId = Uuid::v6());
+        $dossier->expects('getId')->andReturn($dossierId);
 
-        $this->dossierDispatcher->expects('dispatchDeleteDossierCommand')->with($dossierId, true);
+        $dossierDispatcher = Mockery::mock(DossierDispatcher::class);
+        $dossierDispatcher->expects('dispatchDeleteDossierCommand')->with($dossierId, true);
 
-        $this->action->execute($dossier);
+        $action = new DeleteDossierAdminAction(
+            $dossierDispatcher,
+            Mockery::mock(AuthorizationMatrix::class),
+        );
+
+        $action->execute($dossier);
     }
 }

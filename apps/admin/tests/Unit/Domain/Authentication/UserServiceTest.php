@@ -10,10 +10,12 @@ use Mockery;
 use Mockery\MockInterface;
 use Psr\Log\LoggerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
+use Shared\Service\Security\AssignableRoles;
 use Shared\Service\Security\Event\UserDisableEvent;
 use Shared\Service\Security\Event\UserEnableEvent;
 use Shared\Service\Security\Event\UserResetEvent;
 use Shared\Service\Security\Event\UserUpdatedEvent;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
 use Shared\Service\Security\UserRepository;
 use Shared\Tests\Unit\UnitTestCase;
@@ -32,6 +34,7 @@ class UserServiceTest extends UnitTestCase
     private EventDispatcherInterface&MockInterface $eventDispatcher;
     private TokenStorageInterface&MockInterface $tokenStorage;
     private PasswordGenerator&MockInterface $passwordGenerator;
+    private AssignableRoles&MockInterface $assignableRoles;
     private UserService $service;
 
     protected function setUp(): void
@@ -45,6 +48,7 @@ class UserServiceTest extends UnitTestCase
         $this->eventDispatcher = Mockery::mock(EventDispatcherInterface::class);
         $this->tokenStorage = Mockery::mock(TokenStorageInterface::class);
         $this->passwordGenerator = Mockery::mock(PasswordGenerator::class);
+        $this->assignableRoles = Mockery::mock(AssignableRoles::class);
 
         $this->service = new UserService(
             $this->userRepository,
@@ -54,6 +58,7 @@ class UserServiceTest extends UnitTestCase
             $this->tokenStorage,
             $this->eventDispatcher,
             $this->passwordGenerator,
+            $this->assignableRoles,
         );
     }
 
@@ -67,7 +72,10 @@ class UserServiceTest extends UnitTestCase
 
     public function testUpdateRoles(): void
     {
-        $roles = ['FOO', 'BAR'];
+        $roles = [
+            $this->getFaker()->randomEnum(Role::class)->value,
+            $this->getFaker()->randomEnum(Role::class)->value,
+        ];
 
         $oldUser = Mockery::mock(User::class);
 
@@ -77,7 +85,8 @@ class UserServiceTest extends UnitTestCase
         $updatedUser->expects('setRoles')->with($roles);
 
         $actor = Mockery::mock(User::class);
-        $actor->expects('getRoles')->andReturn($roles);
+
+        $this->assignableRoles->expects('getRoles')->andReturn($roles);
 
         $this->userRepository->expects('save')->with($updatedUser, true);
 
@@ -134,6 +143,52 @@ class UserServiceTest extends UnitTestCase
         ));
 
         $this->service->enable($user, $actor);
+    }
+
+    public function testSetCredentials(): void
+    {
+        $userId = Uuid::v6();
+        $user = Mockery::mock(User::class);
+        $user->expects('setPassword')->with('hash');
+        $user->expects('setChangepwd')->with(false);
+        $user->expects('setMfaToken')->with('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+        $user->expects('getId')->andReturn($userId);
+
+        $this->passwordHasher->expects('hashPassword')->with($user, 'password')->andReturn('hash');
+        $this->userRepository->expects('save')->with($user, true);
+        $this->logger->expects('info')->with('User credentials set', ['user' => $userId]);
+        $this->tokenStorage->expects('getToken')->andReturnNull();
+        $this->eventDispatcher->expects('dispatch')
+            ->with(Mockery::on(
+                static function (UserResetEvent $event) use ($user): bool {
+                    self::assertEquals($user, $event->user);
+                    self::assertNull($event->actor);
+                    self::assertTrue($event->resetPassword);
+                    self::assertTrue($event->resetTwoFactorAuth);
+
+                    return true;
+                },
+            ));
+
+        $this->service->setCredentials($user, 'password', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+    }
+
+    public function testSetCredentialsKeepsTheTotpSecret(): void
+    {
+        $user = Mockery::mock(User::class);
+        $user->expects('setPassword')->with('hash');
+        $user->expects('setChangepwd')->with(false);
+        $user->expects('setMfaToken')->never();
+        $user->expects('getId')->andReturn(Uuid::v6());
+
+        $this->passwordHasher->expects('hashPassword')->with($user, 'password')->andReturn('hash');
+        $this->userRepository->expects('save')->with($user, true);
+        $this->logger->expects('info');
+        $this->tokenStorage->expects('getToken')->andReturnNull();
+        $this->eventDispatcher->expects('dispatch')
+            ->with(Mockery::on(static fn (UserResetEvent $event): bool => ! $event->resetTwoFactorAuth));
+
+        $this->service->setCredentials($user, 'password');
     }
 
     public function testResetPassword(): void

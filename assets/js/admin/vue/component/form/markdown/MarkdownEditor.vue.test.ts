@@ -259,6 +259,29 @@ describe('The "MarkdownEditor" component', () => {
         '- List item 1 of a bullet list\n\n- List item 2 of a bullet list',
       );
     });
+
+    test('should separate a new bullet list from the line above it by an empty line when the cursor is on a line without a list', async () => {
+      const firstLineComponent = createComponent('Some text');
+      selectRange(firstLineComponent, 'Some text'.length);
+      await toggleBulletList(firstLineComponent);
+      expect(getTextareaValue(firstLineComponent)).toBe('- Some text');
+
+      const emptyLineBeforeMarkdown = 'Some text\n\nAnother line';
+      const emptyLineBeforeComponent = createComponent(emptyLineBeforeMarkdown);
+      selectRange(emptyLineBeforeComponent, emptyLineBeforeMarkdown.length);
+      await toggleBulletList(emptyLineBeforeComponent);
+      expect(getTextareaValue(emptyLineBeforeComponent)).toBe(
+        'Some text\n\n- Another line',
+      );
+
+      const textBeforeMarkdown = 'Some text\nAnother line';
+      const textBeforeComponent = createComponent(textBeforeMarkdown);
+      selectRange(textBeforeComponent, textBeforeMarkdown.length);
+      await toggleBulletList(textBeforeComponent);
+      expect(getTextareaValue(textBeforeComponent)).toBe(
+        'Some text\n\n- Another line',
+      );
+    });
   });
 
   test('should support adding a link', async () => {

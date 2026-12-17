@@ -12,8 +12,8 @@ import {
 import type { PublicationFileTypes } from '../interface';
 
 interface Props {
-  options: PublicationFileTypes;
-  value: string;
+  options?: PublicationFileTypes;
+  value?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {

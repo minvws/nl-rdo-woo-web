@@ -28,8 +28,8 @@
                 <ul>
                     {% for attachment in requestForAdviceOrPolicyDocument %}
                         <li class="pt-0.5">
-                            <twig:Admin:DownloadFile
-                                href="{{ attachment.downloadUrl }}"
+                            <twig:Admin:FileLink
+                                href="{{ path('app_admin_dossier_attachment', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, attachmentId: attachment.id}) }}"
                                 mimeType="{{ attachment.mimeType }}"
                                 text="{{ attachment.name }}"
                             />
@@ -44,8 +44,8 @@
                 <ul>
                     {% for attachment in filteredAttachments %}
                         <li class="pt-0.5">
-                            <twig:Admin:DownloadFile
-                                href="{{ attachment.downloadUrl }}"
+                            <twig:Admin:FileLink
+                                href="{{ path('app_admin_dossier_attachment', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, attachmentId: attachment.id}) }}"
                                 mimeType="{{ attachment.mimeType }}"
                                 text="{{ attachment.name }}"
                             />

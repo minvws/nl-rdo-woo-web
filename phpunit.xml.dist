@@ -53,7 +53,6 @@
             <directory>apps/admin/src</directory>
             <directory>apps/public/src</directory>
             <directory>apps/publication_api/src</directory>
-            <directory>apps/shared/src</directory>
             <directory>apps/worker/src</directory>
         </include>
         <exclude>

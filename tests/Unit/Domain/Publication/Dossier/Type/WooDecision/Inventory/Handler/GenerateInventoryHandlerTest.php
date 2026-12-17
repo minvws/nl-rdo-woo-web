@@ -11,9 +11,9 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Inventory\Command\Generat
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inventory\Handler\GenerateInventoryHandler;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecisionRepository;
-use Shared\Service\Inventory\Sanitizer\DataProvider\InventoryDataProviderFactory;
-use Shared\Service\Inventory\Sanitizer\DataProvider\WooDecisionInventoryDataProvider;
-use Shared\Service\Inventory\Sanitizer\InventorySanitizer;
+use Shared\Service\Inventory\Generator\DataProvider\InventoryDataProviderFactory;
+use Shared\Service\Inventory\Generator\DataProvider\WooDecisionInventoryDataProvider;
+use Shared\Service\Inventory\Generator\InventoryGenerator;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Uid\Uuid;
 
@@ -22,7 +22,7 @@ class GenerateInventoryHandlerTest extends UnitTestCase
     private WooDecisionRepository&MockInterface $wooDecisionRepository;
     private InventoryDataProviderFactory&MockInterface $inventoryDataProviderFactory;
     private LoggerInterface&MockInterface $logger;
-    private InventorySanitizer&MockInterface $inventorySanitizer;
+    private InventoryGenerator&MockInterface $inventoryGenerator;
     private GenerateInventoryHandler $handler;
 
     protected function setUp(): void
@@ -30,13 +30,13 @@ class GenerateInventoryHandlerTest extends UnitTestCase
         $this->wooDecisionRepository = Mockery::mock(WooDecisionRepository::class);
         $this->inventoryDataProviderFactory = Mockery::mock(InventoryDataProviderFactory::class);
         $this->logger = Mockery::mock(LoggerInterface::class);
-        $this->inventorySanitizer = Mockery::mock(InventorySanitizer::class);
+        $this->inventoryGenerator = Mockery::mock(InventoryGenerator::class);
 
         $this->handler = new GenerateInventoryHandler(
             $this->wooDecisionRepository,
             $this->inventoryDataProviderFactory,
             $this->logger,
-            $this->inventorySanitizer,
+            $this->inventoryGenerator,
         );
     }
 
@@ -67,7 +67,7 @@ class GenerateInventoryHandlerTest extends UnitTestCase
 
         $this->inventoryDataProviderFactory->expects('forWooDecision')->with($dossier)->andReturn($dataProvider);
 
-        $this->inventorySanitizer->expects('generateSanitizedInventory')->with($dataProvider);
+        $this->inventoryGenerator->expects('generate')->with($dataProvider);
 
         $this->handler->__invoke($message);
     }

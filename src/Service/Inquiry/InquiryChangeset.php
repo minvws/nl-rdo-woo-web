@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Shared\Service\Inquiry;
 
 use Shared\Domain\Organisation\Organisation;
-use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Symfony\Component\Uid\Uuid;
 use Webmozart\Assert\Assert;
 
@@ -43,14 +42,6 @@ class InquiryChangeset
 
         $inquiryNumbersToAdd = $updatedInquiryNumbers->getExtraValuesComparedToInput($currentInquiryNumbers);
         $this->addActionForInquiries($documentInquiryNumbers->documentId, self::ADD_DOCUMENTS, $inquiryNumbersToAdd);
-    }
-
-    public function addInquiryNumbersForDossier(WooDecision $dossier, InquiryNumbers $updatedInquiryNumbers): void
-    {
-        $currentInquiryNumbers = InquiryNumbers::forWooDecision($dossier);
-
-        $inquiryNumbersToAdd = $updatedInquiryNumbers->getExtraValuesComparedToInput($currentInquiryNumbers);
-        $this->addActionForInquiries($dossier->getId(), self::ADD_DOSSIERS, $inquiryNumbersToAdd);
     }
 
     private function addActionForInquiries(Uuid $id, string $action, InquiryNumbers $inquiryNumbers): void

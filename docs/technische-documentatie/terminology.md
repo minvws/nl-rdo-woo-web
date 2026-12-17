@@ -15,12 +15,14 @@ the code is English and the interface is Dutch.
   <dt>application id</dt>
   <dd>which of the applications an instance runs as: <code>admin</code>, <code>public</code>, <code>publication_api</code>, <code>worker</code> or <code>shared</code>. Replaced the older <code>APP_MODE</code>.</dd>
 
-  <dt>organisation / governing body (bestuursorgaan)</dt>
-  <dd>the government body responsible for a publication and the unit a user, dossier, inquiry and subject belongs to within a tenant.
-      Most authorization rules are scoped to it.</dd>
+  <dt>organisation (organisatie)</dt>
+  <dd>the Balie-only context users work and publish from. Users, dossiers, inquiries, subjects and the prefix belong to one
+      within a tenant, and most authorization rules are scoped to it. Never shown on the public website.</dd>
 
-  <dt>department</dt>
-  <dd>a government department (ministerie). An organisation has one or more, and a dossier is attributed to one or more.</dd>
+  <dt>department / governing body (bestuursorgaan)</dt>
+  <dd>the government body a publication is made for and that is responsible for it. Shown on the public website, used as a
+      search filter and has its own landing page. An organisation can publish on behalf of one or more departments, a
+      department can be linked to several organisations, and a dossier is attributed to one or more.</dd>
 
   <dt>publication / dossier</dt>
   <dd>a published body of information on one topic. "Dossier" is the term used throughout the code; "publication" is thegeneral term used in the interface for publishing information on the platform. Every dossier has a publication type.</dd>
@@ -104,6 +106,11 @@ the code is English and the interface is Dutch.
   <dd>the document list, containing a selection of production-report columns, that the platform generates and offers for download on the public site.
       Derived from the production report. The two are routinely confused: the production report goes in,
       the inventory comes out.</dd>
+
+  <dt>dossier number (referentienummer)</dt>
+  <dd>the number that identifies a dossier, unique in combination with the document prefix. It is <code>dossierNumber</code> in the code
+      and the Publication API, and "referentienummer" in the interface, for every publication type. Not to be confused with
+      <code>internalReference</code>: "Interne referentie" on a dossier, "Referentienummer bestand" on a main document or attachment.</dd>
 
   <dt>document prefix</dt>
   <dd>the short code that scopes dossier numbers within an organisation. It is not no longer a separate part of a document number.</dd>

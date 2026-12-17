@@ -12,7 +12,7 @@
         <h1 class="bhr-title-sm mb-8">{{ page_title }}</h1>
 
         <form method="POST" action="{{ path('app_login') }}" novalidate>
-            {% if app.user and is_granted('ROLE_BALIE')%}
+            {% if app.user and matrix_has_permission('balie.read') %}
                 <twig:Admin:Alert type="info">
                     {{ 'global.signed_in_as' | trans({'name': app.user.name|default('unknown user')}) }}.
                     <a class="bhr-a" href="{{ path('app_logout') }}">{{ 'global.logout' | trans() }}</a>

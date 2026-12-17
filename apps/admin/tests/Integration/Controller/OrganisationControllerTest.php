@@ -25,7 +25,7 @@ final class OrganisationControllerTest extends AdminWebTestCase
         parent::setUp();
 
         $this->client = static::createClient();
-        $this->client->loginUser(UserFactory::new()->asSuperAdmin()->isEnabled()->create(), 'balie');
+        $this->client->loginUser(UserFactory::new()->asTenantAdmin()->isEnabled()->create(), 'balie');
     }
 
     public function testModifyShowsAnEditablePrefixWhenTheOrganisationHasNoDossiers(): void

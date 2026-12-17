@@ -7,13 +7,12 @@ namespace Shared\Domain\Ingest\Process\Pdf;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Ingest\IngestDispatcher;
+use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Service\Worker\Pdf\Extractor\PagecountExtractor;
 use Shared\Service\Worker\PdfProcessor;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Webmozart\Assert\Assert;
-
-use function is_null;
 
 /**
  * Ingest a PDF file into the system. It will extract all pages from the pdf and emits a message for each page.
@@ -33,7 +32,7 @@ final readonly class IngestPdfHandler
     public function __invoke(IngestPdfCommand $message): void
     {
         $entity = $this->doctrine->getRepository($message->getEntityClass())->find($message->getEntityId());
-        if (is_null($entity)) {
+        if ($entity === null) {
             $this->logger->warning('No entity found in IngestPdfHandler', [
                 'id' => $message->getEntityId()->toRfc4122(),
                 'class' => $message->getEntityClass(),
@@ -42,7 +41,6 @@ final readonly class IngestPdfHandler
             return;
         }
 
-        /** @var EntityWithFileInfo $entity */
         Assert::isInstanceOf($entity, EntityWithFileInfo::class);
 
         if (! $entity->getFileInfo()->isUploaded()) {
@@ -58,8 +56,7 @@ final readonly class IngestPdfHandler
 
         $this->ensurePageCountIsSet($entity);
 
-        // Process document and store in elastic as a whole, including extracted metadata
-        $this->processor->processEntity($entity);
+        $this->processor->processEntity($entity, forceRefresh: $entity instanceof Document && $message->getForceRefresh());
 
         // Go and ingest all pages in the document
         for ($pageNr = 1; $pageNr <= $entity->getFileInfo()->getPageCount(); $pageNr++) {

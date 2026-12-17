@@ -9,6 +9,7 @@ use Override;
 use Shared\Domain\Publication\Attachment\Enum\AttachmentLanguage;
 use Shared\Domain\Publication\Dossier\Type\RequestForAdvice\RequestForAdviceMainDocument;
 use Shared\Tests\Factory\FileInfoFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -42,7 +43,7 @@ final class RequestForAdviceMainDocumentFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this;
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public static function class(): string

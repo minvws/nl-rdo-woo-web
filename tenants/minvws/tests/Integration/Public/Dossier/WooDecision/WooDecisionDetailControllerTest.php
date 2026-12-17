@@ -52,7 +52,7 @@ final class WooDecisionDetailControllerTest extends MinVwsWebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertStringContainsString(
-            sprintf('Besluitnummer aangepast van %s naar %s', $oldDossierNumber, $newDossierNumber),
+            sprintf('Referentienummer aangepast van %s naar %s', $oldDossierNumber, $newDossierNumber),
             (string) $client->getResponse()->getContent(),
         );
     }

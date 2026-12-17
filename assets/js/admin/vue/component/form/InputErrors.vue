@@ -10,10 +10,10 @@ import { computed } from 'vue';
 import ErrorMessages from './ErrorMessages.vue';
 
 interface Props {
-  errors: InputValidationErrors;
+  errors?: InputValidationErrors;
   inputId: string;
   validatorMessages?: ValidatorMessages;
-  value?: InputValueType;
+  value?: Exclude<InputValueType, undefined>;
 }
 
 const props = withDefaults(defineProps<Props>(), {

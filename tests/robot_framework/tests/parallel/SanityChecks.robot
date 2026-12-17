@@ -125,7 +125,7 @@ Get Public Main Nav Links
   RETURN  ${links}
 
 Get Admin Main Nav Links
-  ${elements} =  Browser.Get Elements  //nav[@id="main-nav"]//a[starts-with(@data-e2e-name,'nav-')]
+  ${elements} =  Browser.Get Elements  //*[@data-e2e-name="main-nav"]//a[starts-with(@data-e2e-name,'nav-')]
   VAR  @{links} =  @{EMPTY}
   FOR  ${element}  IN  @{elements}
     ${href} =  Get Attribute  ${element}  href

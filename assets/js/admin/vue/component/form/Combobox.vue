@@ -19,7 +19,7 @@ interface Props {
   maxLength?: number;
   minLength?: number;
   name?: string;
-  options: string[];
+  options?: string[];
   value?: string;
 }
 

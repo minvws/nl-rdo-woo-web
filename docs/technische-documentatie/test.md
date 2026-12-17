@@ -67,9 +67,9 @@ Make sure Woo is running locally. Read the [development_install](development_ins
 
 ### General setup
 
-All tests are run under a user called Robot Admin, which has 'super admin' rights, username `email@example.org` and
-password `IkLoopNooitVastVandaag`. The password is fixed and committed, as `ADMIN_PASSWORD` in
-`tests/robot_framework/envs/.env.rf.{local,docker}.{minvws,minfin}`. The OTP secret is generated per tenant.
+All tests are run under a user called Robot Admin, which has 'tenant admin' rights, username `email@example.org` and
+password `IkLoopNooitVastVandaag`. The password and the OTP secret `WOOLOCALTOTPSECRETFORTESTING2345` are fixed and
+committed, as `ADMIN_PASSWORD` and `ADMIN_SECRET` in `tests/robot_framework/envs/.env.rf.{local,docker}.{minvws,minfin}`.
 
 The creation of this user is handled by:
 
@@ -77,23 +77,34 @@ The creation of this user is handled by:
 task rf:init
 ```
 
-That does three things for the `minvws` tenant (pass `tenant=minfin` to set up minfin instead; the `rf:local:run*` and
+That does two things for the `minvws` tenant (pass `tenant=minfin` to set up minfin instead; the `rf:local:run*` and
 `rf:docker:run*` tasks pass their own `tenant` through):
 
 1. loads the E2E fixtures;
-2. runs `woopie:user:create`, which generates a **temporary** password and an OTP secret, and writes them to
-   `secrets/.temp_password` and `secrets/.otp_secret_<tenant>`;
-3. runs the `first-login` suite (`tests/sequential/00__Setup.robot`), which logs in with that temporary password,
-   changes it to `ADMIN_PASSWORD`, and deletes `secrets/.temp_password`.
+2. runs `woopie:user:ensure`, which creates the user, or updates it when it exists, with `ADMIN_PASSWORD` as a password
+   that doesn't have to be changed, and `ADMIN_SECRET` as the OTP secret. The user is both tenant admin and platform
+   admin: most suites need tenant admin, and `Wait For Queue To Empty` needs platform admin for the RabbitMQ stats on
+   `/stats`.
 
-So the temporary password is transient; from that point on everything logs in with the fixed one. Only the OTP secrets
-survive, in `secrets/.otp_secret_<tenant>`. The `secrets/` directory is gitignored.
+It also creates a Robot Admin for every other pabot process, `email+worker1@example.org` up to
+`email+worker7@example.org`, with the same password and OTP secret. `PABOT_PROCESSES` in `tests/robot_framework/Taskfile.rf.yml`
+sets both their number and the `--processes` of every pabot run. Each pabot process logs in with its own Robot Admin,
+picked by `${PABOTEXECUTIONPOOLID}`, because the login throttling counts every login and 2fa attempt per user while it
+is in progress: eight processes logging in as the same user at once run into its limit of 3.
+
+Because the OTP secret never changes, you only add it to an authenticator app once, and that entry works for both tenants
+and after every reset. The forced password change at the first login is covered by the suites that create users through
+the admin, with `Create New User` in `resources/AccessControl.resource`.
 
 Test users that the suites create for other roles get the same fixed password, through the `${new_password}` default on
 the `Login Admin` keyword in `resources/Admin.resource`.
 
-`task rf:init` is a no-op once the tenant's OTP secret file exists, and it is called automatically by the `rf:local:run*`
-tasks. It also disables the Symfony debug toolbar by setting `ENABLE_TOOLBAR=false` in `.env.dev.local`.
+`Login Admin` only enters an OTP code when the admin asks for one, so the `rf:local:run*` tasks also work with
+`TWO_FACTOR_ENABLED=false` in your `.env.dev.local`. The `rf:docker:run*` tasks swap that file for `.env.e2e` while they
+run, so they always log in with 2FA.
+
+`task rf:init` is a no-op once the Robot Admin of the last pabot process has `ADMIN_SECRET` as its OTP secret and the
+platform admin role in the tenant's database. It is called by the `rf:local:run*` tasks. It also disables the Symfony debug toolbar by setting `ENABLE_TOOLBAR=false` in `.env.dev.local`.
 
 If you ever need an OTP code to login manually, use either of the following command:
 
@@ -145,7 +156,7 @@ tests/robot_framework/envs/.env.rf.acc.minfin
 ```
 
 These are gitignored (`envs/.env.rf.test.*` and `envs/.env.rf.acc.*`). Use the committed
-`envs/.env.rf.local.minvws` as a template — the format is identical, with three extra keys that only the test and acc
+`envs/.env.rf.local.minvws` as a template — the format is identical, with two extra keys that only the test and acc
 environments use:
 
 ```bash
@@ -165,11 +176,8 @@ HTACCESS_PASSWORD=
 
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
-ADMIN_SECRET=       # test and acc only: the OTP secret
+ADMIN_SECRET=       # the OTP secret
 ```
-
-Locally and in docker the OTP secret is read from `secrets/.otp_secret_<tenant>` instead, which is why `ADMIN_SECRET`
-does not appear in the committed env files.
 
 Values starting with `./` or `../` are resolved to absolute paths by `libraries/tenants.py`, against
 `tests/robot_framework/` when running in the robot container (where the certificates are mounted) and against the repo

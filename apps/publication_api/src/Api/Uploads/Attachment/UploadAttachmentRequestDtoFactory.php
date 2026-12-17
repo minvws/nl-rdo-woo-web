@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace PublicationApi\Api\Uploads\Attachment;
 
-use GuzzleHttp\Psr7\Utils;
+use Psr\Http\Message\StreamFactoryInterface;
 use PublicationApi\Api\ExternalIdFactory;
 use PublicationApi\Api\UuidFactory;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 
 #[AsController]
-final class UploadAttachmentRequestDtoFactory
+final readonly class UploadAttachmentRequestDtoFactory
 {
+    public function __construct(
+        private StreamFactoryInterface $streamFactory,
+    ) {
+    }
+
     public function __invoke(
         Request $request,
         string $organisationId,
@@ -20,7 +25,7 @@ final class UploadAttachmentRequestDtoFactory
         string $attachmentExternalId,
     ): UploadAttachmentRequestDto {
         return new UploadAttachmentRequestDto(
-            Utils::streamFor($request->getContent(asResource: true)),
+            $this->streamFactory->createStreamFromResource($request->getContent(asResource: true)),
             UuidFactory::create($organisationId),
             ExternalIdFactory::create($dossierExternalId),
             ExternalIdFactory::create($attachmentExternalId),

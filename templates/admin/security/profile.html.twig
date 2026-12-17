@@ -7,28 +7,9 @@
 
 {% block body %}
     <div class="bhr-container bhr-container--sm">
-        <h1 class="bhr-title-lg mb-10">{{'admin.account.profile' | trans() }}</h1>
+        <h1 class="bhr-title mb-10">{{'admin.account.profile' | trans() }}</h1>
 
         <div class="bhr-card">
-            {% include 'admin/shared/flash-messages.html.twig' %}
-
-            <h2 class="bhr-title mb-8" data-e2e-name="update-password-required">{{ 'admin.account.update_password' | trans() }}</h1>
-
-            <div class="bhr-content text-lg mb-8" id="password-instructions">
-                <p>{{ 'admin.account.password_requirements.explanation' | trans() }}</p>
-                <ul>
-                    <li>{{ 'admin.account.password_requirements.req1' | trans() }}</li>
-                    <li>{{ 'admin.account.password_requirements.req2' | trans() }}</li>
-                    <li>{{ 'admin.account.password_requirements.req3' | trans() }}</li>
-                    <li>{{ 'admin.account.password_requirements.req4' | trans() }}</li>
-                </ul>
-            </div>
-
-            {{ form(form) }}
-
-        </div>
-
-        <div class="bhr-card mt-10">
             <h2 class="bhr-title mb-8">{{ 'admin.account.details' | trans() }}</h2>
 
             <dl class="text-lg">
@@ -52,6 +33,25 @@
                     {{ user.email }}
                 </twig:Admin:Definition>
             </dl>
+        </div>
+
+        <div class="bhr-card mt-10">
+            {% include 'admin/shared/flash-messages.html.twig' %}
+
+            <h2 class="bhr-title mb-8" data-e2e-name="update-password-required">{{ 'admin.account.update_password' | trans() }}</h1>
+
+            <div class="bhr-content text-lg mb-8" id="password-instructions">
+                <p>{{ 'admin.account.password_requirements.explanation' | trans() }}</p>
+                <ul>
+                    <li>{{ 'admin.account.password_requirements.req1' | trans() }}</li>
+                    <li>{{ 'admin.account.password_requirements.req2' | trans() }}</li>
+                    <li>{{ 'admin.account.password_requirements.req3' | trans() }}</li>
+                    <li>{{ 'admin.account.password_requirements.req4' | trans() }}</li>
+                </ul>
+            </div>
+
+            {{ form(form) }}
+
         </div>
     </div>
 {% endblock %}

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Domain\Ingest\Content\Extractor\Tika;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
-use Psr\Http\Message\StreamInterface;
 use Shared\Domain\Ingest\Content\ContentExtractLogContext;
 use Shared\Domain\Ingest\Content\Extractor\ContentExtractorKey;
 use Shared\Domain\Ingest\Content\Extractor\Tika\TikaExtractor;
@@ -15,6 +14,7 @@ use Shared\Domain\Ingest\Content\Extractor\Tika\TikaService;
 use Shared\Domain\Ingest\Content\FileReferenceInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Publication\FileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Uid\Uuid;
 
@@ -22,12 +22,14 @@ final class TikaExtractorTest extends UnitTestCase
 {
     private TikaService&MockInterface $tikaService;
     private TikaExtractor $extractor;
+    private StreamFactory $streamFactory;
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->tikaService = Mockery::mock(TikaService::class);
+        $this->streamFactory = new StreamFactory(new HttpFactory());
         $this->extractor = new TikaExtractor($this->tikaService);
     }
 
@@ -40,7 +42,7 @@ final class TikaExtractorTest extends UnitTestCase
         $entity->expects('getFileInfo')->andReturn($fileInfo);
         $entity->expects('getId')->andReturn($id = Uuid::v6());
 
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = $this->streamFactory->createStream();
 
         $fileReference = Mockery::mock(FileReferenceInterface::class);
         $fileReference->expects('getStream')->andReturn($source);
@@ -48,9 +50,7 @@ final class TikaExtractorTest extends UnitTestCase
         $this->tikaService
             ->expects('extract')
             ->with(
-                Mockery::on(static function (StreamInterface $stream) use ($source): bool {
-                    return $stream->detach() === $source;
-                }),
+                $source,
                 $mimeType,
                 Mockery::on(
                     static function (ContentExtractLogContext $context) use ($id): bool {
@@ -68,7 +68,7 @@ final class TikaExtractorTest extends UnitTestCase
         );
     }
 
-    public function testGetContentReturnsEmptyStringWhenTikaReturnsNoContent(): void
+    public function testGetContentReturnsEmptyStringWhenTikaFails(): void
     {
         $fileInfo = Mockery::mock(FileInfo::class);
         $fileInfo->expects('getNormalizedMimeType')->andReturn($this->getFaker()->mimeType());
@@ -78,10 +78,10 @@ final class TikaExtractorTest extends UnitTestCase
         $entity->expects('getId')->andReturn(Uuid::v6());
 
         $fileReference = Mockery::mock(FileReferenceInterface::class);
-        $fileReference->expects('getStream')->andReturn(Utils::tryFopen('php://memory', 'r'));
+        $fileReference->expects('getStream')->andReturn($this->streamFactory->createStream());
 
         $tikaService = Mockery::mock(TikaService::class);
-        $tikaService->expects('extract')->andReturn([]);
+        $tikaService->expects('extract')->andReturnNull();
 
         $extractor = new TikaExtractor($tikaService);
 

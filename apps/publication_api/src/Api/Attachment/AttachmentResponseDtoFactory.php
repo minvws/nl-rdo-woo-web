@@ -14,7 +14,7 @@ use Shared\Domain\Publication\Attachment\Entity\EntityWithAttachments;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\Dossier\DossierUrlGenerator;
 use Shared\Domain\Publication\Dossier\FileProvider\DossierFileType;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 
 use function array_map;
 use function array_values;
@@ -25,7 +25,7 @@ readonly class AttachmentResponseDtoFactory
         private ApiUrlGenerator $apiUrlGenerator,
         private AttachmentUploadStatusService $attachmentUploadStatusService,
         private DossierUrlGenerator $dossierUrlGenerator,
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
     ) {
     }
 
@@ -76,7 +76,7 @@ readonly class AttachmentResponseDtoFactory
             );
             $linkCollection->set(
                 LinkCollection::FILE,
-                new Link($this->publicUrlGenerator->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
+                new Link($this->publicUrlBuilder->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
                     'documentPrefix' => $dossier->getDocumentPrefix(),
                     'dossierNumber' => $dossier->getDossierNumber(),
                     'type' => DossierFileType::ATTACHMENT->value,

@@ -100,7 +100,7 @@ along with it. Working through the test is the quickest way to confirm the chang
 ## Tenant directory layout
 
 Everything that is specific to a tenant lives in `tenants/<tenant_id>/`, where `<tenant_id>` is the
-lowercase enum value. A minimal tenant consists of four files; use
+lowercase enum value. A minimal tenant consists of two files; use
 [tenants/minbuza/](../../tenants/minbuza/) as a reference.
 
 ```text
@@ -110,10 +110,6 @@ tenants/
     ├── assets/
     │   └── styles/
     │       └── public.css                # tenant specific CSS, see Styling and assets
-    ├── config/
-    │   ├── packages/
-    │   │   └── doctrine.yaml             # the tenant database connection
-    │   └── services.yaml                 # all other tenant parameters
     └── translations/
         └── messages+intl-icu.nl.yaml     # tenant specific texts, see Translations
 ```
@@ -121,7 +117,8 @@ tenants/
 The paths inside `<tenant_id>/` are wired up by convention; there is no registry to add the tenant
 to:
 
-- `config/` is loaded by `Kernel::getTenantConfigDir()` in [src/Kernel.php](../../src/Kernel.php).
+- `config/` is optional, and loaded by `Kernel::getTenantConfigDir()` in
+  [src/Kernel.php](../../src/Kernel.php) when it exists.
 - `translations/` is the `default_path` in
   [config/packages/translation.yaml](../../config/packages/translation.yaml) (and the same file
   under [apps/publication_api/](../../apps/publication_api/config/packages/translation.yaml)).
@@ -129,99 +126,27 @@ to:
   [tenants/tenants.json](../../tenants/tenants.json) before Vite builds it, see
   [Styling and assets](#styling-and-assets).
 
-A tenant may contain more than this. `minvws`, for example, also has `src/` and `tests/` for its
-Covid-19 search theme, legacy controllers, data fixtures and audit loggers. None of that is needed to
-get a new tenant running.
+A tenant may contain more than this. `minvws`, for example, also has `config/`, `src/` and `tests/`
+for its Covid-19 search theme, legacy controllers, data fixtures and audit loggers. None of that is
+needed to get a new tenant running.
 
 One required file lives outside `tenants/`: the Sphinx config for the tenant's user manual, see
 [Tenant specific documentation](#tenant-specific-documentation).
 
-### Scaffolding the config
+### Environment variables
 
-The two config files are pure boilerplate: apart from the Elasticsearch index names, every value is
-an environment variable prefixed with the uppercase tenant id. The script below writes both files.
+A new tenant needs no config of its own. The shared [config/services.yaml](../../config/services.yaml)
+and [config/packages/doctrine.yaml](../../config/packages/doctrine.yaml) read every tenant setting
+as `[<TENANT>_]<NAME>`, and the Elasticsearch index prefix defaults to `<tenant_id>-`. See
+[environment-settings.md](environment-settings.md#tenants-and-applications).
+
+### Running the scripts
 
 All scripts in this document write paths relative to the current directory, so run them from the
-root of the repository. Save the script to a file and run it with `TENANT_ID` set to the new tenant,
-for example `TENANT_ID=minocw sh scaffold-config.sh`. Do not paste the scripts into an interactive
-shell: `set -eu` would stay active in that shell and close it on the next failing command.
-
-```bash
-#!/bin/sh
-
-set -eu
-
-TENANT_ID=${TENANT_ID:?TENANT_ID must be set}
-
-TENANT_UPPER=$(printf '%s' "$TENANT_ID" | tr '[:lower:]' '[:upper:]')
-TENANT_LOWER=$(printf '%s' "$TENANT_ID" | tr '[:upper:]' '[:lower:]')
-
-TENANT_DIR="tenants/${TENANT_LOWER}"
-mkdir -p "$TENANT_DIR/config/packages"
-
-cat > "$TENANT_DIR/config/packages/doctrine.yaml" << EOF
-doctrine:
-    dbal:
-        url: '%env(resolve:${TENANT_UPPER}_DATABASE_URL)%'
-EOF
-
-cat > "$TENANT_DIR/config/services.yaml" << EOF
-parameters:
-    app_secret: '%env(${TENANT_UPPER}_APP_SECRET)%'
-    public_base_url: '%env(${TENANT_UPPER}_PUBLIC_BASE_URL)%'
-    site_name: '%env(${TENANT_UPPER}_SITE_NAME)%'
-    cookie_name: '%env(${TENANT_UPPER}_COOKIE_NAME)%'
-    totp_issuer: '%env(${TENANT_UPPER}_TOTP_ISSUER)%'
-    trusted_hosts: '%env(${TENANT_UPPER}_TRUSTED_HOSTS)%'
-    database_encryption_key: '%env(${TENANT_UPPER}_DATABASE_ENCRYPTION_KEY)%'
-
-    # Elasticsearch
-    elasticsearch.host: '%env(${TENANT_UPPER}_ELASTICSEARCH_HOST)%'
-    elasticsearch.user: '%env(${TENANT_UPPER}_ELASTICSEARCH_USER)%'
-    elasticsearch.pass: '%env(${TENANT_UPPER}_ELASTICSEARCH_PASS)%'
-    elasticsearch.mtls.cert_path: '%env(${TENANT_UPPER}_ELASTICSEARCH_MTLS_CERT_PATH)%'
-    elasticsearch.mtls.key_path: '%env(${TENANT_UPPER}_ELASTICSEARCH_MTLS_KEY_PATH)%'
-    elasticsearch.mtls.ca_path: '%env(${TENANT_UPPER}_ELASTICSEARCH_MTLS_CA_PATH)%'
-
-    # ElasticSearch indexes
-    elasticsearch.index.prefix.default: '${TENANT_LOWER}-'
-    elasticsearch.index.prefix: '%env(default:elasticsearch.index.prefix.default:${TENANT_UPPER}_ELASTICSEARCH_INDEX_PREFIX)%'
-    elasticsearch.index.read: '%elasticsearch.index.prefix%read'
-    elasticsearch.index.write: '%elasticsearch.index.prefix%write'
-
-    # RabbitMQ
-    rabbitmq_url: '%env(${TENANT_UPPER}_RABBITMQ_URL)%'
-    rabbitmq_stats_url: '%env(${TENANT_UPPER}_RABBITMQ_STATS_URL)%'
-
-    high_transport_dsn: '%env(${TENANT_UPPER}_HIGH_TRANSPORT_DSN)%'
-    ingestor_transport_dsn: '%env(${TENANT_UPPER}_INGESTOR_TRANSPORT_DSN)%'
-    esupdater_transport_dsn: '%env(${TENANT_UPPER}_ESUPDATER_TRANSPORT_DSN)%'
-    global_transport_dsn: '%env(${TENANT_UPPER}_GLOBAL_TRANSPORT_DSN)%'
-    api_documents_transport_dsn: '%env(${TENANT_UPPER}_API_DOCUMENTS_TRANSPORT_DSN)%'
-
-    # S3
-    storage.s3.region: '%env(${TENANT_UPPER}_STORAGE_S3_REGION)%'
-    storage.s3.endpoint: '%env(${TENANT_UPPER}_STORAGE_S3_ENDPOINT)%'
-    storage.s3.access_key: '%env(${TENANT_UPPER}_STORAGE_S3_ACCESS_KEY)%'
-    storage.s3.secret_key: '%env(${TENANT_UPPER}_STORAGE_S3_SECRET_KEY)%'
-
-    storage.s3.bucket.upload: '%env(${TENANT_UPPER}_STORAGE_S3_UPLOAD_BUCKET)%'
-    storage.s3.bucket.document: '%env(${TENANT_UPPER}_STORAGE_S3_DOCUMENT_BUCKET)%'
-    storage.s3.bucket.batch: '%env(${TENANT_UPPER}_STORAGE_S3_BATCH_BUCKET)%'
-    storage.s3.bucket.woo_index: '%env(${TENANT_UPPER}_STORAGE_S3_WOO_INDEX_BUCKET)%'
-    storage.s3.bucket.assets: '%env(${TENANT_UPPER}_STORAGE_S3_ASSETS_BUCKET)%'
-
-    # Redis
-    redis.url: '%env(${TENANT_UPPER}_REDIS_URL)%'
-    redis.tls.cafile: '%env(${TENANT_UPPER}_REDIS_TLS_CAFILE)%'
-    redis.tls.local_cert: '%env(${TENANT_UPPER}_REDIS_TLS_LOCAL_CERT)%'
-    redis.tls.local_pk: '%env(${TENANT_UPPER}_REDIS_TLS_LOCAL_PK)%'
-
-    # Application publication_api specific configs:
-    publication_api_ssl_username_whitelist: '%env(string:${TENANT_UPPER}_PUBLICATION_API_SSL_USERNAME_WHITELIST)%'
-    publication_api_ssl_organization_identifier: '%env(string:${TENANT_UPPER}_PUBLICATION_API_SSL_ORGANIZATION_IDENTIFIER)%'
-EOF
-```
+root of the repository. Save a script to a file and run it with `TENANT_ID` set to the new tenant,
+for example `TENANT_ID=minocw sh scaffold-translations.sh`. Do not paste the scripts into an
+interactive shell: `set -eu` would stay active in that shell and close it on the next failing
+command.
 
 ## Translations
 
@@ -297,7 +222,7 @@ Two things about this file are easy to get wrong:
   `tenant-<tenant_id>-public` and the path to the stylesheet follow from the id; there is nothing
   else to register. The same list feeds the `ALL_TENANTS` var in
   [Taskfile.dist.yml](../../Taskfile.dist.yml), so a tenant missing here is also skipped by tasks
-  that loop over all tenants, such as `docs:build:all`.
+  that loop over all tenants, such as `docs:build:package`.
   [TenantsJsonTest](../../tests/Unit/Domain/TenantsJsonTest.php) fails when the list and the
   `TenantId` enum disagree.
 
@@ -356,10 +281,10 @@ its own name in the header. The pages are shared; only a handful of values diffe
 Those values live in a single file, `docs/gebruikershandleiding/tenants/<tenant_id>.py`. This is the
 only tenant file that does *not* live under `tenants/<tenant_id>/`, and it is **not optional**:
 [conf.py](../gebruikershandleiding/conf.py) raises `RuntimeError` when the file for the tenant being
-built is missing, and CI builds the manual for every tenant in
-[tenants/tenants.json](../../tenants/tenants.json) (`task docs:build:all`, run from
-[package.yml](../../.github/workflows/package.yml)). A tenant added to `tenants.json` without this
-file breaks the release build.
+built is missing, and the release package holds the manual of every tenant in
+[tenants/tenants.json](../../tenants/tenants.json) (`task bake:package` in
+[package.yml](../../.github/workflows/package.yml) builds them with the `docs-html` bake targets). A
+tenant added to `tenants.json` without this file breaks the release build.
 
 How it is wired up:
 
@@ -367,10 +292,11 @@ How it is wired up:
   (default `minvws`), loads `tenants/<tenant>.py` and merges it over the base config: `extlinks` and
   `html_theme_options` are merged key by key, so the tenant file only declares what it changes,
   while `myst_substitutions` is taken from the tenant file as a whole.
-- [docs/Taskfile.docs.yml](../Taskfile.docs.yml) sets `SPHINX_TENANT` per build and writes the
-  result to `docs/_build/<tenant>/`, which `docs:build:local` then copies to
-  `public/documentatie/<tenant>/`. The build runs with `--fail-on-warning`.
-- `docs:build:local:all` loops over `LOCAL_TENANTS` and `docs:build:all` over `ALL_TENANTS`, see
+- [docker/sphinx/Dockerfile](../../docker/sphinx/Dockerfile) sets `SPHINX_TENANT` per build and
+  runs it with `--fail-on-warning`. The tasks in [docs/Taskfile.docs.yml](../Taskfile.docs.yml)
+  build it with the `docs-html` bake targets, the same build as the `docs-<tenant>` images.
+- `docs:build` builds the `LOCAL_TENANTS` into `public/documentatie/<tenant>/`, and
+  `docs:build:package` builds the `ALL_TENANTS` into `docs/_build/<tenant>/html/`, see
   [Local development](#local-development).
 
 Three values differ per tenant:
@@ -429,13 +355,12 @@ EOF
 Build the manual for the new tenant to confirm the file is picked up:
 
 ```shell
-task docs:build TENANT=minocw
+task bake:docs-html TENANTS=minocw
 ```
 
-The build fails when the tenant is not in [tenants/tenants.json](../../tenants/tenants.json) yet,
-because `TENANT` is validated against `ALL_TENANTS` (see [Styling and assets](#styling-and-assets)). Use
-`task docs:build:local TENANT=minocw` instead to also copy the result to
-`public/documentatie/minocw/`, which is what makes it viewable locally.
+This writes the HTML to `docs/_build/minocw/html/`, and works before the tenant is in
+[tenants/tenants.json](../../tenants/tenants.json). Once it is, `task docs:build:package` builds it
+together with the other tenants.
 
 ## Local development
 
@@ -468,5 +393,24 @@ complete:
 ## Requesting environments for a new tenant
 
 The remote environments for a new tenant are not set up from this repository. We request them from
-the operations team by creating a Zammad ticket (their ticketing system) for *each* environment: test, acceptance and
-production. Check the internal documentation about what needs to be provided in the request (issue).
+the operations team by creating a Zammad ticket (their ticketing system) for *each* environment:
+acceptance and production. New tenants no longer get a test environment; only MINVWS has one. Check
+the internal documentation about what needs to be provided in the request (issue).
+
+The organisation supplies the technical details first. What we ask of them is described in the user manual, in
+[Een eigen omgeving aanvragen](../gebruikershandleiding/aansluiten/eigen-omgeving.md). Once received, the ticket for
+acceptance and production contains:
+
+1. The names and domains: tenant full name, tenant short name, domain and the hostnames of the public website, the
+   Balie and the Publication API.
+2. The certificates for the domain of the public website and the Balie (production only; acceptance runs on an
+   iRealisatie domain):
+   1. ACME: directory URL, Key ID and HMAC key.
+   2. DigiCert portal: user credentials.
+3. Per Publication API consumer, the public key (`.pem`) of its PKIoverheid certificate (production only).
+
+### After going to production
+
+Registering the production website with the Rijksarchief (web archive) is a legal requirement. Once the tenant is live
+on production, create an operations ticket to register its public website URL. The procedure is described in the
+internal operations wiki (Woo multitenancy, section *Delivery*).

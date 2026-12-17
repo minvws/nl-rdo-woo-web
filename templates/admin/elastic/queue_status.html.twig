@@ -1,0 +1,16 @@
+<p class="mb-6">
+    <span class="bhr-badge {{ indexingQueueStatus.severity.badgeCssClass }}">
+        {%- if not indexingQueueStatus.isAvailable -%}
+            {{ 'elastic.queue.unavailable' | trans() }}
+        {%- elseif indexingQueueStatus.isIndexing -%}
+            {{ 'elastic.queue.busy' | trans() }}
+        {%- else -%}
+            {{ 'elastic.queue.finished' | trans() }}
+        {%- endif -%}
+    </span>
+    {% if indexingQueueStatus.isIndexing %}
+        {{ 'elastic.queue.waiting' | trans({total: indexingQueueStatus.messageCount}) }}
+    {% elseif indexingQueueStatus.isAvailable %}
+        {{ 'elastic.queue.empty' | trans() }}
+    {% endif %}
+</p>

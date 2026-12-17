@@ -42,6 +42,8 @@ readonly class IndexAttachmentHandler
                 'uuid' => $command->uuid,
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

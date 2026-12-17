@@ -7,7 +7,7 @@ namespace Admin\Controller;
 use Admin\Form\User\ChangePasswordType;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +25,7 @@ class SecurityController extends AbstractController
 {
     public const string ROUTE_NAME_LOGIN = 'app_login';
     public const string ROUTE_NAME_LOGOUT = 'app_logout';
-    public const string ROUTE_NAME_USER_PROFILE = 'app_admin_user_profile';
+    public const string ROUTE_NAME_PROFILE = 'app_admin_profile';
 
     public function __construct(
         protected EntityManagerInterface $doctrine,
@@ -51,7 +51,7 @@ class SecurityController extends AbstractController
         throw new LogicException('This method can be blank - it will be intercepted by the logout key on your firewall.');
     }
 
-    #[Route('/balie/profiel', self::ROUTE_NAME_USER_PROFILE)]
+    #[Route('/balie/profiel', self::ROUTE_NAME_PROFILE)]
     public function viewLoggedInUser(Request $request): Response
     {
         $form = $this->createForm(ChangePasswordType::class);
@@ -77,14 +77,27 @@ class SecurityController extends AbstractController
                 return $this->redirect($targetPath);
             }
 
-            return $this->redirectToRoute('app_admin_user_profile');
+            return $this->redirectToRoute('app_admin_profile');
         }
 
         return $this->render('admin/security/profile.html.twig', [
             'form' => $form,
             'hasFormErrors' => count($form->getErrors(true)) > 0,
             'user' => $user,
-            'role_descriptions' => Roles::roleDescriptions(),
+            'role_descriptions' => $this->roleDescriptions(),
         ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function roleDescriptions(): array
+    {
+        $descriptions = [];
+        foreach (Role::cases() as $role) {
+            $descriptions[$role->value] = $role->descriptionTranslationKey();
+        }
+
+        return $descriptions;
     }
 }

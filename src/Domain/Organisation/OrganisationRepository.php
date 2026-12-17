@@ -6,6 +6,7 @@ namespace Shared\Domain\Organisation;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use Shared\Repository\PaginationQueryBuilder;
 use SortDirection;
@@ -91,5 +92,44 @@ class OrganisationRepository extends ServiceEntityRepository
         if ($flush) {
             $this->getEntityManager()->flush();
         }
+    }
+
+    public function countOrganisationsWithUnnormalizedPrefix(): int
+    {
+        $count = $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM organisation WHERE prefix <> upper(trim(prefix))',
+        );
+
+        Assert::numeric($count);
+
+        return (int) $count;
+    }
+
+    /**
+     * @return list<array{name: string, prefix: string, normalized_prefix: string, collisions: ?string}>
+     */
+    public function getOrganisationsWithUnnormalizedPrefix(int $limit): array
+    {
+        /** @var list<array{name: string, prefix: string, normalized_prefix: string, collisions: ?string}> $rows */
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            "SELECT
+                o.name,
+                o.prefix,
+                upper(trim(o.prefix)) AS normalized_prefix,
+                (
+                    SELECT string_agg(other.prefix, ', ' ORDER BY other.prefix)
+                    FROM organisation other
+                    WHERE other.id <> o.id
+                    AND upper(trim(other.prefix)) = upper(trim(o.prefix))
+                ) AS collisions
+            FROM organisation o
+            WHERE o.prefix <> upper(trim(o.prefix))
+            ORDER BY o.name
+            LIMIT :limit",
+            ['limit' => $limit],
+            ['limit' => ParameterType::INTEGER],
+        );
+
+        return $rows;
     }
 }

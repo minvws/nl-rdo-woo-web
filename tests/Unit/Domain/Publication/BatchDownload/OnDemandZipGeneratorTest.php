@@ -16,7 +16,7 @@ use Shared\Domain\Publication\BatchDownload\BatchDownloadService;
 use Shared\Domain\Publication\BatchDownload\OnDemandZipGenerator;
 use Shared\Domain\Publication\BatchDownload\Type\BatchDownloadTypeInterface;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
-use Shared\Domain\S3\StreamFactory;
+use Shared\Domain\S3\S3ObjectStreamFactory;
 use Shared\Service\DownloadFilenameGenerator;
 use Shared\Tests\Unit\UnitTestCase;
 use ZipStream\ZipStream;
@@ -27,7 +27,7 @@ use function ob_start;
 class OnDemandZipGeneratorTest extends UnitTestCase
 {
     private BatchDownloadService&MockInterface $batchDownloadService;
-    private StreamFactory&MockInterface $streamFactory;
+    private S3ObjectStreamFactory&MockInterface $streamFactory;
     private ZipStreamFactory&MockInterface $zipStreamFactory;
     private ArchiveNamer&MockInterface $archiveNamer;
     private DownloadFilenameGenerator&MockInterface $filenameGenerator;
@@ -38,7 +38,7 @@ class OnDemandZipGeneratorTest extends UnitTestCase
     protected function setUp(): void
     {
         $this->batchDownloadService = Mockery::mock(BatchDownloadService::class);
-        $this->streamFactory = Mockery::mock(StreamFactory::class);
+        $this->streamFactory = Mockery::mock(S3ObjectStreamFactory::class);
         $this->zipStreamFactory = Mockery::mock(ZipStreamFactory::class);
         $this->archiveNamer = Mockery::mock(ArchiveNamer::class);
         $this->filenameGenerator = Mockery::mock(DownloadFilenameGenerator::class);

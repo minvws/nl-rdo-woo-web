@@ -7,13 +7,12 @@ namespace Shared\Service\Storage;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
-use Shared\Domain\Ingest\Content\Event\EntityFileUpdateEvent;
 use Shared\Domain\Publication\EntityWithFileInfo;
-use Shared\Domain\Stream\StreamFactory;
+use Shared\Domain\Publication\FileInfo;
+use Shared\Domain\Stream\StreamHasher;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Webmozart\Assert\Assert;
 
 use function basename;
@@ -35,9 +34,8 @@ class EntityStorageService extends StorageService
         LocalFilesystem $localFilesystem,
         LoggerInterface $logger,
         StorageRootPathGenerator $rootPathGenerator,
-        private readonly MessageBusInterface $messageBus,
         private readonly EntityManagerInterface $doctrine,
-        private readonly StreamFactory $streamFactory,
+        private readonly StreamHasher $streamHasher,
         private readonly bool $isLocal = false,
         ?string $documentRoot = null,
     ) {
@@ -56,34 +54,15 @@ class EntityStorageService extends StorageService
         return $this->doStore($localFile, $remotePath);
     }
 
-    /**
-     * @return resource|null
-     */
-    public function retrieveResourceEntity(EntityWithFileInfo $entity)
+    public function retrieveResourceEntity(EntityWithFileInfo $entity): ?StreamInterface
     {
         $remotePath = $this->generateEntityPath($entity);
 
         return $this->remoteFilesystem->readStream($remotePath);
     }
 
-    public function retrieveResourceEntityAsStream(EntityWithFileInfo $entity): ?StreamInterface
-    {
-        $resource = $this->retrieveResourceEntity($entity);
-        if ($resource === null) {
-            return null;
-        }
-
-        return $this->streamFactory->createStreamFromResource($resource);
-    }
-
     public function storeEntity(SplFileInfo $localFile, EntityWithFileInfo $entity, bool $flush = true): bool
     {
-        if ($entity->getFileInfo()->getHash() !== null) {
-            $this->messageBus->dispatch(
-                EntityFileUpdateEvent::forEntity($entity),
-            );
-        }
-
         $filename = $localFile instanceof UploadedFile
             ? $localFile->getClientOriginalName()
             : $localFile->getFilename();
@@ -117,10 +96,6 @@ class EntityStorageService extends StorageService
 
     public function copyEntity(EntityWithFileInfo $source, EntityWithFileInfo $target): bool
     {
-        if ($target->getFileInfo()->getHash() !== null) {
-            $this->messageBus->dispatch(EntityFileUpdateEvent::forEntity($target));
-        }
-
         $sourcePath = $this->generateEntityPath($source);
         $remotePath = $this->generateEntityPath($target, $this->getBasenameOfFilePath($source));
 
@@ -142,7 +117,7 @@ class EntityStorageService extends StorageService
 
     public function setHash(EntityWithFileInfo $entity, string $path, bool $flush = true): void
     {
-        $hash = FileHashService::calculate($path);
+        $hash = $this->streamHasher->hashFile($path);
 
         $fileInfo = $entity->getFileInfo();
         $fileInfo->setHash($hash);
@@ -208,16 +183,24 @@ class EntityStorageService extends StorageService
             return true;
         }
 
-        $this->messageBus->dispatch(
-            EntityFileUpdateEvent::forEntity($entity),
-        );
-
         $remotePath = $this->generateEntityPath($entity);
         if (! $this->remoteFilesystem->delete($remotePath)) {
             return false;
         }
 
         return true;
+    }
+
+    public function deleteStoredFile(FileInfo $fileInfo): bool
+    {
+        if (! $fileInfo->isUploaded()) {
+            return true;
+        }
+
+        $path = $fileInfo->getPath();
+        Assert::string($path);
+
+        return $this->remoteFilesystem->delete($path);
     }
 
     public function generateEntityPath(EntityWithFileInfo $entity, ?string $filename = null): string

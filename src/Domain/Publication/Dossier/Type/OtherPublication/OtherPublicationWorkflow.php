@@ -112,6 +112,11 @@ class OtherPublicationWorkflow implements DossierWorkflowConfig
             'to' => DossierStatus::CONCEPT->value,
         ];
         $transitions[] = [
+            'name' => DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC->value,
+            'from' => DossierStatus::CONCEPT->value,
+            'to' => DossierStatus::CONCEPT->value,
+        ];
+        $transitions[] = [
             'name' => DossierStatusTransition::UPDATE_ATTACHMENT->value,
             'from' => DossierStatus::CONCEPT->value,
             'to' => DossierStatus::CONCEPT->value,

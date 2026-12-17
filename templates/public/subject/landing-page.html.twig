@@ -32,9 +32,15 @@
             {% endif %}
 
             {% if subject.landingPageContentTree.children is not empty %}
-                <ul class="woo-accordion-list mt-4">
-                    {{ contentTree.render(subject.landingPageContentTree.children) }}
-                </ul>
+                <div class="js-accordion-lists-area">
+                    <p class="no-js:hidden print:hidden mt-8 -mb-2">
+                        <button class="woo-btn-bordered-blue js-toggle-collapse-accordion-lists" type="button" data-e2e-name="toggle-content-tree">{{ 'public.toggle_or_collapse_all' | trans }}</button>
+                    </p>
+
+                    <ul class="woo-accordion-list mt-4">
+                        {{ contentTree.render(subject.landingPageContentTree.children) }}
+                    </ul>
+                </div>
             {% endif %}
 
             {% if subject.landingPageContentTree.outro is not empty %}

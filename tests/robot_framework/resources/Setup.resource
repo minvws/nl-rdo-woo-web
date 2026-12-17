@@ -17,7 +17,6 @@ Resource            Public.resource
 
 
 *** Variables ***
-${OTP_SECRET_PATH}      ${EMPTY}
 ${ENVIRONMENT}          ${EMPTY}
 &{TENANT_CONFIGS}       &{EMPTY}
 ${URL_ADMIN}            ${EMPTY}
@@ -39,12 +38,12 @@ Suite Setup Generic
   Set Library Search Order  Browser  XML
   Set DateTime Variables
   Set Tenant Context  %{TENANT}
+  ${config} =  Get From Dictionary  ${TENANT_CONFIGS}  %{TENANT}
   IF  '${ENVIRONMENT}' == 'local' or '${ENVIRONMENT}' == 'docker'
     Open Browser And BaseUrl
-    ${admin_otp_secret} =  Get OTP Secret
-    Set Credential Variables  ${ADMIN_EMAIL}  ${ADMIN_PASSWORD}  ${admin_otp_secret}
+    ${admin_email} =  Get Pabot Process Admin Email
+    Set Credential Variables  ${admin_email}  ${ADMIN_PASSWORD}  ${config}[ADMIN_SECRET]
   ELSE IF  '${ENVIRONMENT}' == 'test' or '${ENVIRONMENT}' == 'acc'
-    ${config} =  Get From Dictionary  ${TENANT_CONFIGS}  %{TENANT}
     Open Browser And BaseUrl  http_username=${config}[HTACCESS_USERNAME]  http_password=${config}[HTACCESS_PASSWORD]
     Set Credential Variables  ${config}[ADMIN_EMAIL]  ${config}[ADMIN_PASSWORD]  ${config}[ADMIN_SECRET]
   ELSE IF  '${ENVIRONMENT}' == 'prod'
@@ -60,6 +59,12 @@ Set Credential Variables
   VAR  ${ADMIN_USER} =  ${username}  scope=suite
   VAR  ${ADMIN_PASSWORD} =  ${password}  scope=suite
   VAR  ${ADMIN_OTP_SECRET} =  ${otp_secret}  scope=suite
+
+Get Pabot Process Admin Email
+  ${pool_id} =  Get Variable Value  ${PABOTEXECUTIONPOOLID}  0
+  IF  '${pool_id}' == '0'  RETURN  ${ADMIN_EMAIL}
+  ${email} =  Replace String  ${ADMIN_EMAIL}  @  +worker${pool_id}@  count=1
+  RETURN  ${email}
 
 Set DateTime Variables
   ${time} =  Get Time  format=%Y-%m-%d %H:%M:%S
@@ -101,10 +106,6 @@ Open Browser And BaseUrl
   New Page
   Go To Public
 
-Get OTP Secret
-  ${otp_secret} =  Get File  ${OTP_SECRET_PATH}
-  RETURN  ${otp_secret}
-
 Set Tenant Context
   [Documentation]  Sets all tenant-specific Robot Framework variables from the TENANT_CONFIGS dictionary.
   ...  'prod' only has a URL_PUBLIC configured, since only public (read-only) checks run against it.
@@ -123,7 +124,6 @@ Set Tenant Context
     VAR  ${CLIENT_CERT} =  ${config}[CLIENT_CERT]  scope=suite
     VAR  ${CLIENT_KEY} =  ${config}[CLIENT_KEY]  scope=suite
     VAR  ${CA_BUNDLE} =  ${config}[CA_BUNDLE]  scope=suite
-    VAR  ${OTP_SECRET_PATH} =  secrets/.otp_secret_${TENANT}  scope=suite
     ${admin_email} =  Get From Dictionary  ${config}  ADMIN_EMAIL  default=${EMPTY}
     VAR  ${ADMIN_EMAIL} =  ${admin_email}  scope=suite
     ${admin_password} =  Get From Dictionary  ${config}  ADMIN_PASSWORD  default=${EMPTY}

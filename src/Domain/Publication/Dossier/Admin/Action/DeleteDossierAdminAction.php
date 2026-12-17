@@ -6,11 +6,13 @@ namespace Shared\Domain\Publication\Dossier\Admin\Action;
 
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\Dossier\DossierDispatcher;
+use Shared\Service\Security\Authorization\AuthorizationMatrix;
 
 readonly class DeleteDossierAdminAction implements DossierAdminActionInterface
 {
     public function __construct(
         private DossierDispatcher $dossierDispatcher,
+        private AuthorizationMatrix $authorizationMatrix,
     ) {
     }
 
@@ -21,7 +23,7 @@ readonly class DeleteDossierAdminAction implements DossierAdminActionInterface
 
     public function supports(AbstractDossier $dossier): bool
     {
-        return true;
+        return $this->authorizationMatrix->isAuthorized('dossier', 'delete');
     }
 
     public function execute(AbstractDossier $dossier): void

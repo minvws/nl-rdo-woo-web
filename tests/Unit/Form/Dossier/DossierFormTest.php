@@ -8,9 +8,8 @@ use Mockery;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Type\RequestForAdvice\RequestForAdvice;
 use Shared\Form\Dossier\DossierFormFactory;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Authorization\AuthorizationMatrix;
 use Shared\Tests\Unit\UnitTestCase;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 
@@ -25,10 +24,10 @@ class DossierFormTest extends UnitTestCase
         $builder->expects('getData')->andReturn($dossier);
         $builder->expects('add')->with('dossierNumber', TextType::class, Mockery::any());
 
-        $security = Mockery::mock(Security::class);
-        $security->expects('isGranted')->with(Roles::ROLE_ORGANISATION_ADMIN)->andReturn(true);
+        $authorizationMatrix = Mockery::mock(AuthorizationMatrix::class);
+        $authorizationMatrix->expects('isAuthorized')->with('dossier_number', 'update')->andReturn(true);
 
-        $dossierFormFactory = new DossierFormFactory($security);
+        $dossierFormFactory = new DossierFormFactory($authorizationMatrix);
         $dossierForm = $dossierFormFactory->for($builder);
         $dossierForm->addDossierNumberField();
     }
@@ -41,10 +40,10 @@ class DossierFormTest extends UnitTestCase
         $builder = Mockery::mock(FormBuilderInterface::class);
         $builder->expects('getData')->andReturn($dossier);
 
-        $security = Mockery::mock(Security::class);
-        $security->expects('isGranted')->with(Roles::ROLE_ORGANISATION_ADMIN)->andReturn(false);
+        $authorizationMatrix = Mockery::mock(AuthorizationMatrix::class);
+        $authorizationMatrix->expects('isAuthorized')->with('dossier_number', 'update')->andReturn(false);
 
-        $dossierFormFactory = new DossierFormFactory($security);
+        $dossierFormFactory = new DossierFormFactory($authorizationMatrix);
         $dossierForm = $dossierFormFactory->for($builder);
         $dossierForm->addDossierNumberField();
     }
@@ -58,9 +57,9 @@ class DossierFormTest extends UnitTestCase
         $builder->expects('getData')->andReturn($dossier);
         $builder->expects('add')->with('dossierNumber', TextType::class, Mockery::any());
 
-        $security = Mockery::mock(Security::class);
+        $authorizationMatrix = Mockery::mock(AuthorizationMatrix::class);
 
-        $dossierFormFactory = new DossierFormFactory($security);
+        $dossierFormFactory = new DossierFormFactory($authorizationMatrix);
         $dossierForm = $dossierFormFactory->for($builder);
         $dossierForm->addDossierNumberField();
     }
@@ -74,10 +73,10 @@ class DossierFormTest extends UnitTestCase
         $builder->expects('getData')->andReturn($dossier);
         $builder->expects('add')->with('dossierNumber', TextType::class, Mockery::any());
 
-        $security = Mockery::mock(Security::class);
-        $security->expects('isGranted')->with(Roles::ROLE_ORGANISATION_ADMIN)->andReturn(true);
+        $authorizationMatrix = Mockery::mock(AuthorizationMatrix::class);
+        $authorizationMatrix->expects('isAuthorized')->with('dossier_number', 'update')->andReturn(true);
 
-        $dossierFormFactory = new DossierFormFactory($security);
+        $dossierFormFactory = new DossierFormFactory($authorizationMatrix);
         $dossierForm = $dossierFormFactory->for($builder);
         $dossierForm->addDossierNumberField();
     }
@@ -90,10 +89,10 @@ class DossierFormTest extends UnitTestCase
         $builder = Mockery::mock(FormBuilderInterface::class);
         $builder->expects('getData')->andReturn($dossier);
 
-        $security = Mockery::mock(Security::class);
-        $security->expects('isGranted')->with(Roles::ROLE_ORGANISATION_ADMIN)->andReturn(false);
+        $authorizationMatrix = Mockery::mock(AuthorizationMatrix::class);
+        $authorizationMatrix->expects('isAuthorized')->with('dossier_number', 'update')->andReturn(false);
 
-        $dossierFormFactory = new DossierFormFactory($security);
+        $dossierFormFactory = new DossierFormFactory($authorizationMatrix);
         $dossierForm = $dossierFormFactory->for($builder);
         $dossierForm->addDossierNumberField();
     }

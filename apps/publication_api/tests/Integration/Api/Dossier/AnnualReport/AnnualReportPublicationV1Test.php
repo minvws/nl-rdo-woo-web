@@ -24,7 +24,7 @@ use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\Type\AnnualReport\AnnualReport;
 use Shared\Domain\Publication\Dossier\Type\AnnualReport\AnnualReportAttachment;
 use Shared\Domain\Publication\Dossier\Type\AnnualReport\AnnualReportMainDocument;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Factory\DepartmentFactory;
@@ -107,7 +107,7 @@ final class AnnualReportPublicationV1Test extends ApiPublicationV1DossierTestCas
 
         $apiUrlGenerator = $this->fromContainer(ApiUrlGenerator::class);
         $dossierUrlGenerator = $this->fromContainer(DossierUrlGenerator::class);
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedResponse = [
             'id' => (string) $annualReport->getId(),
             'externalId' => $annualReport->getExternalId()?->toString(),
@@ -148,7 +148,7 @@ final class AnnualReportPublicationV1Test extends ApiPublicationV1DossierTestCas
                     ],
                     'public' => ['href' => $dossierUrlGenerator->documentDetailUrl($annualReport)->toString()],
                     'file' => [
-                        'href' => $publicUrlGenerator->buildUrlFromRoute(
+                        'href' => $publicUrlBuilder->buildUrlFromRoute(
                             DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                             [
                                 'documentPrefix' => $annualReport->getDocumentPrefix(),
@@ -186,7 +186,7 @@ final class AnnualReportPublicationV1Test extends ApiPublicationV1DossierTestCas
                             'href' => $dossierUrlGenerator->attachmentDetailUrl($annualReport, $annualReportAttachment->getId())->toString(),
                         ],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $annualReport->getDocumentPrefix(),

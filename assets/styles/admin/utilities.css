@@ -1,6 +1,7 @@
 @import './utilities/anchor.css';
 @import './utilities/alert.css';
 @import './utilities/badge.css';
+@import './utilities/box.css';
 @import './utilities/button.css';
 @import './utilities/card.css';
 @import './utilities/clickable-row.css';
@@ -23,7 +24,7 @@
 @import './utilities/progress.css';
 @import './utilities/readable-width.css';
 @import './utilities/site-footer-nav-item.css';
-@import './utilities/site-header-nav-item.css';
+@import './utilities/site-header.css';
 @import './utilities/skip-link.css';
 @import './utilities/step.css';
 @import './utilities/table.css';

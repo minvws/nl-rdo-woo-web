@@ -1,5 +1,9 @@
 variables:
   - name: baseUrl
     value: https://{{process.env.DOMAIN_ACC_MINFIN}}/api/publication/v1
-  - name: organisationId
-    value: ""
+  - name: organisationName
+    value: E2E Test Organisation
+  - name: departmentName
+    value: E2E Test Department 1
+  - name: subjectName
+    value: E2E Test Subject

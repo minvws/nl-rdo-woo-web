@@ -18,7 +18,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\MainDocument\WooDecisionMainDocument;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\PublicationReason;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\SourceType;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\Uploader\UploadGroupId;
@@ -588,16 +588,16 @@ final class WooDecisionInquiryPublicationV1Test extends ApiPublicationV1DossierT
         self::assertResponseIsSuccessful();
         self::assertMatchesResourceItemJsonSchema(WooDecisionResource::class);
 
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedInquiryLinks = [
             [
-                'href' => $publicUrlGenerator
+                'href' => $publicUrlBuilder
                     ->buildUrlFromRoute(InquiryController::ROUTE_NAME_INQUIRY_DETAIL, ['token' => $inquiryC1->getToken()])
                     ->toString(),
                 'name' => 'C-1',
             ],
             [
-                'href' => $publicUrlGenerator
+                'href' => $publicUrlBuilder
                     ->buildUrlFromRoute(InquiryController::ROUTE_NAME_INQUIRY_DETAIL, ['token' => $inquiryC2->getToken()])
                     ->toString(),
                 'name' => 'C-2',

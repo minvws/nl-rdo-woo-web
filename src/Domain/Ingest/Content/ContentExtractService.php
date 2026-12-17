@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Shared\Domain\Ingest\Content;
 
 use Exception;
+use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Shared\Domain\Ingest\Content\Extractor\ContentExtractorInterface;
@@ -22,6 +23,7 @@ readonly class ContentExtractService
         private LoggerInterface $logger,
         #[AutowireIterator('woo_platform.ingest.content_extractor')]
         private iterable $extractors,
+        private StreamFactoryInterface $streamFactory,
     ) {
     }
 
@@ -86,7 +88,7 @@ readonly class ContentExtractService
     private function getFileReference(ContentExtractOptions $options, EntityWithFileInfo $entity): FileReferenceInterface
     {
         if ($options->hasFileContents()) {
-            $fileReference = FileReference::forContentExtractOptions($options);
+            $fileReference = FileReference::forContentExtractOptions($options, $this->streamFactory);
         } else {
             $fileReference = new LazyFileReference($entity, $options, $this->entityStorage);
         }

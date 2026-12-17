@@ -1,0 +1,26 @@
+{% extends 'admin/dossier/shared/file/details.html.twig' %}
+
+{% set file = attachment %}
+
+{% block actions %}
+    {% if canWithdraw and is_granted('AuthMatrix.dossier.update', dossier) %}
+        <a
+            class="bhr-btn-bordered-primary"
+            data-e2e-name="withdraw-attachment"
+            href="{{ path('app_admin_dossier_attachment_withdraw', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, attachmentId: attachment.id}) }}"
+        >{{ 'admin.dossiers.attachment.withdraw.title' | trans }}</a>
+    {% endif %}
+{% endblock %}
+
+{% block extra_rows %}
+    {% if attachment.withdrawn %}
+        <tr>
+            <th scope="row">{{ 'admin.dossiers.attachment.withdraw_reason' | trans }}</th>
+            <td data-e2e-name="withdraw-reason">{{ attachment.withdrawReason | trans }}</td>
+        </tr>
+        <tr>
+            <th scope="row">{{ 'admin.dossiers.attachment.withdraw_date' | trans }}</th>
+            <td>{{ attachment.withdrawDate | format_date('long') }}</td>
+        </tr>
+    {% endif %}
+{% endblock %}

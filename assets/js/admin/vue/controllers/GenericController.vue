@@ -2,7 +2,6 @@
 import ContentTree from '@admin-fe/component/content-tree/ContentTree.vue';
 import ContentTreePreview from '@admin-fe/component/content-tree/ContentTreePreview.vue';
 import DepartmentLogoManager from '@admin-fe/component/department/DepartmentLogoManager.vue';
-import LinkDossiers from '@admin-fe/component/publication/LinkDossiers.vue';
 import MarkdownEditor from '@admin-fe/component/form/markdown/MarkdownEditor.vue';
 import MultiCombobox from '@admin-fe/component/form/MultiCombobox.vue';
 import MultiSelect from '@admin-fe/component/form/MultiSelect.vue';
@@ -18,7 +17,6 @@ const components = {
   ContentTree,
   ContentTreePreview,
   DepartmentLogoManager,
-  LinkDossiers,
   MarkdownEditor,
   MultiCombobox,
   MultiSelect,

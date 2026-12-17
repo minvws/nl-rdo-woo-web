@@ -11,6 +11,10 @@
   @apply bg-bhr-green-50 text-bhr-green-900;
 }
 
+@utility bhr-badge--grey {
+  @apply bg-bhr-gray-200;
+}
+
 @utility bhr-badge--purple {
   @apply bg-bhr-grape-50 text-bhr-grape-900;
 }

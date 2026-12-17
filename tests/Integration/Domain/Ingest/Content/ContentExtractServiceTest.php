@@ -12,13 +12,17 @@ use Shared\Domain\Ingest\Content\ContentExtractService;
 use Shared\Domain\Ingest\Content\Extractor\ContentExtractorInterface;
 use Shared\Domain\Ingest\Content\Extractor\ContentExtractorKey;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 
 final class ContentExtractServiceTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     public function testGetExtractsLeavesMissingHashUntouched(): void
     {
         self::bootKernel();
@@ -39,6 +43,7 @@ final class ContentExtractServiceTest extends SharedWebTestCase
             self::fromContainer(EntityStorageService::class),
             self::fromContainer(LoggerInterface::class),
             [$extractor],
+            self::fromContainer(StreamFactory::class),
         );
 
         $contentExtractService->getExtracts(

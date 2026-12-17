@@ -12,19 +12,20 @@ runtime:
   scripts:
     - type: after-response
       code: |-
-        const data = res.getBody();
-        const items = data.items;
+        const items = res.getBody()?.items ?? [];
+        const name = bru.getEnvVar("organisationName");
 
-        const org = items.find(item => item.name === "E2E Test Organisation");
-
-        if (org) {
-          bru.setVar("organisationId", org.id);
-        } else if (items.length > 0) {
-          console.warn('Set the first organisation found instead of "E2E Test Organisation"');
-          bru.setVar("organisationId", items[0].id);
-        } else {
-          throw new Error("E2E Test Organisation not found, variable could not be set");
+        let item = name ? items.find((candidate) => candidate.name === name) : undefined;
+        if (name && !item) {
+          console.warn(`Organisation "${name}" not found, using the first organisation instead`);
         }
+        item = item ?? items[0];
+
+        if (!item) {
+          throw new Error("No organisation found, organisationId could not be set");
+        }
+
+        bru.setVar("organisationId", item.id);
 
 settings:
   encodeUrl: true

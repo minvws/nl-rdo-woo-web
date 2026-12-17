@@ -27,25 +27,16 @@ const hasChanges = computed(() =>
   [props.add, props.republish, props.update].some((value) => value > 0),
 );
 
-const isConfirmed = ref(false);
 const isRejected = ref(false);
 
 const goBack = () => emit('goBack');
-
-const onConfirmAndGoBack = async () => {
-  await fetch(props.confirmEndpoint, {
-    method: 'POST',
-  });
-
-  goBack();
-};
 
 const onConfirm = async () => {
   await fetch(props.confirmEndpoint, {
     method: 'POST',
   });
 
-  isConfirmed.value = true;
+  goBack();
 };
 
 const onReject = async () => {
@@ -58,22 +49,7 @@ const onReject = async () => {
 </script>
 
 <template>
-  <template v-if="isConfirmed">
-    <div class="mb-8">
-      <Alert type="success">De acties worden uitgevoerd.</Alert>
-    </div>
-
-    <button
-      @click="goBack"
-      class="bhr-btn-filled-primary"
-      type="button"
-      data-e2e-name="back-to-uploading"
-    >
-      Terug naar uploaden
-    </button>
-  </template>
-
-  <template v-else-if="isRejected">
+  <template v-if="isRejected">
     <div class="mb-8">
       <Alert type="warning">De acties zijn geannuleerd.</Alert>
     </div>
@@ -125,11 +101,7 @@ const onReject = async () => {
 
     <p class="mb-8">Er zijn geen acties om uit te voeren.</p>
 
-    <button
-      @click="onConfirmAndGoBack"
-      class="bhr-btn-filled-primary"
-      type="button"
-    >
+    <button @click="onConfirm" class="bhr-btn-filled-primary" type="button">
       Terug naar uploaden
     </button>
   </template>

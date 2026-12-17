@@ -9,7 +9,7 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use JsonException;
 use Shared\Domain\Organisation\Organisation;
 use Shared\Domain\Organisation\OrganisationRepository;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
 use Shared\Service\Totp;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -43,7 +43,7 @@ class UserCreate extends Command
             ->setDefinition([
                 new InputArgument('email', InputArgument::REQUIRED, 'Email of the user'),
                 new InputArgument('name', InputArgument::REQUIRED, 'Full name of user'),
-                new InputOption('super-admin', 's', InputOption::VALUE_NONE, 'Super Admin user'),
+                new InputOption('tenant-admin', 't', InputOption::VALUE_NONE, 'Tenant admin user'),
             ]);
     }
 
@@ -52,10 +52,10 @@ class UserCreate extends Command
      */
     public function __invoke(InputInterface $input, SymfonyStyle $io): int
     {
-        if ($input->getOption('super-admin')) {
-            $role = Roles::ROLE_SUPER_ADMIN;
+        if ($input->getOption('tenant-admin')) {
+            $role = Role::TENANT_ADMIN;
         } else {
-            $role = Roles::ROLE_VIEW_ACCESS;
+            $role = Role::VIEW_ACCESS;
         }
 
         $organisation = $this->askOrganisation($input, $io);
@@ -73,7 +73,7 @@ class UserCreate extends Command
             ['plainPassword' => $plainPassword, 'user' => $user] = $this->userService->createUser(
                 $name,
                 $email,
-                [$role],
+                [$role->value],
                 $organisation,
             );
         } catch (UniqueConstraintViolationException) {

@@ -17,7 +17,7 @@ use Shared\Controller\Public\Dossier\WooDecision\WooDecisionController;
 use Shared\Domain\Publication\Dossier\Type\DossierReference;
 use Shared\Domain\Publication\Dossier\Type\DossierType;
 use Shared\Domain\Publication\Dossier\Type\DossierTypeException;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\ValueObject\Url;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Uid\Uuid;
@@ -25,7 +25,7 @@ use Symfony\Component\Uid\Uuid;
 readonly class DossierUrlGenerator
 {
     public function __construct(
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
         private UrlGeneratorInterface $urlGenerator,
     ) {
     }
@@ -41,7 +41,7 @@ readonly class DossierUrlGenerator
 
     public function attachmentDetailUrl(AbstractDossier|DossierReference $dossier, Uuid $attachmentId): Url
     {
-        return $this->publicUrlGenerator->buildUrlFromPath($this->attachmentDetailPath($dossier, $attachmentId));
+        return $this->publicUrlBuilder->buildUrlFromPath($this->attachmentDetailPath($dossier, $attachmentId));
     }
 
     public function detailPath(AbstractDossier|DossierReference $dossier): string
@@ -54,7 +54,7 @@ readonly class DossierUrlGenerator
 
     public function detailUrl(AbstractDossier|DossierReference $dossier): Url
     {
-        return $this->publicUrlGenerator->buildUrlFromPath($this->detailPath($dossier));
+        return $this->publicUrlBuilder->buildUrlFromPath($this->detailPath($dossier));
     }
 
     public function documentDetailPath(AbstractDossier|DossierReference $dossier): string
@@ -67,7 +67,7 @@ readonly class DossierUrlGenerator
 
     public function documentDetailUrl(AbstractDossier|DossierReference $dossier): Url
     {
-        return $this->publicUrlGenerator->buildUrlFromPath($this->documentDetailPath($dossier));
+        return $this->publicUrlBuilder->buildUrlFromPath($this->documentDetailPath($dossier));
     }
 
     public function noticeNotPublicDetailPath(AbstractDossier|DossierReference $dossier): string

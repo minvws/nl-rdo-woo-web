@@ -21,7 +21,7 @@ interface Props {
   minLength?: number;
   minValueLength?: number;
   name: string;
-  options: string[];
+  options?: string[];
   submitErrors?: string[];
   values?: string[];
 }

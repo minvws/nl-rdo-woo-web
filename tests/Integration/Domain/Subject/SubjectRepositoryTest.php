@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Integration\Domain\Subject;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Domain\Publication\Subject\SubjectLandingPageStatus;
 use Shared\Domain\Publication\Subject\SubjectRepository;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
 use Shared\Tests\Factory\Publication\Subject\SubjectFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Uid\Uuid;
 
 use function array_map;
+use function strtoupper;
 
 class SubjectRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testSaveAndRemove(): void
     {
         $organisation = OrganisationFactory::createOne();
@@ -157,6 +162,52 @@ class SubjectRepositoryTest extends SharedWebTestCase
                 static fn (Subject $subject): Uuid => $subject->getId(),
                 $subjectRepository->getSubjectsWithDuplicateName(),
             ),
+        );
+    }
+
+    public function testCountSubjectsWithUnnormalizedLandingPageSlug(): void
+    {
+        SubjectFactory::new()->withLandingPage()->create();
+        $subject = SubjectFactory::new()->withLandingPage()->create();
+
+        self::fromContainer(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE subject SET landing_page_slug = :slug WHERE id = :id',
+            [
+                'slug' => $this->getFaker()->regexify('[A-Z]{8}'),
+                'id' => $subject->getId()->toRfc4122(),
+            ],
+        );
+
+        self::assertSame(1, self::fromContainer(SubjectRepository::class)->countSubjectsWithUnnormalizedLandingPageSlug());
+    }
+
+    public function testGetSubjectsWithUnnormalizedLandingPageSlug(): void
+    {
+        $slug = $this->getFaker()->regexify('[a-z]{8}');
+        $unnormalizedSlug = strtoupper($slug);
+
+        SubjectFactory::new()->withLandingPage(slug: $slug)->create();
+        $subject = SubjectFactory::new()->withLandingPage()->create();
+
+        self::fromContainer(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE subject SET landing_page_slug = :slug WHERE id = :id',
+            [
+                'slug' => $unnormalizedSlug,
+                'id' => $subject->getId()->toRfc4122(),
+            ],
+        );
+
+        self::assertSame(
+            [
+                [
+                    'organisation_name' => $subject->getOrganisation()->getName(),
+                    'name' => $subject->getName(),
+                    'landing_page_slug' => $unnormalizedSlug,
+                    'normalized_landing_page_slug' => $slug,
+                    'collisions' => $slug,
+                ],
+            ],
+            self::fromContainer(SubjectRepository::class)->getSubjectsWithUnnormalizedLandingPageSlug(100),
         );
     }
 }

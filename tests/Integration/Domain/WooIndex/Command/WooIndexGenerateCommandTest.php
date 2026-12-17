@@ -8,6 +8,7 @@ use League\Flysystem\FilesystemOperator;
 use Shared\Domain\WooIndex\WooIndexNamer;
 use Shared\Domain\WooIndex\WooIndexSitemapRepository;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use Shared\Tests\Story\WooIndexWooDecisionStory;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -17,6 +18,8 @@ use Zenstruck\Foundry\Attribute\WithStory;
 
 final class WooIndexGenerateCommandTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     private FilesystemOperator $wooIndexStorage;
     private WooIndexSitemapRepository $wooIndexSitemapRepository;
     private WooIndexNamer $wooIndexNamer;

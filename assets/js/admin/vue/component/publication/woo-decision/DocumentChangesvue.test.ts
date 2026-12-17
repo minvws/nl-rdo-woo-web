@@ -1,4 +1,4 @@
-import { mount, VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import DocumentChanges from './DocumentChanges.vue';
 
@@ -95,25 +95,33 @@ describe('The "<DocumentChanges />" component', () => {
   });
 
   describe('when the user confirms the changes', () => {
-    test('should display a message saying that the changes are confirmed', async () => {
-      const component = createComponent(1, 1, 2);
-
-      expect(component.text()).not.toContain('De acties worden uitgevoerd.');
-
-      await getButtons(component).at(0)?.trigger('click');
-      expect(component.text()).toContain('De acties worden uitgevoerd.');
-    });
-
-    test('should display a button which enables the user to go back to the upload section', async () => {
+    test('should go back to the upload section once the changes are confirmed', async () => {
+      let resolveFetch: (value?: unknown) => void = () => {};
+      window.fetch = vi.fn().mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveFetch = resolve;
+          }),
+      );
       const component = createComponent();
 
-      // First click to confirm the changes
       await getButtons(component).at(0)?.trigger('click');
+      expect(window.fetch).toHaveBeenCalledWith('mocked-confirm-endpoint', {
+        method: 'POST',
+      });
       expect(component.emitted()).not.toHaveProperty('goBack');
 
-      // Second click to go back to the upload section
-      await getButtons(component).at(0)?.trigger('click');
+      resolveFetch();
+      await flushPromises();
       expect(component.emitted()).toHaveProperty('goBack');
+    });
+
+    test('should not display a separate message saying that the changes are confirmed', async () => {
+      const component = createComponent();
+
+      await getButtons(component).at(0)?.trigger('click');
+      await flushPromises();
+      expect(component.text()).not.toContain('De acties worden uitgevoerd.');
     });
   });
 

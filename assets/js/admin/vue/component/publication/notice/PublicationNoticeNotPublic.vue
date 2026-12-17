@@ -11,10 +11,10 @@ import { noticeSchema, type GroundOptions, type Notice } from './interface';
 import PublicationNoticeNotPublicForm from './PublicationNoticeNotPublicForm.vue';
 
 interface Props {
-  canDelete: boolean;
+  canDelete?: boolean;
   endpoint: string;
   groundOptions: GroundOptions;
-  hasMainDocument: boolean;
+  hasMainDocument?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -113,7 +113,7 @@ const retrieveNotice = async () => {
   }
 };
 
-retrieveNotice();
+void retrieveNotice();
 </script>
 
 <template>

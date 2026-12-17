@@ -45,13 +45,17 @@ final class DossierEntityUpdateListener
         }
 
         if ($this->isFieldUpdated($args, 'publicationDate')) {
+            $oldDate = $args->getOldValue('publicationDate');
+            Assert::isInstanceOf($oldDate, PlainDate::class);
+
             $date = $dossier->getPublicationDate();
-            Assert::notNull($date);
+            Assert::isInstanceOf($date, PlainDate::class);
 
             $this->addHistoryEntry(
                 $dossier,
-                'dossier_update_publication_date',
+                'dossier_update_publication_date_from_to',
                 [
+                    'oldDate' => $oldDate->format('d-m-Y'),
                     'date' => $date->format('d-m-Y'),
                 ],
             );

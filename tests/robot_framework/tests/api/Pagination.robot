@@ -14,7 +14,7 @@ Test Tags           api  pagination
 
 *** Variables ***
 ${ORGANISATION_ID}          ${EMPTY}
-@{PAGINATION_CREATED_IDS}   ${EMPTY}
+@{PAGINATION_CREATED_IDS}   @{EMPTY}
 ${PAGINATION_FIRST_PAGE}    ${EMPTY}
 
 
@@ -87,10 +87,10 @@ Suite Setup
 
 Create Subjects For Pagination
   [Documentation]  Creates 110 subjects so the total exceeds the 100-item page size.
-  ...              Stores all created IDs in suite-scoped PAGINATION_CREATED_IDS for cleanup and assertions.
-  VAR  @{ids} =  @{EMPTY}
+  ...              Each ID is stored in suite-scoped PAGINATION_CREATED_IDS right away, so teardown cleans up
+  ...              whatever was created even when setup aborts halfway.
   FOR  ${i}  IN RANGE  110
-    ${rand} =  FakerLibrary.Numerify  ######
+    ${rand} =  FakerLibrary.Numerify  \######
     VAR  ${name} =  PG-${i}-${rand}
     VAR  &{body} =  name=${name}
     ${post_response} =  POST On Session
@@ -99,9 +99,8 @@ Create Subjects For Pagination
     ...  json=${body}
     ...  expected_status=201
     ...  msg=POST pagination subject ${i} failed
-    Append To List  ${ids}  ${post_response.json()}[id]
+    Append To List  ${PAGINATION_CREATED_IDS}  ${post_response.json()}[id]
   END
-  VAR  @{PAGINATION_CREATED_IDS} =  @{ids}  scope=suite
 
 Delete All Created Pagination Subjects
   FOR  ${subject_id}  IN  @{PAGINATION_CREATED_IDS}

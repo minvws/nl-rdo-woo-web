@@ -8,8 +8,8 @@ use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\Command\GenerateInquiryInventoryCommand;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\Inquiry;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\InquiryRepository;
-use Shared\Service\Inventory\Sanitizer\DataProvider\InventoryDataProviderFactory;
-use Shared\Service\Inventory\Sanitizer\InventorySanitizer;
+use Shared\Service\Inventory\Generator\DataProvider\InventoryDataProviderFactory;
+use Shared\Service\Inventory\Generator\InventoryGenerator;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -19,7 +19,7 @@ readonly class GenerateInquiryInventoryHandler
         private InquiryRepository $inquiryRepository,
         private InventoryDataProviderFactory $dataProviderFactory,
         private LoggerInterface $logger,
-        private InventorySanitizer $inventorySanitizer,
+        private InventoryGenerator $inventoryGenerator,
     ) {
     }
 
@@ -34,7 +34,7 @@ readonly class GenerateInquiryInventoryHandler
             return;
         }
 
-        $this->inventorySanitizer->generateSanitizedInventory(
+        $this->inventoryGenerator->generate(
             $this->dataProviderFactory->forInquiry($inquiry),
         );
     }

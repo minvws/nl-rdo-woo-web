@@ -24,7 +24,7 @@ use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\Type\RequestForAdvice\RequestForAdvice;
 use Shared\Domain\Publication\Dossier\Type\RequestForAdvice\RequestForAdviceAttachment;
 use Shared\Domain\Publication\Dossier\Type\RequestForAdvice\RequestForAdviceMainDocument;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Factory\DepartmentFactory;
@@ -112,7 +112,7 @@ final class RequestForAdvicePublicationV1Test extends ApiPublicationV1DossierTes
 
         $apiUrlGenerator = $this->fromContainer(ApiUrlGenerator::class);
         $dossierUrlGenerator = $this->fromContainer(DossierUrlGenerator::class);
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedResponse = [
             'id' => (string) $requestForAdvice->getId(),
             'externalId' => $requestForAdvice->getExternalId()?->toString(),
@@ -153,7 +153,7 @@ final class RequestForAdvicePublicationV1Test extends ApiPublicationV1DossierTes
                     ],
                     'public' => ['href' => $dossierUrlGenerator->documentDetailUrl($requestForAdvice)->toString()],
                     'file' => [
-                        'href' => $publicUrlGenerator->buildUrlFromRoute(
+                        'href' => $publicUrlBuilder->buildUrlFromRoute(
                             DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                             [
                                 'documentPrefix' => $requestForAdvice->getDocumentPrefix(),
@@ -191,7 +191,7 @@ final class RequestForAdvicePublicationV1Test extends ApiPublicationV1DossierTes
                             'href' => $dossierUrlGenerator->attachmentDetailUrl($requestForAdvice, $requestForAdviceAttachment->getId())->toString(),
                         ],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $requestForAdvice->getDocumentPrefix(),

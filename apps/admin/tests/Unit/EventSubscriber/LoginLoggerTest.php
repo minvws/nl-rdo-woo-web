@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Admin\Tests\Unit\EventSubscriber;
 
-use Admin\Domain\Authentication\UserRouteHelper;
+use Admin\Controller\IndexController;
 use Admin\EventSubscriber\LoginLogger;
 use Mockery;
 use Mockery\MockInterface;
@@ -24,19 +24,16 @@ class LoginLoggerTest extends UnitTestCase
 {
     private LoggerInterface&MockInterface $logger;
     private RouterInterface&MockInterface $router;
-    private UserRouteHelper&MockInterface $userRouteHelper;
     private LoginLogger $subscriber;
 
     protected function setUp(): void
     {
         $this->logger = Mockery::mock(LoggerInterface::class);
         $this->router = Mockery::mock(RouterInterface::class);
-        $this->userRouteHelper = Mockery::mock(UserRouteHelper::class);
 
         $this->subscriber = new LoginLogger(
             $this->logger,
             $this->router,
-            $this->userRouteHelper,
         );
     }
 
@@ -65,9 +62,8 @@ class LoginLoggerTest extends UnitTestCase
         $event = Mockery::mock(LoginSuccessEvent::class);
         $event->expects('getUser')->andReturn($user);
 
-        $this->userRouteHelper->expects('getDefaultIndexRouteName')->andReturn('foo');
-
-        $this->router->expects('generate')->with('foo')->andReturn($url = 'foo/bar');
+        $url = $this->getFaker()->url();
+        $this->router->expects('generate')->with(IndexController::ROUTE_NAME_INDEX)->andReturn($url);
 
         $event->expects('setResponse')->with(Mockery::on(
             static function (RedirectResponse $response) use ($url): bool {

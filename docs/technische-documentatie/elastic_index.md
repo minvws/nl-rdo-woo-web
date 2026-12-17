@@ -26,8 +26,8 @@ container parameters, so read and write traffic can point at different indices d
 | `elasticsearch.index.read`   | Alias that search queries read from | `minvws-read`      |
 | `elasticsearch.index.write`  | Alias that indexing writes to       | `minvws-write`     |
 
-These are defined per tenant in `tenants/<tenant>/config/services.yaml`, and the prefix can be overridden with
-`<TENANT>_ELASTICSEARCH_INDEX_PREFIX`. The concrete index behind the aliases is named by whoever created it; the local
+These are defined in `config/services.yaml`, and the prefix can be overridden with
+`[<TENANT>_]ELASTICSEARCH_INDEX_PREFIX`. The concrete index behind the aliases is named by whoever created it; the local
 setup creates `<tenant>-initial`.
 
 ## Mapping
@@ -36,7 +36,7 @@ The mapping declares its own version:
 
 ```json
 {
-    "_meta": { "version": 33 },
+    "_meta": { "version": 34 },
     "properties": { }
 }
 ```

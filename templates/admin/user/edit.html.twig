@@ -6,31 +6,43 @@
     <div class="bhr-container bhr-container--sm">
         <h1 class="bhr-title mb-10">{{ user.name }}</h1>
 
+        {% if is_read_only %}
+            <twig:Admin:Alert class="mb-6" type="info">
+                <strong>Deze gebruiker heeft een sitebrede rol</strong>
+
+                <twig:block name="extra">
+                    Alleen een Tenantbeheerder kan deze gebruiker wijzigen, deactiveren of resetten.
+                </twig:block>
+            </twig:Admin:Alert>
+        {% endif %}
+
         <div class="bhr-card">
             <twig:Admin:LeftAndRight>
                 <h2 class="bhr-title-sm">{{ 'admin.account.user.info' | trans() }}</h2>
 
                 <twig:block name="right">
-                    {% if user.enabled %}
-                        {{ form_start(user_disable) }}
-                        {{ form_errors(user_disable) }}
-                        <button
-                            class="bhr-btn-bordered-primary"
-                            id="{{ user_disable.submit.vars.id }}"
-                            name="{{ field_name(user_disable.submit) }}"
-                            type="submit"
-                        >{{ 'admin.account.deactivate' | trans() }}</button>
-                        {{ form_end(user_disable) }}
-                    {% else %}
-                        {{ form_start(user_enable) }}
-                        {{ form_errors(user_enable) }}
-                        <button
-                            class="bhr-btn-bordered-primary"
-                            id="{{ user_enable.submit.vars.id }}"
-                            name="{{ field_name(user_enable.submit) }}"
-                            type="submit"
-                            >{{ 'admin.account.activate' | trans() }}</button>
-                        {{ form_end(user_enable) }}
+                    {% if not is_read_only %}
+                        {% if user.enabled %}
+                            {{ form_start(user_disable) }}
+                            {{ form_errors(user_disable) }}
+                            <button
+                                class="bhr-btn-bordered-primary"
+                                id="{{ user_disable.submit.vars.id }}"
+                                name="{{ field_name(user_disable.submit) }}"
+                                type="submit"
+                            >{{ 'admin.account.deactivate' | trans() }}</button>
+                            {{ form_end(user_disable) }}
+                        {% else %}
+                            {{ form_start(user_enable) }}
+                            {{ form_errors(user_enable) }}
+                            <button
+                                class="bhr-btn-bordered-primary"
+                                id="{{ user_enable.submit.vars.id }}"
+                                name="{{ field_name(user_enable.submit) }}"
+                                type="submit"
+                                >{{ 'admin.account.activate' | trans() }}</button>
+                            {{ form_end(user_enable) }}
+                        {% endif %}
                     {% endif %}
                 </twig:block>
             </twig:Admin:LeftAndRight>
@@ -46,72 +58,132 @@
             {{ form_start(user_info) }}
             {{ form_errors(user_info) }}
 
-            <div class="bhr-form-row">
+
+            {% if is_read_only %}
+                <div class="bhr-form-row">
+                    <h3 class="bhr-label">{{ (user_info.name.vars.label | default('admin.user.name')) | trans }}</h3>
+                    <p>{{ field_value(user_info.name) }}</p>
+                    {% do user_info.name.setRendered %}
+                </div>
+            {% else %}
                 {{ form_row(user_info.name) }}
-            </div>
+            {% endif %}
 
-            <div class="bhr-form-row">
-                <h3 class="bhr-label">{{ (user_info.email.vars.label | default('global.email')) | trans }}</h3>
+            <h3 class="bhr-label">{{ (user_info.email.vars.label | default('global.email')) | trans }}</h3>
+            <p>{{ field_value(user_info.email) }}</p>
+            {% do user_info.email.setRendered %}
+        </div>
 
-                {{ form_help(user_info.email) }}
-                <p><strong>{{ field_value(user_info.email) }}</strong></p>
-                {% do user_info.email.setRendered %}
-            </div>
+        <div class="bhr-card mt-8">
 
             <h2 class="bhr-title-sm mb-4">{{ 'admin.account.user.roles' | trans() }}</h2>
-            {{ form_row(user_info.roles) }}
+            {{ form_errors(user_info.roles) }}
 
-            {{ form_end(user_info) }}
-        </div>
+            {% set sitewide_roles = user_info.roles.vars.sitewide_roles %}
+            {% set sitewide_choices = user_info.roles | filter(role => role.vars.value in sitewide_roles) %}
+            {% set organisation_choices = user_info.roles | filter(role => role.vars.value not in sitewide_roles) %}
 
-        <div class="bhr-card mt-10">
-            <h2 class="bhr-title-sm mb-3">{{ 'admin.account.login_help.title' | trans }}</h2>
-            <p class="bhr-form-help">{{ 'admin.account.login_help.description' | trans }}</p>
+            <div class="bhr-box bhr-box--blue">
+                <fieldset>
+                    <legend class="bhr-label text-xl">{{ 'admin.user.roles.sitewide.title' | trans }}</legend>
 
-            <div class="flex mt-8">
-                <div>
-                    {{ form_errors(user_reset_password) }}
-                    {{ form_start(user_reset_password, {'attr': {'id': 'form_reset_password'}}) }}
-                    {{ form_row(user_reset_password.submit, {
-                        'label': 'Reset password',
-                        'id': 'reset_credentials_password_form_submit',
-                        'attr': {
-                            'class': 'bhr-btn-bordered-primary mt-6 js:hidden'
-                        }
-                    }) }}
-                    {{ form_end(user_reset_password) }}
-                    <button
-                        aria-haspopup="dialog"
-                        class="bhr-btn-bordered-primary mr-4 js-dialog-toggle no-js:hidden"
-                        data-dialog-action="open"
-                        data-dialog-for="js-reset-password"
-                        type="button"
-                        data-e2e-name="password-reset-button"
-                    >{{ 'admin.account.reset_password.button' | trans }}</button>
-                </div>
+                    {% if is_read_only %}
+                        <div class="pt-2">
+                            {% for role in user_view.sitewideRoles %}
+                                <twig:Admin:UserRole isSitewideRole="{{ true }}" role="{{ role }}" />
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="bhr-form-help">{{ 'admin.user.roles.sitewide.help' | trans }}</p>
 
-                <div>
-                    {{ form_errors(user_reset_two_factor_auth) }}
-                    {{ form_start(user_reset_two_factor_auth, {'attr': {'id': 'form_reset_two_factor_auth'}}) }}
-                    {{ form_row(user_reset_two_factor_auth.submit, {
-                        'label': 'Reset 2FA',
-                        'id': 'reset_credentials_2fa_form_submit',
-                        'attr': {
-                            'class': 'bhr-btn-bordered-primary mt-6 js:hidden'
-                        }
-                    }) }}
-                    {{ form_end(user_reset_two_factor_auth) }}
-                    <button
-                        aria-haspopup="dialog"
-                        class="bhr-btn-bordered-primary js-dialog-toggle no-js:hidden"
-                        data-dialog-action="open"
-                        data-dialog-for="js-reset-2fa"
-                        type="button"
-                        data-e2e-name="2fa-reset-button"
-                    >{{ 'admin.account.reset_2fa.button' | trans }}</button>
-                </div>
+                        <div class="pt-4">
+                            {% for role in sitewide_choices %}
+                                <div class="[&_.bhr-form-row]:mb-0">
+                                    {{ form_row(role) }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </fieldset>
+            </div>
+
+            <div class="bhr-box bhr-box--bordered mt-4">
+                <fieldset>
+                    <legend class="bhr-label text-xl">{{ 'admin.user.roles.organisation.title' | trans }}</legend>
+
+                    {% if is_read_only %}
+                        {% for role in user_view.organisationRoles %}
+                            <twig:Admin:UserRole role="{{ role }}" />
+                        {% endfor %}
+                    {% else %}
+                        <div class="pt-4">
+                            {{ form_row(user_info.organisation) }}
+                        </div>
+
+                        {% for role in organisation_choices %}
+                            <div class="[&_.bhr-form-row]:mb-0">
+                                {{ form_row(role) }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </fieldset>
+            </div>
+
+            <div class="mt-4">
+                {{ form_end(user_info, {render_rest: not is_read_only}) }}
             </div>
         </div>
+
+        {% if not is_read_only %}
+            <div class="bhr-card mt-10">
+                <h2 class="bhr-title-sm mb-3">{{ 'admin.account.login_help.title' | trans }}</h2>
+                <p class="bhr-form-help">{{ 'admin.account.login_help.description' | trans }}</p>
+
+                <div class="flex mt-8">
+                    <div>
+                        {{ form_errors(user_reset_password) }}
+                        {{ form_start(user_reset_password, {'attr': {'id': 'form_reset_password'}}) }}
+                        {{ form_row(user_reset_password.submit, {
+                            'label': 'Reset password',
+                            'id': 'reset_credentials_password_form_submit',
+                            'attr': {
+                                'class': 'bhr-btn-bordered-primary mt-6 js:hidden'
+                            }
+                        }) }}
+                        {{ form_end(user_reset_password) }}
+                        <button
+                            aria-haspopup="dialog"
+                            class="bhr-btn-bordered-primary mr-4 js-dialog-toggle no-js:hidden"
+                            data-dialog-action="open"
+                            data-dialog-for="js-reset-password"
+                            type="button"
+                            data-e2e-name="password-reset-button"
+                        >{{ 'admin.account.reset_password.button' | trans }}</button>
+                    </div>
+
+                    <div>
+                        {{ form_errors(user_reset_two_factor_auth) }}
+                        {{ form_start(user_reset_two_factor_auth, {'attr': {'id': 'form_reset_two_factor_auth'}}) }}
+                        {{ form_row(user_reset_two_factor_auth.submit, {
+                            'label': 'Reset 2FA',
+                            'id': 'reset_credentials_2fa_form_submit',
+                            'attr': {
+                                'class': 'bhr-btn-bordered-primary mt-6 js:hidden'
+                            }
+                        }) }}
+                        {{ form_end(user_reset_two_factor_auth) }}
+                        <button
+                            aria-haspopup="dialog"
+                            class="bhr-btn-bordered-primary js-dialog-toggle no-js:hidden"
+                            data-dialog-action="open"
+                            data-dialog-for="js-reset-2fa"
+                            type="button"
+                            data-e2e-name="2fa-reset-button"
+                        >{{ 'admin.account.reset_2fa.button' | trans }}</button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
     </div>
 
     <twig:Admin:Dialog id="js-reset-password" title="{{ 'admin.account.reset_password.title' | trans }}">

@@ -13,6 +13,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Exception\Import\DocumentExistsInAnotherDossierException;
 use Shared\Exception\Import\ImportException;
 use Shared\Exception\Import\MissingDocumentException;
+use Shared\Exception\Import\MissingPublicLinkException;
 use Shared\Exception\Import\UnexpectedRowException;
 use Shared\Service\Import\ImportError;
 use Shared\Service\Inventory\Progress\RunProgress;
@@ -65,6 +66,14 @@ class InventoryComparator
                     $documentMetadata->getId(),
                 );
                 $document = $this->documentRepository->findByDocumentNumber($documentNumber);
+
+                if (
+                    $documentMetadata->getJudgement()->isAlreadyPublic()
+                    && $documentMetadata->getLinks() === []
+                    && (! $document instanceof Document || $document->arePublicLinksMandatory())
+                ) {
+                    throw new MissingPublicLinkException();
+                }
 
                 if (! $document instanceof Document) {
                     $changeset->markAsAdded($documentNumber);

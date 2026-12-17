@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Shared\Domain\Publication\Dossier\ViewModel;
 
 use Shared\Domain\Publication\Dossier\AbstractDossier;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\LandingPageSlug;
 use Shared\Domain\Publication\Subject\Subject as SubjectEntity;
 use Shared\Domain\Publication\Subject\SubjectPreviewUrlGenerator;
@@ -15,7 +15,7 @@ use Shared\Service\Search\Model\FacetKey;
 readonly class SubjectViewFactory
 {
     public function __construct(
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
         private FacetDefinitions $facetDefinitions,
         private SubjectPreviewUrlGenerator $subjectPreviewUrlGenerator,
     ) {
@@ -61,7 +61,7 @@ readonly class SubjectViewFactory
             return null;
         }
 
-        return $this->publicUrlGenerator->buildUrlFromRoute(
+        return $this->publicUrlBuilder->buildUrlFromRoute(
             'app_subject_landing_page',
             [
                 'slug' => (string) $subject->getLandingPageSlug(),
@@ -71,7 +71,7 @@ readonly class SubjectViewFactory
 
     private function getSearchUrl(SubjectEntity $subject): string
     {
-        return $this->publicUrlGenerator->buildUrlFromRoute(
+        return $this->publicUrlBuilder->buildUrlFromRoute(
             'app_search',
             [
                 $this->facetDefinitions->get(FacetKey::SUBJECT)->getRequestParameter() => [$subject->getName()],

@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToReadFile;
 use Shared\Controller\Public\WooIndexController;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\WooIndex\Exception\WooIndexFileNotFoundException;
 use Shared\ValueObject\Url;
 use Symfony\Component\DependencyInjection\Attribute\Target;
@@ -23,7 +23,7 @@ readonly class WooIndexSitemapService
         private FilesystemOperator $wooIndexStorage,
         private WooIndexNamer $wooIndexNamer,
         private WooIndexSitemapRepository $wooIndexSitemapRepository,
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
         private WooIndex $wooIndex,
     ) {
     }
@@ -66,7 +66,7 @@ readonly class WooIndexSitemapService
             return null;
         }
 
-        return $this->publicUrlGenerator->buildUrlFromRoute(WooIndexController::ROUTE_NAME_WOO_INDEX_SITEMAP_DOWNLOAD, [
+        return $this->publicUrlBuilder->buildUrlFromRoute(WooIndexController::ROUTE_NAME_WOO_INDEX_SITEMAP_DOWNLOAD, [
             'id' => $wooIndexSitemap->getId()->toRfc4122(),
             'file' => $this->wooIndexNamer->getSitemapIndexName(),
         ]);

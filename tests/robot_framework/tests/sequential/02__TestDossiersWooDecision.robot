@@ -37,6 +37,7 @@ Suite Teardown
 
 Create Test Dossier
   [Arguments]  ${type}  ${publication_status}  ${has_attachment}  ${decision}=NotApplicable
+  Click Publications
   Create New Dossier  ${type}
   Generate Test Data Set  ${type}  ${has_attachment}
   Fill Out Basic Details  type=${type}

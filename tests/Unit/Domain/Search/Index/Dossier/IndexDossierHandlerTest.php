@@ -63,9 +63,13 @@ class IndexDossierHandlerTest extends UnitTestCase
     {
         $dossierId = Uuid::v6();
 
-        $this->dossierRepository->expects('find')->with($dossierId)->andThrow(new RuntimeException('oops'));
+        $exception = new RuntimeException($this->getFaker()->sentence());
+
+        $this->dossierRepository->expects('find')->with($dossierId)->andThrow($exception);
 
         $this->logger->expects('error');
+
+        $this->expectExceptionObject($exception);
 
         $this->handler->__invoke(new IndexDossierCommand($dossierId));
     }

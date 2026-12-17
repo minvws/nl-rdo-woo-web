@@ -50,7 +50,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testGetAllDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -69,7 +69,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $decision = WooDecisionAttachmentFactory::createOne([
             'dossier' => WooDecisionFactory::createOne([
@@ -89,7 +89,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -104,7 +104,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testCreateDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = WooDecisionFactory::createOne(['organisation' => $organisation]);
 
@@ -169,7 +169,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateDecisionAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -274,7 +274,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testDeleteDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $decision = WooDecisionAttachmentFactory::createOne([
             'dossier' => WooDecisionFactory::createOne([
@@ -294,7 +294,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -309,7 +309,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testUpdateDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $decision = WooDecisionAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -352,7 +352,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = WooDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -372,7 +372,7 @@ final class WooDecisionAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateDecisionAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $decision = WooDecisionAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

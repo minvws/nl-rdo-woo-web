@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Shared\Service\Storage;
 
+use Psr\Http\Message\StreamInterface;
 use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
 
@@ -27,12 +28,7 @@ class ThumbnailStorageService extends StorageService
         parent::__construct($remoteFilesystem, $localFilesystem, $logger, $rootPathGenerator);
     }
 
-    /**
-     * Reads from the storage adapter and returns a resource. Returns NULL when we cannot read the file.
-     *
-     * @return resource|null
-     */
-    public function retrieveResource(EntityWithFileInfo $entity, int $pageNr)
+    public function retrieveResource(EntityWithFileInfo $entity, int $pageNr): ?StreamInterface
     {
         $remotePath = $this->generateThumbPath($entity, $pageNr);
 

@@ -6,13 +6,17 @@ namespace Shared\Service\Search\Query\Condition;
 
 use Erichard\ElasticQueryBuilder\Query\BoolQuery;
 use Erichard\ElasticQueryBuilder\Query\NestedQuery;
+use Erichard\ElasticQueryBuilder\Query\WildcardQuery;
 use Override;
 use Shared\Domain\Search\Index\Schema\ElasticField;
 use Shared\Domain\Search\Index\Schema\ElasticNestedField;
 use Shared\Domain\Search\Index\Schema\ElasticPath;
 use Shared\Domain\Search\Query\SearchParameters;
+use Shared\Service\Search\Query\Dsl\CaseInsensitiveWildcardQuery;
 use Shared\Service\Search\Query\Dsl\Query;
 use Shared\Service\Search\Query\Dsl\QueryParameter;
+
+use function sprintf;
 
 class AdminSearchTermConditionBuilder extends SearchTermConditionBuilder
 {
@@ -38,6 +42,11 @@ class AdminSearchTermConditionBuilder extends SearchTermConditionBuilder
                 $this->getDocumentNumberQuery($searchParameters),
                 $this->getDocumentIdQuery($searchParameters),
                 $this->getInquiryNumberQuery($searchParameters),
+                $this->getContainsQuery(
+                    sprintf('%s.keyword', ElasticField::FILENAME->value),
+                    $searchParameters,
+                ),
+                $this->getContainsQuery(ElasticField::DOCUMENT_NUMBER->value, $searchParameters),
             ],
             filter: [
                 $this->getTypeFilter(),
@@ -55,6 +64,8 @@ class AdminSearchTermConditionBuilder extends SearchTermConditionBuilder
                 query: $searchParameters->query,
             ),
         );
+        $query->addShould($this->getContainsQuery(ElasticField::DOSSIER_NUMBER->value, $searchParameters));
+        $query->addShould($this->getContainsQuery(ElasticField::INQUIRY_NUMBERS->value, $searchParameters));
 
         return $query;
     }
@@ -69,6 +80,14 @@ class AdminSearchTermConditionBuilder extends SearchTermConditionBuilder
                 ],
                 query: $searchParameters->query,
             ),
+        );
+    }
+
+    private function getContainsQuery(string $field, SearchParameters $searchParameters): CaseInsensitiveWildcardQuery
+    {
+        return new CaseInsensitiveWildcardQuery(
+            field: $field,
+            value: sprintf('*%s*', WildcardQuery::escapeWildcards($searchParameters->query)),
         );
     }
 }

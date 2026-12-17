@@ -147,7 +147,7 @@ describe('The "tabs" function', () => {
       const buttons = getButtons(0);
 
       expect(buttons[0].getAttribute('tabindex')).toBe('-1');
-      expect(buttons[1].getAttribute('tabindex')).toBe(null);
+      expect(buttons[1].getAttribute('tabindex')).toBeNull();
       expect(buttons[2].getAttribute('tabindex')).toBe('-1');
     });
   });

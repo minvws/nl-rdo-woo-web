@@ -13,7 +13,7 @@
                 <h2 class="bhr-title" data-e2e-name="document-nr">{{ documentNumber }}</h2>
 
                 <twig:block name="right">
-                    {% if workflow.canWithdraw %}
+                    {% if is_granted('AuthMatrix.dossier.update', dossier) and workflow.canWithdraw %}
                         <a href="{{ path('app_admin_dossier_woodecision_document_withdraw', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, documentNumber: documentNumber}) }}" class="bhr-btn-bordered-primary" data-e2e-name="retract">Intrekken</a>
                     {% endif %}
                 </twig:block>
@@ -29,7 +29,7 @@
                             {% elseif document.withdrawn %}
                                 <span class="bhr-badge bhr-badge--red">{{ 'admin.publications.status.withdrawn' | trans }}</span>
                             {% else %}
-                                <span class="bhr-badge bhr-badge--green">{{ dossier.status | trans }}</span>
+                                <twig:Admin:DossierStatusBadge status="{{ dossier.status }}" />
                             {% endif %}
                         </td>
                     </tr>

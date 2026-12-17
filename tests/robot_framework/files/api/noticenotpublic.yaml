@@ -103,3 +103,40 @@ testcases:
     - name: Create dossier again with identical request
       reuse_previous_request: true
       request: {}
+
+- title: Updating noticeNotPublic on a published dossier is allowed
+  steps:
+    - name: Create dossier
+      request: {}
+    - name: Change notice explanation before resend
+      keyword:
+        name: Update Previous Notice Not Public Field
+        args:
+          - explanation
+          - Updated explanation after publish
+    - name: Re-send with updated notice while published
+      reuse_previous_request: true
+      request: {}
+    - name: Verify the notice was updated
+      keyword:
+        name: Notice Not Public Explanation Should Be
+        args:
+          - Updated explanation after publish
+
+- title: Replacing noticeNotPublic with a mainDocument on a published dossier should fail
+  steps:
+    - name: Create dossier
+      request: {}
+    - name: Replace notice with main document before resend
+      keyword:
+        name: Replace Notice Not Public With Main Document In Previous Request Body
+    - name: Re-send with main document instead of notice while published
+      reuse_previous_request: true
+      request:
+        expected_response_status: 422
+    - name: Verify the notice deletion is rejected
+      keyword:
+        name: Previous Response Should Contain Violation
+        args:
+          - noticeNotPublic
+          - The "noticeNotPublic" cannot be modified

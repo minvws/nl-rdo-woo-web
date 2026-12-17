@@ -19,11 +19,11 @@ http:
     type: json
     data: |-
       {
-        "name": "E2E Test Subject",
+        "name": "Bruno Test Subject",
         "landingPage": {
-          "slug": "e2e-test",
+          "slug": "bruno-test",
           "status": "published",
-          "title": "Alles omtrent E2E",
+          "title": "Alles omtrent Bruno",
           "description": "Lorem esse et aliqua nisi non amet velit cupidatat magna. **Adipisicing quis** laborum non et culpa adipisicing irure Lorem laborum. Enim ipsum nulla qui enim sint labore duis id fugiat. [Exercitation](https://www.overheid.nl) incididunt aute _ullamco excepteur_ nisi nisi voluptate non eu. Voluptate eu cillum laboris veniam labore sunt **reprehenderit enim culpa**.",
           "contentTreeStatus": "published",
           "contentTree":
@@ -165,14 +165,6 @@ http:
         }
       }
   auth: inherit
-
-runtime:
-  scripts:
-    - type: after-response
-      code: |-
-        const data = res.getBody();
-        const dossierExternalId = data.externalId;
-        bru.setVar("dossierExternalId", dossierExternalId);
 
 settings:
   encodeUrl: true

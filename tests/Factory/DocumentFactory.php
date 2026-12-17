@@ -13,9 +13,11 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentWithdraw
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Service\Storage\StorageRootPathGenerator;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Shared\ValueObject\DocumentId;
 use Shared\ValueObject\DocumentNumber;
 use Shared\ValueObject\PublicationContext;
+use Webmozart\Assert\Assert;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 use function array_filter;
@@ -64,7 +66,9 @@ final class DocumentFactory extends PersistentObjectFactory
             'judgement' => $judgement,
             'links' => array_filter([$this->faker()->optional()->url()]),
             'remark' => $this->faker()->optional()->text(),
-            'publicationContext' => $this->faker()->optional()->publicationContext(),
+            'publicationContext' => PublicationContext::fromUnnormalizedString(
+                WooDecisionFactory::DEFAULT_PREFIX . '-' . self::DEFAULT_MATTER,
+            ),
 
             'createdAt' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
             'updatedAt' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
@@ -78,31 +82,27 @@ final class DocumentFactory extends PersistentObjectFactory
     protected function initialize(): static
     {
         return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
             ->beforeInstantiate(static function (array $attributes): array {
-                if (array_key_exists('documentId', $attributes) && is_scalar($attributes['documentId'])) {
+                if (is_scalar($attributes['documentId'])) {
                     $attributes['documentId'] = DocumentId::create((string) $attributes['documentId']);
                 }
 
-                if (! array_key_exists('documentNumber', $attributes) && $attributes['documentId'] instanceof DocumentId) {
-                    $attributes['documentNumber'] = DocumentNumber::fromPublicationContextAndDocumentId(
-                        PublicationContext::fromUnnormalizedString(
-                            WooDecisionFactory::DEFAULT_PREFIX . '-' . DocumentFactory::DEFAULT_MATTER,
-                        ),
-                        $attributes['documentId'],
-                    )->toString();
-                }
+                if (! array_key_exists('fileInfo', $attributes)) {
+                    Assert::isInstanceOf($attributes['publicationContext'], PublicationContext::class);
+                    Assert::isInstanceOf($attributes['documentId'], DocumentId::class);
 
-                if (! array_key_exists('fileInfo', $attributes) && is_scalar($attributes['documentNumber'])) {
+                    $documentNumber = DocumentNumber::fromPublicationContextAndDocumentId(
+                        $attributes['publicationContext'],
+                        $attributes['documentId'],
+                    );
+
                     $attributes['fileInfo'] = FileInfoFactory::new([
-                        'name' => 'document-' . $attributes['documentNumber'] . '.pdf',
+                        'name' => 'document-' . $documentNumber->toString() . '.pdf',
                         'mimetype' => 'application/pdf',
                         'type' => 'pdf',
                         'uploaded' => in_array($attributes['judgement'], [Judgement::PUBLIC, Judgement::PARTIAL_PUBLIC], true),
                     ])->create();
-                }
-
-                if (array_key_exists('documentNumber', $attributes) && is_scalar($attributes['documentNumber'])) {
-                    $attributes['documentNumber'] = DocumentNumber::fromUnnormalizedString((string) $attributes['documentNumber']);
                 }
 
                 return $attributes;

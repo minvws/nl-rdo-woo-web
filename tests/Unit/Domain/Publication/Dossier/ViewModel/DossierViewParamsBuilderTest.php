@@ -161,6 +161,11 @@ final class DossierViewParamsBuilderTest extends UnitTestCase
             ->with($dossierId)
             ->andReturn($noticeNotPublic);
 
+        $this->workflowManager
+            ->expects('isTransitionAllowed')
+            ->with($this->dossier, DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC)
+            ->andReturnTrue();
+
         $this->builder->forDossier($this->dossier)
             ->withNoticeNotPublicParams($this->dossier);
 
@@ -169,6 +174,7 @@ final class DossierViewParamsBuilderTest extends UnitTestCase
                 'dossier' => $this->dossier,
                 'noticeNotPublic' => $noticeNotPublic,
                 'hasNoticeNotPublic' => true,
+                'canDeleteNoticeNotPublic' => true,
             ],
             $this->builder->getParams(),
         );

@@ -7,9 +7,12 @@ namespace Shared\Tests\Integration\Domain\Upload\MimeTypes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shared\Domain\Upload\FileType\FileType;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 
 class FileTypeTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     #[DataProvider('fromMimeTypeDataProvider')]
     public function testFromMimeType(string $mimeType, ?FileType $expectedFileType): void
     {

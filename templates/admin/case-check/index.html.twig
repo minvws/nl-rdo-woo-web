@@ -1,0 +1,136 @@
+{% extends 'admin/base.html.twig' %}
+
+{% set page_title = 'Hoofdlettercontrole' %}
+
+{% macro collisions(value) %}
+    {% if value is null %}
+        —
+    {% else %}
+        <span class="break-all font-bold">{{ value }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro summary(check, row_limit) %}
+    <p class="mb-4 font-bold">Totaal aantal: {{ check.total }}</p>
+
+    {% if check.total > row_limit %}
+        <p class="mb-4">In de tabel worden alleen de eerste {{ row_limit }} resultaten getoond.</p>
+    {% endif %}
+{% endmacro %}
+
+{% block body %}
+<div class="bhr-container">
+    <h1 class="bhr-title mb-6">Hoofdlettercontrole</h1>
+
+    <div class="bhr-card">
+        <p class="mb-8">
+            Hieronder staan de waarden die nog niet in de juiste hoofd- of kleine letters zijn opgeslagen, met de waarde
+            die ze na omzetting krijgen. De kolom "Botst met" toont bestaande waarden die na omzetting gelijk worden.
+        </p>
+
+        <div>
+            <h2 class="bhr-title-sm mb-2">Documenten</h2>
+            <p class="mb-2">Het document-ID bevat hoofdletters. Botsingen worden binnen hetzelfde dossier gezocht.</p>
+            {{ _self.summary(documents, row_limit) }}
+
+            {% if documents.total == 0 %}
+                <p>Geen afwijkingen gevonden.</p>
+            {% else %}
+                <div class="bhr-responsive-table">
+                    <table class="bhr-table">
+                        <caption class="sr-only">Documenten</caption>
+                        <thead>
+                            <tr>
+                                <th class="text-left" scope="col">Dossier</th>
+                                <th class="text-left" scope="col">Document-ID</th>
+                                <th class="text-left" scope="col">Na omzetting</th>
+                                <th class="text-left" scope="col">Botst met</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for row in documents.rows %}
+                            <tr>
+                                <td><a class="bhr-a break-all" href="{{ path('app_admin_dossier', {documentPrefix: row.document_prefix, dossierNumber: row.dossier_number}) }}">{{ row.document_prefix }} {{ row.dossier_number }}</a></td>
+                                <td><span class="break-all">{{ row.document_id }}</span></td>
+                                <td><span class="break-all">{{ row.normalized_document_id }}</span></td>
+                                <td>{{ _self.collisions(row.collisions) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="mt-10">
+            <h2 class="bhr-title-sm mb-2">Organisaties</h2>
+            <p class="mb-2">Het prefix bevat kleine letters of spaties aan het begin of eind.</p>
+            {{ _self.summary(organisations, row_limit) }}
+
+            {% if organisations.total == 0 %}
+                <p>Geen afwijkingen gevonden.</p>
+            {% else %}
+                <div class="bhr-responsive-table">
+                    <table class="bhr-table">
+                        <caption class="sr-only">Organisaties</caption>
+                        <thead>
+                            <tr>
+                                <th class="text-left" scope="col">Organisatie</th>
+                                <th class="text-left" scope="col">Prefix</th>
+                                <th class="text-left" scope="col">Na omzetting</th>
+                                <th class="text-left" scope="col">Botst met</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for row in organisations.rows %}
+                            <tr>
+                                <td><span class="break-all">{{ row.name }}</span></td>
+                                <td><span class="break-all whitespace-pre">"{{ row.prefix }}"</span></td>
+                                <td><span class="break-all">{{ row.normalized_prefix }}</span></td>
+                                <td>{{ _self.collisions(row.collisions) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="mt-10">
+            <h2 class="bhr-title-sm mb-2">Onderwerpen</h2>
+            <p class="mb-2">De slug van de landingspagina bevat hoofdletters.</p>
+            {{ _self.summary(subjects, row_limit) }}
+
+            {% if subjects.total == 0 %}
+                <p>Geen afwijkingen gevonden.</p>
+            {% else %}
+                <div class="bhr-responsive-table">
+                    <table class="bhr-table">
+                        <caption class="sr-only">Onderwerpen</caption>
+                        <thead>
+                            <tr>
+                                <th class="text-left" scope="col">Organisatie</th>
+                                <th class="text-left" scope="col">Onderwerp</th>
+                                <th class="text-left" scope="col">Slug</th>
+                                <th class="text-left" scope="col">Na omzetting</th>
+                                <th class="text-left" scope="col">Botst met</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for row in subjects.rows %}
+                            <tr>
+                                <td><span class="break-all">{{ row.organisation_name }}</span></td>
+                                <td><span class="break-all">{{ row.name }}</span></td>
+                                <td><span class="break-all">{{ row.landing_page_slug }}</span></td>
+                                <td><span class="break-all">{{ row.normalized_landing_page_slug }}</span></td>
+                                <td>{{ _self.collisions(row.collisions) }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

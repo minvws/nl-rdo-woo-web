@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Factory\Publication\Dossier\Type\WooDecision;
 
+use Override;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Decision\DecisionType;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\PublicationReason;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Tests\Factory\DepartmentFactory;
 use Shared\Tests\Factory\OrganisationFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Shared\ValueObject\DossierTitle;
 use Shared\ValueObject\PlainDate;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
@@ -56,6 +58,12 @@ final class WooDecisionFactory extends PersistentObjectFactory
             'decisionDate' => $dateOne,
             'publicationDate' => $dateTwo,
         ];
+    }
+
+    #[Override]
+    protected function initialize(): static
+    {
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public function concept(): self

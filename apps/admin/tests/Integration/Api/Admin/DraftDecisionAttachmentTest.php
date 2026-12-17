@@ -51,7 +51,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testGetAllDraftDecisionAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DraftDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -70,7 +70,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DraftDecisionAttachmentFactory::createOne([
             'dossier' => DraftDecisionFactory::createOne([
@@ -90,7 +90,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DraftDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -105,7 +105,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testCreateDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = DraftDecisionFactory::createOne(['organisation' => $organisation]);
 
@@ -170,7 +170,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateDraftDecisionAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DraftDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -273,7 +273,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testDeleteDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DraftDecisionAttachmentFactory::createOne([
             'dossier' => DraftDecisionFactory::createOne([
@@ -293,7 +293,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DraftDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -308,7 +308,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testUpdateDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DraftDecisionAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -351,7 +351,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingDraftDecisionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DraftDecisionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -371,7 +371,7 @@ final class DraftDecisionAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateDraftDecisionAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DraftDecisionAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

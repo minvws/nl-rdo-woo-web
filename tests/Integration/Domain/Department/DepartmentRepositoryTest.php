@@ -9,6 +9,7 @@ use Shared\Domain\Department\Department;
 use Shared\Domain\Department\DepartmentRepository;
 use Shared\Tests\Factory\DepartmentFactory;
 use Shared\Tests\Factory\OrganisationFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Webmozart\Assert\Assert;
 
@@ -16,6 +17,8 @@ use function array_map;
 
 final class DepartmentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private DepartmentRepository $repository;
 
     protected function setUp(): void

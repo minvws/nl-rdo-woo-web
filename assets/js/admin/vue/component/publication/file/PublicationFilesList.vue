@@ -4,10 +4,10 @@ import type { PublicationFileTypes, PublicationFile } from './interface';
 import PublicationFileItem from './PublicationFileItem.vue';
 
 interface Props {
-  canDelete: boolean;
+  canDelete?: boolean;
   endpoint: string;
-  publicationFileTypes: PublicationFileTypes;
-  files: Map<string, PublicationFile>;
+  publicationFileTypes?: PublicationFileTypes;
+  files?: Map<string, PublicationFile>;
 }
 
 interface Emits {

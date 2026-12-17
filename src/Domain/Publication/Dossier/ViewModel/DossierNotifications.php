@@ -7,6 +7,7 @@ namespace Shared\Domain\Publication\Dossier\ViewModel;
 readonly class DossierNotifications
 {
     private const string INCOMPLETE = 'incomplete';
+    private const string UPLOAD_REQUIRED = 'upload_required';
     private const string SUSPENDED = 'suspended';
     private const string WITHDRAWN = 'withdrawn';
 
@@ -31,6 +32,9 @@ readonly class DossierNotifications
         $notifications = [];
         if ($this->isNotCompleted) {
             $notifications[] = self::INCOMPLETE;
+        }
+        if ($this->missingUploads > 0) {
+            $notifications[] = self::UPLOAD_REQUIRED;
         }
         if ($this->suspendedDocuments > 0) {
             $notifications[] = self::SUSPENDED;

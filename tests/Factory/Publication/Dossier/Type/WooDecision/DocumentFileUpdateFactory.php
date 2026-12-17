@@ -10,6 +10,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\DocumentFile\Entity\Docum
 use Shared\Domain\Publication\Dossier\Type\WooDecision\DocumentFile\Enum\DocumentFileUpdateStatus;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\FileInfoFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -39,7 +40,7 @@ final class DocumentFileUpdateFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this;
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public static function class(): string

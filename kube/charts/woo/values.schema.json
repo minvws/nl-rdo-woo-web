@@ -1,0 +1,100 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": ["tenant", "image", "hosts", "components"],
+    "additionalProperties": false,
+    "properties": {
+        "global": { "type": "object" },
+        "tenant": { "type": "string", "pattern": "^[a-z]+$" },
+        "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["registry"],
+            "properties": {
+                "registry": { "type": "string", "minLength": 1 },
+                "tag": { "type": "string" },
+                "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] },
+                "pullSecrets": { "type": "array", "items": { "type": "object" } }
+            }
+        },
+        "hosts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "public": { "$ref": "#/definitions/hostList" },
+                "admin": { "$ref": "#/definitions/hostList" },
+                "publicationApi": { "$ref": "#/definitions/hostList" }
+            }
+        },
+        "extraHostMappings": { "$ref": "#/definitions/hostList" },
+        "env": { "$ref": "#/definitions/envMap" },
+        "secretEnv": { "$ref": "#/definitions/envMap" },
+        "existingSecret": { "type": "string" },
+        "podSecurityContext": { "type": "object" },
+        "securityContext": { "type": "object" },
+        "terminationGracePeriodSeconds": { "type": "integer", "minimum": 0 },
+        "components": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "admin": { "$ref": "#/definitions/component" },
+                "public": { "$ref": "#/definitions/component" },
+                "publicationApi": { "$ref": "#/definitions/component" },
+                "worker": {
+                    "allOf": [{ "$ref": "#/definitions/component" }],
+                    "properties": {
+                        "queues": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+                        "memoryLimit": { "type": "string", "pattern": "^[0-9]+[KMG]?$" }
+                    }
+                },
+                "docs": { "$ref": "#/definitions/component" },
+                "apiDocs": { "$ref": "#/definitions/component" }
+            }
+        },
+        "gateway": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "parentRefs": { "type": "array", "items": { "type": "object", "required": ["name"] } }
+            }
+        },
+        "migrations": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "enabled": { "type": "boolean" },
+                "createDatabase": { "type": "boolean" }
+            }
+        },
+        "postDeploy": { "$ref": "#/definitions/toggle" },
+        "elasticIndex": { "$ref": "#/definitions/toggle" }
+    },
+    "definitions": {
+        "hostList": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+        },
+        "envMap": {
+            "type": "object",
+            "patternProperties": { "^[A-Z][A-Z0-9_]*$": { "type": ["string", "number", "boolean"] } },
+            "additionalProperties": false
+        },
+        "toggle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "enabled": { "type": "boolean" } }
+        },
+        "component": {
+            "type": "object",
+            "required": ["enabled"],
+            "properties": {
+                "enabled": { "type": "boolean" },
+                "replicas": { "type": "integer", "minimum": 0 },
+                "resources": { "type": "object" },
+                "extraEnv": { "$ref": "#/definitions/envMap" },
+                "podAnnotations": { "type": "object", "additionalProperties": { "type": "string" } },
+                "podSecurityContext": { "type": "object" }
+            }
+        }
+    }
+}

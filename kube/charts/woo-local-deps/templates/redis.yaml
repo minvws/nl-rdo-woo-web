@@ -1,0 +1,39 @@
+{{- if .Values.redis.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels: {{- include "deps.labels" (list $ "redis") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "redis") | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels: {{- include "deps.labels" (list $ "redis") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "redis") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "redis") | nindent 8 }}
+    spec:
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image }}
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 5
+{{- end }}

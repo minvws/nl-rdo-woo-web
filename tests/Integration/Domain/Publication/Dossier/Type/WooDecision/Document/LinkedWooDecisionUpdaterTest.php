@@ -16,6 +16,7 @@ use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflowException;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\Publication\BatchDownload\BatchDownloadFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Uid\Uuid;
@@ -24,6 +25,8 @@ use function array_map;
 
 final class LinkedWooDecisionUpdaterTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private LinkedWooDecisionUpdater $updater;
 
     protected function setUp(): void

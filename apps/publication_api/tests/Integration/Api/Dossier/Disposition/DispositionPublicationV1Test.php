@@ -24,7 +24,7 @@ use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\Type\Disposition\Disposition;
 use Shared\Domain\Publication\Dossier\Type\Disposition\DispositionAttachment;
 use Shared\Domain\Publication\Dossier\Type\Disposition\DispositionMainDocument;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Factory\DepartmentFactory;
@@ -108,7 +108,7 @@ final class DispositionPublicationV1Test extends ApiPublicationV1DossierTestCase
 
         $apiUrlGenerator = $this->fromContainer(ApiUrlGenerator::class);
         $dossierUrlGenerator = $this->fromContainer(DossierUrlGenerator::class);
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedResponse = [
             'id' => (string) $disposition->getId(),
             'externalId' => $disposition->getExternalId()?->toString(),
@@ -149,7 +149,7 @@ final class DispositionPublicationV1Test extends ApiPublicationV1DossierTestCase
                     ],
                     'public' => ['href' => $dossierUrlGenerator->documentDetailUrl($disposition)->toString()],
                     'file' => [
-                        'href' => $publicUrlGenerator->buildUrlFromRoute(
+                        'href' => $publicUrlBuilder->buildUrlFromRoute(
                             DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                             [
                                 'documentPrefix' => $disposition->getDocumentPrefix(),
@@ -185,7 +185,7 @@ final class DispositionPublicationV1Test extends ApiPublicationV1DossierTestCase
                         ],
                         'public' => ['href' => $dossierUrlGenerator->attachmentDetailUrl($disposition, $dispositionAttachment->getId())->toString()],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $disposition->getDocumentPrefix(),

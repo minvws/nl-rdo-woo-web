@@ -27,7 +27,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Domain\Publication\Dossier\ViewModel\Ground;
 use Shared\Domain\Publication\Dossier\ViewModel\GroundViewFactory;
 use Shared\Domain\Publication\FileInfo;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\SourceType;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\PlainDate;
@@ -116,7 +116,7 @@ final class AttachmentViewFactoryTest extends UnitTestCase
         $dossier->expects('getAttachments')->andReturn(new ArrayCollection([$attachment]));
         $dossier->expects('getType')->andReturn($dossierType);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $result = new AttachmentViewFactory($urlGenerator, $groundViewFactory, $dossierUrlGenerator)
             ->makeCollection($dossier, $applicationId);
 
@@ -282,7 +282,7 @@ final class AttachmentViewFactoryTest extends UnitTestCase
         $urlGenerator = Mockery::mock(UrlGeneratorInterface::class);
         $groundViewFactory = Mockery::mock(GroundViewFactory::class);
 
-        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlGenerator::class), $urlGenerator);
+        $dossierUrlGenerator = new DossierUrlGenerator(Mockery::mock(PublicUrlBuilder::class), $urlGenerator);
         $factory = new AttachmentViewFactory($urlGenerator, $groundViewFactory, $dossierUrlGenerator);
 
         self::assertCount(0, $factory->makeCollection($dossier));

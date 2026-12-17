@@ -25,7 +25,7 @@ import MissingDocuments from './MissingDocuments.vue';
 import UploadedDocuments from './UploadedDocuments.vue';
 
 interface Props {
-  fileLimits: FileUploadLimit[];
+  fileLimits?: FileUploadLimit[];
   isComplete: boolean;
   mode?: 'add' | 'replace';
   confirmEndpoint: string;
@@ -167,7 +167,7 @@ const onIsUploading = (value: boolean) => {
     return;
   }
 
-  checkStatus();
+  void checkStatus();
 };
 
 const processFiles = async () => {
@@ -181,18 +181,40 @@ const processFiles = async () => {
 };
 
 let timeoutId: ReturnType<typeof setTimeout>;
+let latestCheckId = 0;
 
 const stopCheckingStatus = () => {
   clearTimeout(timeoutId);
+  latestCheckId++;
+};
+
+const scheduleNextCheck = () => {
+  timeoutId = setTimeout(checkStatus, 1250);
 };
 
 const checkStatus = async () => {
   stopCheckingStatus();
+  const checkId = ++latestCheckId;
 
-  const response = await validateResponse(
-    fetch(props.statusEndpoint),
-    wooDecisionUploadStatusResponseSchema,
-  );
+  let response;
+
+  try {
+    response = await validateResponse(
+      fetch(props.statusEndpoint),
+      wooDecisionUploadStatusResponseSchema,
+    );
+  } catch {
+    if (checkId === latestCheckId) {
+      scheduleNextCheck();
+    }
+
+    return;
+  }
+
+  // A newer check has started meanwhile: let only that one update the state and keep polling.
+  if (checkId !== latestCheckId) {
+    return;
+  }
 
   uploadStatusResponse.value = response;
 
@@ -211,11 +233,11 @@ const checkStatus = async () => {
     return;
   }
 
-  timeoutId = setTimeout(checkStatus, 1250);
+  scheduleNextCheck();
 };
 
 if (!props.isComplete) {
-  checkStatus();
+  void checkStatus();
 }
 
 const moveFocus = async () => {

@@ -4,6 +4,7 @@ twig:
         - 'admin/layout/form_theme.html.twig'
     globals:
         PUBLIC_BASE_URL: '%public_base_url%'
+        PUBLIC_HOST: '%public_host%'
         PIWIK_ANALYTICS_ID: '%env(PIWIK_ANALYTICS_ID)%'
         SITE_NAME: '%site_name%'
         TENANT_ID: '%kernel.tenant_id_value%'

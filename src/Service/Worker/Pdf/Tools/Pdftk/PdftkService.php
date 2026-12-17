@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Shared\Service\Worker\Pdf\Tools\Pdftk;
 
+use Psr\Http\Message\StreamInterface;
 use Shared\Service\ProcessFactory;
+use Webmozart\Assert\Assert;
 
+use function fclose;
 use function preg_match;
 
 use const PREG_UNMATCHED_AS_NULL;
@@ -21,16 +24,20 @@ class PdftkService
     ) {
     }
 
-    /**
-     * @param resource $source
-     */
-    public function extractPage($source, int $pageNr): PdftkPageExtractResult
+    public function extractPage(StreamInterface $source, int $pageNr): PdftkPageExtractResult
     {
         $params = [self::PDFTK_PATH, self::INPUT_FROM_STDIN, 'cat', (string) $pageNr, 'output', self::OUTPUT_TO_STDOUT];
 
-        $process = $this->processFactory->create($params);
-        $process->setInput($source);
-        $exitCode = $process->run();
+        $resource = $source->detach();
+        Assert::resource($resource);
+
+        try {
+            $process = $this->processFactory->create($params);
+            $process->setInput($resource);
+            $exitCode = $process->run();
+        } finally {
+            fclose($resource);
+        }
 
         return new PdftkPageExtractResult(
             exitCode: $exitCode,
@@ -41,16 +48,20 @@ class PdftkService
         );
     }
 
-    /**
-     * @param resource $source
-     */
-    public function extractNumberOfPages($source): PdftkPageCountResult
+    public function extractNumberOfPages(StreamInterface $source): PdftkPageCountResult
     {
         $params = [self::PDFTK_PATH, self::INPUT_FROM_STDIN, 'dump_data'];
 
-        $process = $this->processFactory->create($params);
-        $process->setInput($source);
-        $exitCode = $process->run();
+        $resource = $source->detach();
+        Assert::resource($resource);
+
+        try {
+            $process = $this->processFactory->create($params);
+            $process->setInput($resource);
+            $exitCode = $process->run();
+        } finally {
+            fclose($resource);
+        }
 
         if ($process->isSuccessful()) {
             $result = preg_match('/NumberOfPages: (\d+)/', $process->getOutput(), $matches, PREG_UNMATCHED_AS_NULL);

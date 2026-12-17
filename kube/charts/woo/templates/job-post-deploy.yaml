@@ -1,0 +1,4 @@
+{{- if .Values.postDeploy.enabled }}
+# Creates missing content pages, and runs the initial tenant setup on a new environment. After the index (weight 0).
+{{ include "woo.hookJob" (dict "root" $ "name" "post-deploy" "component" "worker" "hook" "post-install,post-upgrade" "weight" 5 "script" "bin/console woopie:post-deploy") }}
+{{- end }}

@@ -6,8 +6,8 @@ import type { FileUploadLimit } from '@js/admin/utils/file/interface';
 
 interface Props {
   displayMaxOneFileMessage?: boolean;
-  fileInfo: FileInfo | null;
-  fileLimits: FileUploadLimit[];
+  fileInfo?: FileInfo | null;
+  fileLimits?: FileUploadLimit[];
 }
 
 interface Emits {

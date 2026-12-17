@@ -141,8 +141,7 @@ document.body.addEventListener(
       return;
     }
 
-    if (!event.dataTransfer?.types.some((type) => type === 'Files')) {
-      // The user is dragging something that isn't a file.
+    if (!event.dataTransfer?.types.includes('Files')) {
       return;
     }
 
@@ -175,8 +174,7 @@ const onDragEnter = (event) => {
     return;
   }
 
-  if (!event.dataTransfer?.types.some((type) => type === 'Files')) {
-    // The user is dragging something that isn't a file.
+  if (!event.dataTransfer?.types.includes('Files')) {
     return;
   }
 

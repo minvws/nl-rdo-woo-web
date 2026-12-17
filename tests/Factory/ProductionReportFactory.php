@@ -10,6 +10,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\ProductionReport\Producti
 use Shared\Domain\Publication\SourceType;
 use Shared\Service\Storage\StorageRootPathGenerator;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -55,15 +56,17 @@ final class ProductionReportFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this->afterInstantiate(function (ProductionReport $productionReport): void {
-            $productionReport
-                ->getFileInfo()
-                ->setPath(sprintf(
-                    '%s/%s',
-                    $this->storageRootPathGenerator->fromUuid($productionReport->getId()),
-                    $productionReport->getFileInfo()->getName(),
-                ));
-        });
+        return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
+            ->afterInstantiate(function (ProductionReport $productionReport): void {
+                $productionReport
+                    ->getFileInfo()
+                    ->setPath(sprintf(
+                        '%s/%s',
+                        $this->storageRootPathGenerator->fromUuid($productionReport->getId()),
+                        $productionReport->getFileInfo()->getName(),
+                    ));
+            });
     }
 
     public static function class(): string

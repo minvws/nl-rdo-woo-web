@@ -6,7 +6,7 @@ namespace Shared\Domain\WooIndex\Producer\Mapper;
 
 use Carbon\CarbonImmutable;
 use Shared\Controller\Public\Dossier\DossierFileController;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\WooIndex\Producer\Repository\RawUrlDto;
 use Shared\Domain\WooIndex\Producer\Url;
 use Shared\ValueObject\Url as UrlValueObject;
@@ -14,7 +14,7 @@ use Shared\ValueObject\Url as UrlValueObject;
 final readonly class UrlMapper
 {
     public function __construct(
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
         private DiWooDocumentMapper $diWooDocumentMapper,
     ) {
     }
@@ -30,7 +30,7 @@ final readonly class UrlMapper
 
     private function getLoc(RawUrlDto $rawUrl): UrlValueObject
     {
-        return $this->publicUrlGenerator->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
+        return $this->publicUrlBuilder->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
             'documentPrefix' => $rawUrl->documentPrefix,
             'dossierNumber' => $rawUrl->dossierNumber,
             'type' => $rawUrl->source->value,

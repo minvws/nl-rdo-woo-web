@@ -29,10 +29,8 @@ class ContentPageController extends AbstractController
 
     #[Route('/balie/content-pages', self::ROUTE_NAME_CONTENT_PAGES, methods: ['GET'])]
     #[IsGranted('AuthMatrix.content_page.read')]
-    public function index(Breadcrumbs $breadcrumbs): Response
+    public function index(): Response
     {
-        $breadcrumbs->addItem('admin.content_pages.manage');
-
         return $this->render('admin/content-page/index.html.twig', [
             'pages' => $this->repository->findAllSortedBySlug(),
         ]);

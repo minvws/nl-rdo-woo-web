@@ -6,7 +6,6 @@ namespace Shared\Tests\Unit\Domain\Upload\Handler\S3;
 
 use Aws\Result;
 use Aws\S3\S3Client;
-use GuzzleHttp\Psr7\Stream;
 use Mockery;
 use Mockery\MockInterface;
 use org\bovigo\vfs\vfsStream;
@@ -20,6 +19,7 @@ use Shared\Service\Uploader\UploadGroupId;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
+use Webmozart\Assert\InvalidArgumentException;
 
 use function sprintf;
 
@@ -230,7 +230,7 @@ class S3UploadHelperTest extends UnitTestCase
     {
         $uploadId = 'test-123';
 
-        $stream = Mockery::mock(Stream::class);
+        $stream = Mockery::mock(StreamInterface::class);
         $result = Mockery::mock(Result::class);
         $result->expects('get')->with('Body')->andReturn($stream);
 
@@ -246,7 +246,7 @@ class S3UploadHelperTest extends UnitTestCase
     {
         $uploadId = 'test-123';
 
-        $stream = Mockery::mock(Stream::class);
+        $stream = Mockery::mock(StreamInterface::class);
         $result = Mockery::mock(Result::class);
         $result->expects('get')->with('Body')->andReturn($stream);
 
@@ -257,5 +257,20 @@ class S3UploadHelperTest extends UnitTestCase
         ])->andReturn($result);
 
         $this->helper->readStream($uploadId, 1024);
+    }
+
+    public function testReadStreamRejectsUnexpectedBody(): void
+    {
+        $result = Mockery::mock(Result::class);
+        $result->expects('get')->with('Body')->andReturn('unexpected body');
+
+        $this->s3Client->expects('getObject')->with([
+            'Bucket' => $this->bucket,
+            'Key' => $uploadId = 'test-123',
+        ])->andReturn($result);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->helper->readStream($uploadId, null);
     }
 }

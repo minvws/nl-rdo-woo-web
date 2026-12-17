@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service\Inquiry;
 
-use Doctrine\Common\Collections\ArrayCollection;
 use Mockery;
 use Shared\Domain\Organisation\Organisation;
-use Shared\Domain\Publication\Dossier\Type\WooDecision\WooDecision;
 use Shared\Service\Inquiry\DocumentInquiryNumbers;
 use Shared\Service\Inquiry\InquiryChangeset;
 use Shared\Service\Inquiry\InquiryNumbers;
@@ -45,13 +43,6 @@ class InquiryChangesetTest extends UnitTestCase
             new InquiryNumbers(['case-1', 'case-2', 'case-3']),
         );
 
-        // Dossier is added to case 3 and 4
-        $dossierId = Uuid::v6();
-        $dossier = Mockery::mock(WooDecision::class);
-        $dossier->expects('getId')->andReturn($dossierId);
-        $dossier->expects('getInquiries')->andReturn(new ArrayCollection());
-        $this->changeset->addInquiryNumbersForDossier($dossier, new InquiryNumbers(['case-3', 'case-4']));
-
         self::assertEquals(
             [
                 'case-1' => [
@@ -67,12 +58,12 @@ class InquiryChangesetTest extends UnitTestCase
                 'case-3' => [
                     'add_documents' => [$docId456],
                     'del_documents' => [],
-                    'add_dossiers' => [$dossierId],
+                    'add_dossiers' => [],
                 ],
                 'case-4' => [
                     'add_documents' => [],
                     'del_documents' => [$docId456],
-                    'add_dossiers' => [$dossierId],
+                    'add_dossiers' => [],
                 ],
             ],
             $this->changeset->getChanges(),

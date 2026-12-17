@@ -1,0 +1,97 @@
+{{- if .Values.rustfs.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs
+  labels: {{- include "deps.labels" (list $ "rustfs") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "rustfs") | nindent 4 }}
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+    - name: console
+      port: 9001
+      targetPort: console
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rustfs
+  labels: {{- include "deps.labels" (list $ "rustfs") | nindent 4 }}
+spec:
+  serviceName: rustfs
+  replicas: 1
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "rustfs") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "rustfs") | nindent 8 }}
+    spec:
+      containers:
+        - name: rustfs
+          image: {{ .Values.rustfs.image }}
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              value: root
+            - name: RUSTFS_SECRET_KEY
+              value: password
+          ports:
+            - name: s3
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: s3
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates: {{- include "deps.dataClaim" .Values.rustfs.storage | nindent 4 }}
+---
+# rclone mkdir succeeds when the bucket exists, so this runs again after every install and upgrade.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rustfs-buckets
+  labels: {{- include "deps.labels" (list $ "rustfs-buckets") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "rustfs-buckets") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: buckets
+          image: {{ .Values.rustfs.rcloneImage }}
+          command: [sh, -ec]
+          args:
+            - |
+              {{- range $tenant := .Values.tenants }}
+              {{- range $bucket := $.Values.rustfs.buckets }}
+              rclone mkdir local:{{ $tenant }}-{{ $bucket }}
+              {{- end }}
+              {{- end }}
+              rclone lsd local:
+          # The same as the rclone service in compose.yml.
+          env:
+            - name: RCLONE_CONFIG
+              value: /dev/null
+            - name: RCLONE_CONFIG_LOCAL_TYPE
+              value: s3
+            - name: RCLONE_CONFIG_LOCAL_PROVIDER
+              value: Other
+            - name: RCLONE_CONFIG_LOCAL_ENDPOINT
+              value: http://rustfs:9000
+            - name: RCLONE_CONFIG_LOCAL_ACCESS_KEY_ID
+              value: root
+            - name: RCLONE_CONFIG_LOCAL_SECRET_ACCESS_KEY
+              value: password
+{{- end }}

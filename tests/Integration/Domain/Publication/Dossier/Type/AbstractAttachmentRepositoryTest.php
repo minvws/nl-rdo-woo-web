@@ -10,11 +10,14 @@ use Shared\Domain\Publication\Attachment\Repository\AbstractAttachmentRepository
 use Shared\Domain\Publication\Dossier\Type\Covenant\CovenantAttachment;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Covenant\CovenantFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Uid\Uuid;
 
 final class AbstractAttachmentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private AbstractAttachmentRepository $attachmentRepository;
 
     protected function setUp(): void

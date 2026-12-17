@@ -14,7 +14,7 @@ use Symfony\Component\Uid\Uuid;
         new Delete(
             name: 'api_uploader_department_remove_logo',
             uriTemplate: '/department/{departmentId}/logo',
-            security: "is_granted('AuthMatrix.department.update')",
+            security: "is_granted('AuthMatrix.department_landing_page.update')",
             input: false,
             output: false,
             stateless: false,

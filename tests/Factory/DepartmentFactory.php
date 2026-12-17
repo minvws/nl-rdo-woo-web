@@ -7,6 +7,7 @@ namespace Shared\Tests\Factory;
 use DateTimeImmutable;
 use Override;
 use Shared\Domain\Department\Department;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Webmozart\Assert\Assert;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -46,7 +47,7 @@ final class DepartmentFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this;
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public static function class(): string

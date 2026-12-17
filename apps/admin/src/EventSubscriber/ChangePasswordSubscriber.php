@@ -28,7 +28,7 @@ class ChangePasswordSubscriber
     protected array $skipRoutes = [
         '2fa_check',
         '2fa_login',
-        'app_admin_user_profile',
+        'app_admin_profile',
     ];
 
     public function __construct(protected Security $security, protected UrlGeneratorInterface $urlGenerator)
@@ -56,7 +56,7 @@ class ChangePasswordSubscriber
         if ($user->isPasswordChangeRequired()) {
             // Set target path so we return back to the correct page after changing the password
             $event->getRequest()->getSession()->set('target_path', $event->getRequest()->getRequestUri());
-            $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_admin_user_profile')));
+            $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_admin_profile')));
         }
     }
 }

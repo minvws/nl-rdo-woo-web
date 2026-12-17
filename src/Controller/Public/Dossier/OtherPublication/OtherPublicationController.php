@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Shared\Controller\Public\Dossier\OtherPublication;
 
 use Huluti\BreadcrumbsBundle\Model\Breadcrumbs;
-use InvalidArgumentException;
 use Shared\Domain\Publication\Attachment\ViewModel\AttachmentViewFactory;
 use Shared\Domain\Publication\Dossier\FileProvider\DossierFileType;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
@@ -64,7 +63,7 @@ class OtherPublicationController extends AbstractController
         $noticeNotPublic = $otherPublication->getNoticeNotPublic();
 
         if (! $document instanceof AbstractMainDocument && ! $noticeNotPublic instanceof NoticeNotPublic) {
-            throw new InvalidArgumentException('either mainDocument or NoticeNotPublic must be set');
+            throw $this->createNotFoundException();
         }
 
         if ($document instanceof AbstractMainDocument) {
@@ -88,6 +87,10 @@ class OtherPublicationController extends AbstractController
         #[ValueResolver('dossierWithAccessCheck')] OtherPublication $otherPublication,
         Breadcrumbs $breadcrumbs,
     ): Response {
+        if (! $otherPublication->getNoticeNotPublic() instanceof NoticeNotPublic) {
+            throw $this->createNotFoundException();
+        }
+
         $breadcrumbs->addRouteItem('global.home', 'app_home');
         $breadcrumbs->addRouteItem($otherPublication->getType()->getTranslationKey(), 'app_otherpublication_detail', [
             'documentPrefix' => $otherPublication->getDocumentPrefix(),

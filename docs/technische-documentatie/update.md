@@ -40,8 +40,7 @@ This is the bigger hammer. It removes all project-related Docker containers, vol
 behind compose profiles), deletes `var/`, re-pulls and rebuilds the images, and then starts the environment again from
 scratch — which means it also re-runs the full `task setup`, so migrations and fixtures are reapplied.
 
-It also deletes `tests/robot_framework/secrets/`, so the Robot Framework credentials are gone afterwards. `task rf:init`
-recreates them; see [test.md](test.md#general-setup).
+The Robot Framework admin goes with the database; `task rf:init` creates it again, see [test.md](test.md#general-setup).
 
 > `--volumes` removes the `postgres_data`, `es_data` and `rustfs_data` volumes, so the database, the search index and the
 > stored files all go. Any local dossiers you created by hand are lost; only the fixtures come back. The `woo_composer`

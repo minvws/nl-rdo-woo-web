@@ -41,7 +41,7 @@ subject_landing_page_title_invalid_length: 'The title may contain at most {{ max
 subject_landing_page_title_required: 'Enter a title for the landing page'
 inquiry_numbers_invalid: 'Inquiry numbers may only contain letters, numbers, and dashes. Maximum length is 255 characters.'
 external_id_invalid_characters: 'The external ID may only consist of letters, numbers, and the characters: -, ., _, ~'
-dossier.dossier_number_not_unique: 'This decision number is already in use'
+dossier.dossier_number_not_unique: 'This reference number is already in use'
 dossier.dossier_number_not_unique.display_at_reference_field: 'This reference number is already in use'
 document.document_number_not_unique: 'DocumentNumber {{ documentNumber }} is already in use'
 dossier.document_or_notice_required: 'A dossier must contain at least a main document or a notice not public'

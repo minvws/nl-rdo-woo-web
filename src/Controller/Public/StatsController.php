@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace Shared\Controller\Public;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Predis\Client;
-use SensitiveParameter;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
+use Shared\Service\RabbitMq\RabbitMqManagementClient;
 use Shared\Service\Search\Query\Definition\BrowseMainAggregationsQueryDefinition;
 use Shared\Service\Search\SearchService;
 use Shared\Service\Storage\EntityStorageService;
@@ -29,7 +28,7 @@ class StatsController extends AbstractController
         private readonly EntityManagerInterface $doctrine,
         private readonly Client $redis,
         private readonly SearchService $searchService,
-        #[SensitiveParameter] private readonly string $rabbitMqStatUrl,
+        private readonly RabbitMqManagementClient $rabbitMqManagementClient,
         private readonly EntityStorageService $entityStorageService,
         private readonly ThumbnailStorageService $thumbnailStorageService,
         private readonly BrowseMainAggregationsQueryDefinition $aggregationsQueryDefinition,
@@ -136,19 +135,6 @@ class StatsController extends AbstractController
 
     protected function isRabbitMqAlive(): bool
     {
-        try {
-            $client = new \GuzzleHttp\Client([
-                'base_uri' => $this->rabbitMqStatUrl,
-                'timeout' => 2.0,
-                'connect_timeout' => 2.0,
-            ]);
-            $response = $client->get('/api/overview');
-
-            return $response->getStatusCode() === Response::HTTP_OK;
-        } catch (Exception) {
-            // ignore
-        }
-
-        return false;
+        return $this->rabbitMqManagementClient->isAlive();
     }
 }

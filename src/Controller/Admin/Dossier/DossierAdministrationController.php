@@ -45,14 +45,10 @@ class DossierAdministrationController extends AbstractController
 
     #[Route('/balie/admin/dossiers', self::ROUTE_NAME_DOSSIER_ADMINISTRATION, methods: ['GET'])]
     #[IsGranted('AuthMatrix.dossier.administration')]
-    public function index(Breadcrumbs $breadcrumbs): Response
+    public function index(): Response
     {
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
-        $breadcrumbs->addItem('global.publications');
-
         return $this->render('admin/dossier/administration/index.html.twig', [
             'dossiers' => $this->repository->findAll(),
-            'breadcrumbs' => $breadcrumbs,
         ]);
     }
 
@@ -77,7 +73,6 @@ class DossierAdministrationController extends AbstractController
             );
         }
 
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
         $breadcrumbs->addRouteItem('global.publications', 'app_admin_dossier_administration');
         $breadcrumbs->addItem($this->breadcrumbFactory->forDossier($dossier));
 
@@ -92,11 +87,8 @@ class DossierAdministrationController extends AbstractController
 
     #[Route('/balie/admin/dossiers/downloads', self::ROUTE_NAME_DOSSIER_DOWNLOADS, methods: ['GET'])]
     #[IsGranted('AuthMatrix.dossier.administration')]
-    public function downloads(Breadcrumbs $breadcrumbs): Response
+    public function downloads(): Response
     {
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
-        $breadcrumbs->addItem('admin.decisions.downloads');
-
         $dossierEntities = $this->wooDecisionRepository->getPubliclyAvailable();
         $list = [];
         foreach ($dossierEntities as $dossier) {
@@ -122,7 +114,6 @@ class DossierAdministrationController extends AbstractController
 
         return $this->render('admin/dossier/administration/downloads.html.twig', [
             'dossiers' => $list,
-            'breadcrumbs' => $breadcrumbs,
         ]);
     }
 

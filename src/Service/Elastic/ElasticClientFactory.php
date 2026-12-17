@@ -6,6 +6,8 @@ namespace Shared\Service\Elastic;
 
 use Elastic\Elasticsearch\ClientBuilder;
 use Elastic\Elasticsearch\ClientInterface;
+use Elastic\Transport\NodePool\Selector\RoundRobin;
+use Elastic\Transport\NodePool\SimpleNodePool;
 use GuzzleHttp\Client;
 use SensitiveParameter;
 
@@ -30,6 +32,7 @@ class ElasticClientFactory
             'connect_timeout' => 5,
         ]));
         $builder->setHosts(explode(',', $host));
+        $builder->setNodePool(new SimpleNodePool(new RoundRobin(), new AlwaysResurrect()));
 
         if ($username !== null && $username !== '') {
             $builder->setBasicAuthentication($username, $password ?? '');

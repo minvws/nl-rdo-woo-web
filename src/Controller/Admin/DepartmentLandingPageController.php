@@ -18,6 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DepartmentLandingPageController extends AbstractController
 {
+    public const string ROUTE_NAME_DEPARTMENT_LANDING_PAGES = 'app_admin_department_landing_pages';
     public const string ROUTE_NAME_DEPARTMENT_LANDING_PAGE_EDIT = 'app_admin_department_landing_page_edit';
 
     public function __construct(
@@ -26,6 +27,15 @@ class DepartmentLandingPageController extends AbstractController
         private readonly DepartmentService $departmentService,
         private readonly DepartmentLandingPageViewFactory $viewFactory,
     ) {
+    }
+
+    #[Route('/balie/landingpages', self::ROUTE_NAME_DEPARTMENT_LANDING_PAGES, methods: ['GET'])]
+    #[IsGranted('AuthMatrix.department_landing_page.read')]
+    public function index(): Response
+    {
+        return $this->render('admin/departments/landing_pages.html.twig', [
+            'departments' => $this->repository->getAllPublicDepartments(),
+        ]);
     }
 
     #[Route('/balie/bestuursorganen/{id}/landingpage', self::ROUTE_NAME_DEPARTMENT_LANDING_PAGE_EDIT, methods: ['GET', 'POST'])]
@@ -43,7 +53,11 @@ class DepartmentLandingPageController extends AbstractController
             $this->repository->save($department, true);
             $this->addFlash('backend', ['success' => $this->translator->trans('admin.department.landing_page.modified')]);
 
-            return $this->redirectToRoute('app_admin_departments');
+            return $this->redirectToRoute(
+                $this->isGranted('AuthMatrix.department.read')
+                    ? DepartmentController::ROUTE_NAME_DEPARTMENTS
+                    : self::ROUTE_NAME_DEPARTMENT_LANDING_PAGES,
+            );
         }
 
         return $this->render('admin/departments/landing_page_edit.html.twig', [

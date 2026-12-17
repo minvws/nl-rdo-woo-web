@@ -58,6 +58,35 @@ class InventoryReaderTest extends UnitTestCase
         parent::setUp();
     }
 
+    public function testAlreadyPublicDocumentWithoutLinkCanBeReadBeforeCheckingItsStoredFlag(): void
+    {
+        $this->reader->open(Utils::tryFopen(__DIR__ . '/inventory-required-public-link.csv', 'r'));
+
+        $result = iterator_to_array($this->reader->getDocumentMetadataGenerator(new WooDecision()));
+
+        foreach ([2, 3, 4, 10] as $rowIndex) {
+            self::assertNull($result[$rowIndex - 1]->getException());
+            self::assertSame([], $result[$rowIndex - 1]->getDocumentMetadata()?->getLinks());
+        }
+    }
+
+    public function testPublicLinkValidationPreservesValidAndLegacyLinksAndOtherJudgements(): void
+    {
+        $this->reader->open(Utils::tryFopen(__DIR__ . '/inventory-required-public-link.csv', 'r'));
+
+        $result = iterator_to_array($this->reader->getDocumentMetadataGenerator(new WooDecision()));
+
+        foreach ([1, 6, 7, 8, 9] as $rowIndex) {
+            self::assertNull($result[$rowIndex - 1]->getException());
+            self::assertNotNull($result[$rowIndex - 1]->getDocumentMetadata());
+        }
+
+        self::assertSame(['https://example.org/document'], $result[0]->getDocumentMetadata()?->getLinks());
+        self::assertSame(['https://example.org/legacy'], $result[8]->getDocumentMetadata()?->getLinks());
+        self::assertNull($result[8]->getDocumentMetadata()->getRemark());
+        self::assertEquals(new InvalidLinkException(link: 'not-a-valid-url', rowIndex: 5), $result[4]->getException());
+    }
+
     public function testAreLinkAndRemarkParsedCorrectly(): void
     {
         $dossier = new WooDecision();

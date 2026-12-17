@@ -14,6 +14,9 @@ class DossierFilterParameters
     /** @var array<array-key, DossierStatus> */
     public array $statuses = [];
 
+    /** @var array<array-key, DossierActionRequiredFilter> */
+    public array $actionRequired = [];
+
     /** @var array<array-key, DossierType> */
     public array $types = [];
 

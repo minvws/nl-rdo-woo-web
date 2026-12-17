@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Service\HistoryService;
+use Shared\ValueObject\PlainDate;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Workflow\Event\EnteredEvent;
 use Symfony\Component\Workflow\Transition;
@@ -57,10 +58,21 @@ final readonly class DossierWorkflowLogSubscriber implements EventSubscriberInte
             return;
         }
 
-        $this->historyService->addDossierEntry($dossier->getId(), 'dossier_state_' . $newState->value, [
+        $contextKey = 'dossier_state_' . $newState->value;
+        $context = [
             'old' => '%' . $oldState->value . '%',
             'new' => '%' . $newState->value . '%',
-        ]);
+        ];
+
+        if ($newState === DossierStatus::SCHEDULED) {
+            $publicationDate = $dossier->getPublicationDate();
+            Assert::isInstanceOf($publicationDate, PlainDate::class);
+
+            $contextKey = 'dossier_state_scheduled_on';
+            $context['date'] = $publicationDate->format('d-m-Y');
+        }
+
+        $this->historyService->addDossierEntry($dossier->getId(), $contextKey, $context);
 
         $this->logger->info('Dossier state changed', [
             'dossier' => $dossier->getId(),

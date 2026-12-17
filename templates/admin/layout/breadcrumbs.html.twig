@@ -1,8 +1,8 @@
 {% if wo_breadcrumbs() | length %}
 <div class="bhr-container">
-    <nav class="py-1.5" aria-label="{{ 'admin.global.current_location' | trans() }}">
+    <nav class="pb-4" aria-label="{{ 'admin.global.current_location' | trans() }}">
         <ol>
-            <li class="inline-flex">
+            <li class="inline-flex -ml-2.5">
                 <a class="underline inline-block hover-focus:no-underline relative p-3 mr-3" data-e2e-name="breadcrumb" href="{{ path('app_admin_index') }}">
                     <twig:Admin:Icon name="house" class="-mt-0.5" />
                     <span class="sr-only">Home</span>

@@ -26,15 +26,38 @@ export const required = (): Validator => (value: InputValueType) => {
   return undefined;
 };
 
-export const email = (): Validator => (value: InputValueType) => {
-  const error = { id: InputErrorId.Email };
-  if (typeof value !== 'string') {
-    return error;
+const MAX_EMAIL_ADDRESS_LENGTH = 254;
+const MAX_LOCAL_PART_LENGTH = 64;
+const localPartRegExp =
+  /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const domainLabelRegExp = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+
+const isValidEmailAddress = (emailAddress: string) => {
+  if (emailAddress.length > MAX_EMAIL_ADDRESS_LENGTH) {
+    return false;
   }
 
-  const regExp =
-    /^(?=.{1,254}$)(?=.{1,64}@)[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-  if (!regExp.test(value)) {
+  const emailAddressParts = emailAddress.split('@');
+  if (emailAddressParts.length !== 2) {
+    return false;
+  }
+
+  const [localPart, domain] = emailAddressParts;
+  if (
+    localPart.length > MAX_LOCAL_PART_LENGTH ||
+    !localPartRegExp.test(localPart)
+  ) {
+    return false;
+  }
+
+  return domain
+    .split('.')
+    .every((domainLabel) => domainLabelRegExp.test(domainLabel));
+};
+
+export const email = (): Validator => (value: InputValueType) => {
+  const error = { id: InputErrorId.Email };
+  if (typeof value !== 'string' || !isValidEmailAddress(value)) {
     return error;
   }
 

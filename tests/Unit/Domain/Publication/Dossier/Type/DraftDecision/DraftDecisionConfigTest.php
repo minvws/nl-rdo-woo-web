@@ -7,33 +7,14 @@ namespace Shared\Tests\Unit\Domain\Publication\Dossier\Type\DraftDecision;
 use Mockery;
 use Shared\Domain\Publication\Dossier\Type\DraftDecision\DraftDecisionConfig;
 use Shared\Tests\Unit\UnitTestCase;
-use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 final class DraftDecisionConfigTest extends UnitTestCase
 {
-    public function testSecurityExpressionIsNullWhenFeatureIsEnabled(): void
+    public function testSecurityExpressionIsNull(): void
     {
-        $config = new DraftDecisionConfig(
-            Mockery::mock(WorkflowInterface::class),
-            hasFeatureDraftDecision: true,
-        );
+        $config = new DraftDecisionConfig(Mockery::mock(WorkflowInterface::class));
 
-        $expression = $config->getSecurityExpression();
-
-        self::assertNull($expression);
-    }
-
-    public function testSecurityExpressionIsDisabledWhenFeatureIsDisabled(): void
-    {
-        $config = new DraftDecisionConfig(
-            Mockery::mock(WorkflowInterface::class),
-            hasFeatureDraftDecision: false,
-        );
-
-        $expression = $config->getSecurityExpression();
-
-        self::assertInstanceOf(Expression::class, $expression);
-        self::assertSame('false', (string) $expression);
+        self::assertNull($config->getSecurityExpression());
     }
 }

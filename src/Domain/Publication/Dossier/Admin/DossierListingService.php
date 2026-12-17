@@ -53,6 +53,13 @@ readonly class DossierListingService
             );
         }
 
+        if (count($filterParameters->actionRequired) > 0) {
+            $this->queryConditions->filterOnActionRequired(
+                $queryBuilder,
+                ...$filterParameters->actionRequired,
+            );
+        }
+
         if (count($filterParameters->types) > 0) {
             $this->queryConditions->filterOnTypes(
                 $queryBuilder,
@@ -77,11 +84,11 @@ readonly class DossierListingService
     {
         $statuses = [];
 
-        if ($this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)) {
+        if ($this->authorizationMatrix->hasFilter('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)) {
             $statuses = array_merge($statuses, DossierStatus::nonConceptCases());
         }
 
-        if ($this->authorizationMatrix->hasFilter(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)) {
+        if ($this->authorizationMatrix->hasFilter('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)) {
             $statuses = array_merge($statuses, DossierStatus::conceptCases());
         }
 

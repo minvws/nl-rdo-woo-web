@@ -10,10 +10,13 @@ use Shared\Domain\Publication\Dossier\Type\AbstractDossierRepository;
 use Shared\Domain\Publication\Dossier\Type\InvestigationReport\InvestigationReport;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\InvestigationReport\InvestigationReportFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class AbstractDossierRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private AbstractDossierRepository $dossierRepository;
 
     protected function setUp(): void

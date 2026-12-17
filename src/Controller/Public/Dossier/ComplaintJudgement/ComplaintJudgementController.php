@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Shared\Controller\Public\Dossier\ComplaintJudgement;
 
 use Huluti\BreadcrumbsBundle\Model\Breadcrumbs;
-use InvalidArgumentException;
 use Shared\Domain\Publication\Dossier\FileProvider\DossierFileType;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\ViewModel\NoticeNotPublicViewFactory;
@@ -59,7 +58,7 @@ class ComplaintJudgementController extends AbstractController
         $noticeNotPublic = $complaintJudgement->getNoticeNotPublic();
 
         if (! $document instanceof AbstractMainDocument && ! $noticeNotPublic instanceof NoticeNotPublic) {
-            throw new InvalidArgumentException('either mainDocument or NoticeNotPublic must be set');
+            throw $this->createNotFoundException();
         }
 
         if ($document instanceof AbstractMainDocument) {
@@ -83,6 +82,10 @@ class ComplaintJudgementController extends AbstractController
         #[ValueResolver('dossierWithAccessCheck')] ComplaintJudgement $complaintJudgement,
         Breadcrumbs $breadcrumbs,
     ): Response {
+        if (! $complaintJudgement->getNoticeNotPublic() instanceof NoticeNotPublic) {
+            throw $this->createNotFoundException();
+        }
+
         $breadcrumbs->addRouteItem('global.home', 'app_home');
         $breadcrumbs->addRouteItem($complaintJudgement->getType()->getTranslationKey(), 'app_complaintjudgement_detail', [
             'documentPrefix' => $complaintJudgement->getDocumentPrefix(),

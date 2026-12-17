@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Domain\Department;
 
 use Doctrine\ORM\EntityManagerInterface;
+use GuzzleHttp\Psr7\HttpFactory;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToReadFile;
 use Mockery;
@@ -13,10 +14,13 @@ use Shared\Domain\Department\Department;
 use Shared\Domain\Department\DepartmentFileService;
 use Shared\Domain\Department\Exception\DepartmentAssetNotFound;
 use Shared\Domain\Publication\FileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Uid\Uuid;
 
 use function fopen;
+use function fwrite;
+use function rewind;
 
 final class DepartmentFileServiceTest extends UnitTestCase
 {
@@ -39,6 +43,7 @@ final class DepartmentFileServiceTest extends UnitTestCase
         $this->departmentFileService = new DepartmentFileService(
             $this->assetsStorage,
             $this->doctrine,
+            new StreamFactory(new HttpFactory()),
         );
     }
 
@@ -83,6 +88,9 @@ final class DepartmentFileServiceTest extends UnitTestCase
         $this->department->expects('getFileInfo')->times(2)->andReturn($this->fileInfo);
 
         $stream = fopen('php://temp', 'r+');
+        self::assertIsResource($stream);
+        fwrite($stream, 'logo');
+        rewind($stream);
 
         $this->assetsStorage
             ->expects('readStream')
@@ -92,7 +100,7 @@ final class DepartmentFileServiceTest extends UnitTestCase
 
         $result = $this->departmentFileService->getLogoAsStream($this->department);
 
-        self::assertSame($stream, $result);
+        self::assertSame('logo', $result->getContents());
     }
 
     public function testGetLogoAsStreamThrowsNoLogFoundExceptionIfNotUploaded(): void

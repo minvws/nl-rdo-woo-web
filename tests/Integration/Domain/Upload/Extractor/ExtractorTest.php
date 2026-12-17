@@ -6,12 +6,15 @@ namespace Shared\Tests\Integration\Domain\Upload\Extractor;
 
 use Shared\Domain\Upload\Extractor\Extractor;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use SplFileInfo;
 
 use function is_file;
 
 final class ExtractorTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     public function testGetFilesWithSevenZipArchiveGivenAZipFile(): void
     {
         $extractor = self::fromContainer(Extractor::class);

@@ -4,7 +4,7 @@ import SearchResultsTable from './SearchResultsTable.vue';
 import type { PublicationSearchResult } from './interface';
 
 interface Props {
-  results: PublicationSearchResult[];
+  results?: PublicationSearchResult[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -41,7 +41,7 @@ const hasResults = computed(() => props.results.length > 0);
     <div v-if="hasPublications" class="mt-6 first:mt-0">
       <SearchResultsTable
         :results="publications"
-        columnResultId="Besluitnummer"
+        columnResultId="Referentienummer"
         title="Publicaties"
       />
     </div>

@@ -99,6 +99,40 @@ Search And Click Publication
   Click
   ...  //div[@data-e2e-name="search-previews-results"]//table[@data-e2e-name="table-dossier"]//a[contains(@href,'${search_query_lowercase}')]
 
+Open Publications In Admin
+  Suite Setup Generic
+  Go To Admin
+  Login Admin
+  Select Organisation
+  Click Publications
+
+Verify API Dossier Is Not Editable In Admin
+  [Documentation]    This is not unused, it's referenced from the API YAML files.
+  Open Publications In Admin
+  Publication Row Should Show API Badge  ${DOSSIER_REFERENCE}
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  Dossier Should Not Be Editable
+
+Publication Row Should Show API Badge
+  [Arguments]  ${dossier_reference}
+  Click Publications
+  Get Element States
+  ...  //table[@data-e2e-name="dossiers-table"]//tr[contains(.,'${dossier_reference}')]//*[@data-e2e-name="dossier-created-by-api-badge"]
+  ...  contains
+  ...  visible
+
+Dossier Should Not Be Editable
+  Get Text  //*[@data-e2e-name="dossier-not-editable"]  contains  Dit dossier wordt beheerd via de API.
+  Get Element Count  //main[@id="inhoud"]//a[contains(.,'Bewerken')]  ==  0
+  Get Element Count  //*[@data-e2e-name="delete-dossier-link"]  ==  0
+  Get Element Count  //*[@data-e2e-name="withdraw-documents-link"]  ==  0
+
+Search And Click Document
+  [Arguments]  ${search_query}
+  Type Text  //div[@data-e2e-name="dossier-search"]//input  ${search_query}  delay=50 ms  clear=${TRUE}
+  Click
+  ...  //div[@data-e2e-name="search-previews-results"]//table[@data-e2e-name="table-document"]//tr[contains(.,'${search_query}')]//a
+
 Verify Admin Search Results
   [Arguments]  ${search_query}  ${expexted_nr_of_results}
   ${search_query_lowercase} =  Convert To Lower Case  ${search_query}
@@ -120,7 +154,7 @@ Create New Dossier
   Choose Dossier Type  ${dossier_type}
 
 Choose Dossier Type
-  [Documentation]  Check if there is an option to choose Convenant or Woo -- This is only shown when you have super-admin permissions.
+  [Documentation]  Check if there is an option to choose Convenant or Woo -- This is only shown when you have tenant-admin permissions.
   ...  Also skips the test (instead of failing on a missing button) if the dossier type isn't
   ...    offered at all in this environment, e.g. because it's hidden behind a disabled feature
   ...    flag such as HAS_FEATURE_DRAFT_DECISION.
@@ -218,6 +252,13 @@ Click Save And Prepare
 
 Click Edit Details
   Click  //a[@data-e2e-name="edit-basic-details"]
+
+Click Edit Publication
+  Click  //a[@data-e2e-name="edit-publication"]
+
+Verify Admin Dossier History
+  [Arguments]  ${history}
+  Get Text  //*[@data-e2e-name="history"]  contains  ${history}
 
 Edit Main Document
   Click  //*[@data-e2e-name="main-document"]//*[@data-e2e-name="edit-file"]

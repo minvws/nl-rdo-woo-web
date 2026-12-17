@@ -20,15 +20,11 @@ final readonly class DocumentId implements Equatable, Stringable
     public const int ERROR_INVALID_FORMAT = 2;
     public const int ERROR_INVALID_LENGTH = 3;
 
-    private function __construct(
-        private string $id,
-    ) {
-    }
+    private string $id;
 
-    public function __toString(): string
+    private function __construct(string $id)
     {
-        // Note: once the strtolower is removed also update equalTo so it compares the backed values directly
-        return strtolower($this->id);
+        $this->id = strtolower($id);
     }
 
     public static function create(string $id): self
@@ -51,7 +47,12 @@ final readonly class DocumentId implements Equatable, Stringable
 
     public function equalTo(mixed $other): bool
     {
-        return $other instanceof self && $this->__toString() === $other->__toString();
+        return $other instanceof self && $this->id === $other->id;
+    }
+
+    public function __toString(): string
+    {
+        return $this->id;
     }
 
     public function toString(): string

@@ -1,0 +1,66 @@
+{{- $values := .Values.components.worker }}
+{{- if $values.enabled }}
+# No probes: a busy worker can't answer one. The image sets TENANT_ID.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "woo.componentName" (list $ "worker") }}
+  labels: {{- include "woo.labels" (list $ "worker") | nindent 4 }}
+spec:
+  replicas: {{ $values.replicas }}
+  selector:
+    matchLabels: {{- include "woo.selectorLabels" (list $ "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "woo.labels" (list $ "worker") | nindent 8 }}
+      annotations:
+        kubectl.kubernetes.io/default-container: worker
+        checksum/config: {{ include "woo.configData" $ | sha256sum }}
+        checksum/secret: {{ toJson $.Values.secretEnv | sha256sum }}
+        {{- with $values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext: {{- include "woo.podSecurityContext" (list $ "worker") | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers: {{- include "woo.phpInitContainers" (list $ "worker") | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "woo.image" (list $ "worker") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # PHP gets no limit of its own: messenger stops itself at --memory-limit and the pod restarts it.
+          command:
+            - php
+            - -d
+            - memory_limit=-1
+            - bin/console
+            - messenger:consume
+            - --memory-limit={{ $values.memoryLimit }}
+            {{- range $values.queues }}
+            - {{ . }}
+            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "woo.fullname" . }}
+            {{- with include "woo.secretName" . }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          {{- with $values.extraEnv }}
+          env:
+            {{- range $name, $value := . }}
+            - name: {{ $name }}
+              value: {{ tpl (toString $value) $ | quote }}
+            {{- end }}
+          {{- end }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts: {{- include "woo.phpVolumeMounts" (list $ "worker") | nindent 12 }}
+          {{- with $values.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes: {{- include "woo.phpVolumes" $ | nindent 8 }}
+{{- end }}

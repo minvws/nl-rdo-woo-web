@@ -214,6 +214,74 @@ describe('The "<UploadDocuments />" component', () => {
 
       expect(window.fetch).toHaveBeenCalledTimes(6);
     });
+
+    test('should stop polling once confirmation is needed, even when status checks overlapped', async () => {
+      const openForUploads = { canProcess: true, currentDocumentsCount: 0 };
+      window.fetch = vi
+        .fn()
+        .mockImplementation(() =>
+          createStatusResponse({
+            status: UploadStatus.NeedsConfirmation,
+            changes: { add: 1, republish: 0, update: 0 },
+          }),
+        )
+        .mockImplementationOnce(() => createStatusResponse(openForUploads))
+        .mockImplementationOnce(() => createStatusResponse(openForUploads));
+      const component = createComponent();
+
+      // Finishing an upload starts a second check while the initial one is still in flight.
+      getUploadAreaComponent(component).vm.$emit('isUploading', false);
+      await flushPromises();
+
+      await clickProcessButton(component);
+      await flushPromises();
+      expect(window.fetch).toHaveBeenCalledTimes(4);
+
+      vi.advanceTimersByTime(2500 + 1);
+      await flushPromises();
+
+      expect(window.fetch).toHaveBeenCalledTimes(4);
+    });
+
+    test('should try again after a failed status request', async () => {
+      window.fetch = vi
+        .fn()
+        .mockImplementation(() => createStatusResponse())
+        .mockImplementationOnce(() => Promise.reject(new Error('Network')));
+      createComponent();
+      await flushPromises();
+      expect(window.fetch).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(1250);
+      await flushPromises();
+
+      expect(window.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    test('should not schedule another check when a failed status request was replaced by a newer check', async () => {
+      let rejectFirstRequest: (error: Error) => void = () => {};
+      window.fetch = vi
+        .fn()
+        .mockImplementation(() =>
+          createStatusResponse({ currentDocumentsCount: 0 }),
+        )
+        .mockImplementationOnce(
+          () =>
+            new Promise((_resolve, reject) => {
+              rejectFirstRequest = reject;
+            }),
+        );
+      const component = createComponent();
+
+      getUploadAreaComponent(component).vm.$emit('isUploading', false);
+      await flushPromises();
+      expect(vi.getTimerCount()).toBe(1);
+
+      rejectFirstRequest(new Error('Network'));
+      await flushPromises();
+
+      expect(vi.getTimerCount()).toBe(1);
+    });
   });
 
   describe('the process button', () => {

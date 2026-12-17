@@ -6,7 +6,10 @@ namespace Shared\Controller\Admin;
 
 use Huluti\BreadcrumbsBundle\Model\Breadcrumbs;
 use Shared\Domain\Search\Index\ElasticIndex\ElasticIndexManager;
+use Shared\Domain\Search\Index\Rollover\EntityCounter;
 use Shared\Domain\Search\Index\Rollover\RolloverService;
+use Shared\Domain\Search\Index\Rollover\ViewModel\EntityStatisticsFactory;
+use Shared\Domain\Search\Index\Rollover\ViewModel\IndexingQueueStatusFactory;
 use Shared\Form\Elastic\ActivateIndexType;
 use Shared\Form\Elastic\DeleteIndexType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,25 +32,36 @@ class ElasticController extends AbstractController
     public const string ROUTE_NAME_ELASTIC_LIVE = 'app_admin_elastic_live';
 
     public function __construct(
-        protected ElasticIndexManager $indexService,
+        protected ElasticIndexManager $elasticIndexManager,
         protected RolloverService $rolloverService,
         protected TranslatorInterface $translator,
+        protected EntityCounter $entityCounter,
+        protected EntityStatisticsFactory $entityStatisticsFactory,
+        protected IndexingQueueStatusFactory $indexingQueueStatusFactory,
     ) {
     }
 
     #[Route('/balie/elastic', self::ROUTE_NAME_ELASTIC, methods: ['GET'])]
     #[IsGranted('AuthMatrix.elastic.read')]
-    public function index(Breadcrumbs $breadcrumbs): Response
+    public function index(): Response
     {
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
-        $breadcrumbs->addItem('admin.elastic.generic');
+        $elasticIndexDetailsList = $this->elasticIndexManager->list();
+        $rolloverElasticIndexDetails = $this->rolloverService->getRolloverElasticIndexDetails($elasticIndexDetailsList);
+        $indexingQueueStatus = $this->indexingQueueStatusFactory->makeIndexingQueueStatus();
 
-        $indices = $this->indexService->list();
-        $rolloverDetails = $this->rolloverService->getDetailsFromIndices($indices);
+        $entityStatistics = null;
+        if ($rolloverElasticIndexDetails !== null) {
+            $entityStatistics = $this->entityStatisticsFactory->makeEntityStatistics(
+                $this->entityCounter->getEntityCountComparisons($rolloverElasticIndexDetails),
+                $indexingQueueStatus,
+            );
+        }
 
         return $this->render('admin/elastic/index.html.twig', [
-            'indices' => $indices,
-            'rolloverDetails' => $rolloverDetails,
+            'elasticIndexDetailsList' => $elasticIndexDetailsList,
+            'rolloverElasticIndexDetails' => $rolloverElasticIndexDetails,
+            'entityStatistics' => $entityStatistics,
+            'indexingQueueStatus' => $indexingQueueStatus,
         ]);
     }
 
@@ -55,7 +69,6 @@ class ElasticController extends AbstractController
     #[IsGranted('AuthMatrix.elastic.create')]
     public function create(Breadcrumbs $breadcrumbs, Request $request): Response
     {
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
         $breadcrumbs->addRouteItem('admin.elastic.generic', 'app_admin_elastic');
         $breadcrumbs->addItem('admin.elastic.new_rollover');
 
@@ -80,32 +93,35 @@ class ElasticController extends AbstractController
     #[IsGranted('AuthMatrix.elastic.read')]
     public function details(Breadcrumbs $breadcrumbs, string $indexName): Response
     {
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
         $breadcrumbs->addRouteItem('admin.elastic.generic', 'app_admin_elastic');
         $breadcrumbs->addItem('global.details');
 
-        $indices = $this->indexService->find($indexName);
-        if ($indices === []) {
+        $elasticIndexDetailsList = $this->elasticIndexManager->find($indexName);
+        if ($elasticIndexDetailsList === []) {
             $this->addFlash('backend', ['danger' => 'admin.elastic.invalid_index']);
 
             return $this->redirectToRoute('app_admin_elastic');
         }
 
-        $index = reset($indices);
-        $details = $this->rolloverService->getDetails($index);
+        $elasticIndexDetails = reset($elasticIndexDetailsList);
+        $indexingQueueStatus = $this->indexingQueueStatusFactory->makeIndexingQueueStatus();
 
         $deleteForm = $this->createForm(
             DeleteIndexType::class,
             null,
             [
-                'action' => $this->generateUrl('app_admin_elastic_delete', ['indexName' => $index->name]),
+                'action' => $this->generateUrl('app_admin_elastic_delete', ['indexName' => $elasticIndexDetails->name]),
             ],
         );
 
         return $this->render('admin/elastic/details.html.twig', [
-            'index' => $index,
-            'details' => $details,
+            'elasticIndexDetails' => $elasticIndexDetails,
             'deleteForm' => $deleteForm,
+            'entityStatistics' => $this->entityStatisticsFactory->makeEntityStatistics(
+                $this->entityCounter->getEntityCountComparisons($elasticIndexDetails),
+                $indexingQueueStatus,
+            ),
+            'indexingQueueStatus' => $indexingQueueStatus,
         ]);
     }
 
@@ -113,15 +129,15 @@ class ElasticController extends AbstractController
     #[IsGranted('AuthMatrix.elastic.update')]
     public function delete(string $indexName, Request $request): Response
     {
-        $indices = $this->indexService->find($indexName);
-        if ($indices === []) {
+        $elasticIndexDetailsList = $this->elasticIndexManager->find($indexName);
+        if ($elasticIndexDetailsList === []) {
             $this->addFlash('backend', ['danger' => 'admin.elastic.invalid_index']);
 
             return $this->redirectToRoute('app_admin_elastic');
         }
 
-        $index = reset($indices);
-        if ($index->aliases !== []) {
+        $elasticIndexDetails = reset($elasticIndexDetailsList);
+        if ($elasticIndexDetails->aliases !== []) {
             $this->addFlash('backend', ['danger' => 'admin.elastic.cannot_delete_active_index']);
 
             return $this->redirectToRoute('app_admin_elastic');
@@ -130,7 +146,7 @@ class ElasticController extends AbstractController
         $form = $this->createForm(DeleteIndexType::class);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->indexService->delete($indexName);
+            $this->elasticIndexManager->delete($indexName);
 
             $this->addFlash(
                 'backend',
@@ -145,20 +161,17 @@ class ElasticController extends AbstractController
     #[IsGranted('AuthMatrix.elastic.update')]
     public function makeLive(Breadcrumbs $breadcrumbs, Request $request, string $indexName): Response
     {
-        $breadcrumbs->addRouteItem('global.home', 'app_home');
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
         $breadcrumbs->addRouteItem('admin.elastic.generic', 'app_admin_elastic');
         $breadcrumbs->addItem('admin.elastic.promote_to_live');
 
-        $indices = $this->indexService->find($indexName);
-        if ($indices === []) {
+        $elasticIndexDetailsList = $this->elasticIndexManager->find($indexName);
+        if ($elasticIndexDetailsList === []) {
             $this->addFlash('backend', ['danger' => 'admin.elastic.invalid_index']);
 
             return $this->redirectToRoute('app_admin_elastic');
         }
 
-        $index = reset($indices);
-        $details = $this->rolloverService->getDetails($index);
+        $elasticIndexDetails = reset($elasticIndexDetailsList);
 
         $form = $this->createForm(ActivateIndexType::class);
         $form->handleRequest($request);
@@ -171,9 +184,12 @@ class ElasticController extends AbstractController
         }
 
         return $this->render('admin/elastic/live.html.twig', [
-            'index' => $index,
-            'details' => $details,
+            'elasticIndexDetails' => $elasticIndexDetails,
             'form' => $form,
+            'entityStatistics' => $this->entityStatisticsFactory->makeEntityStatistics(
+                $this->entityCounter->getEntityCountComparisons($elasticIndexDetails),
+                $this->indexingQueueStatusFactory->makeIndexingQueueStatus(),
+            ),
         ]);
     }
 }

@@ -1,0 +1,58 @@
+{% extends 'admin/base.html.twig' %}
+
+{% set page_title = 'Document brondata controle' %}
+
+{% block body %}
+<div class="bhr-container">
+    <h1 class="bhr-title mb-6">Document brondata controle</h1>
+
+    <div class="bhr-card">
+        <p class="mb-8">
+            Hieronder staan de documenten met ontbrekende brondata, per controle. Documenten die alleen in een
+            conceptdossier zitten tellen niet mee.
+        </p>
+
+        {% for check in checks %}
+            <div class="{{ not loop.first ? 'mt-10' : '' }}">
+                <h2 class="bhr-title-sm mb-2">{{ check.title }}</h2>
+                <p class="mb-2">{{ check.description }}</p>
+                <p class="mb-4 font-bold">Totaal aantal: {{ check.total }}</p>
+
+                {% if check.total == 0 %}
+                    <p>Geen afwijkingen gevonden.</p>
+                {% else %}
+                    <p class="mb-4">In de tabel worden alleen de eerste {{ row_limit }} resultaten getoond.</p>
+
+                    <div class="bhr-responsive-table">
+                        <table class="bhr-table">
+                            <caption class="sr-only">{{ check.title }}</caption>
+                            <thead>
+                                <tr>
+                                    <th class="text-left" scope="col">Dossier</th>
+                                    <th class="text-left" scope="col">Documentnummer</th>
+                                    <th class="text-left" scope="col">Bestandsnaam</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for document in check.rows %}
+                                <tr>
+                                    <td>
+                                        {% for dossier in document.dossiers %}
+                                            {% if not dossier.status.isConcept %}
+                                                <a class="bhr-a block break-all" href="{{ path('app_admin_dossier', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}">{{ dossier.documentPrefix }} {{ dossier.dossierNumber }}</a>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td><span class="break-all">{{ document.documentNumber }}</span></td>
+                                    <td><span class="break-all">{{ document.fileInfo.name ?: '—' }}</span></td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -13,9 +13,6 @@ use Shared\Domain\Ingest\Content\Extractor\ContentExtractorKey;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Search\Index\SubType\SubTypeIndexer;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
-use Webmozart\Assert\Assert;
-
-use function is_null;
 
 #[AsMessageHandler]
 final readonly class IngestTikaOnlyHandler
@@ -31,7 +28,7 @@ final readonly class IngestTikaOnlyHandler
     public function __invoke(IngestTikaOnlyCommand $message): void
     {
         $entity = $this->doctrine->getRepository($message->getEntityClass())->find($message->getEntityId());
-        if (is_null($entity)) {
+        if (! $entity instanceof EntityWithFileInfo) {
             $this->logger->warning('No entity found in IngestTikaOnlyHandler', [
                 'id' => $message->getEntityId()->toRfc4122(),
                 'class' => $message->getEntityClass(),
@@ -39,9 +36,6 @@ final readonly class IngestTikaOnlyHandler
 
             return;
         }
-
-        /** @var EntityWithFileInfo $entity */
-        Assert::isInstanceOf($entity, EntityWithFileInfo::class);
 
         if (! $entity->getFileInfo()->isUploaded()) {
             $this->logger->warning('No uploaded file found in IngestTikaOnlyHandler', [
@@ -63,7 +57,7 @@ final readonly class IngestTikaOnlyHandler
                 [],
                 [
                     [
-                        'page_nr' => 0,
+                        'page_nr' => 1,
                         'content' => $extracts,
                     ],
                 ],
@@ -74,6 +68,8 @@ final readonly class IngestTikaOnlyHandler
                 'class' => $entity::class,
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

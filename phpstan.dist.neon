@@ -21,7 +21,7 @@ parameters:
         - utils/tests/**/data/*
     level: max
     symfony:
-        containerXmlPath: var/cache/dev/minvws/shared/Shared_KernelDevMinvwsSharedDebugContainer.xml
+        containerXmlPath: var/cache/dev/minvws/admin/Shared_KernelDevMinvwsAdminDebugContainer.xml
     faker:
         providerClasses:
             - Shared\Tests\Faker\AttachmentFakerProvider

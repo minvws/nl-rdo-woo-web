@@ -30,14 +30,10 @@ class InquiryAdmininistrationController extends AbstractController
 
     #[Route('/balie/admin/inquiry', self::ROUTE_NAME_INQUIRY_ADMINISTRATION, methods: ['GET'])]
     #[IsGranted('AuthMatrix.inquiry.administration')]
-    public function index(Breadcrumbs $breadcrumbs): Response
+    public function index(): Response
     {
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
-        $breadcrumbs->addItem('global.inquiries');
-
         return $this->render('admin/dossier/woo-decision/inquiry/administration/index.html.twig', [
             'inquiries' => $this->repository->findAll(),
-            'breadcrumbs' => $breadcrumbs,
         ]);
     }
 
@@ -59,7 +55,6 @@ class InquiryAdmininistrationController extends AbstractController
             $this->addFlash('backend', ['success' => 'The action has been scheduled for execution']);
         }
 
-        $breadcrumbs->addRouteItem('global.admin', 'app_admin');
         $breadcrumbs->addRouteItem('global.inquiries', 'app_admin_inquiry_administration');
         $breadcrumbs->addItem($inquiry->getInquiryNumber());
 

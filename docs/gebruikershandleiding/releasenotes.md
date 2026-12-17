@@ -2,6 +2,150 @@
 
 # Release notes
 
+## v3.10.0
+
+_December 2026_
+
+### Rollen die passen bij de beheertaak
+
+**Samenvatting:** De rol superbeheerder heet nu **Tenantbeheerder** en is beperkt tot tenantbeheer.
+Technisch beheer is ondergebracht in de nieuwe rol **Platformbeheerder**.
+
+**Onderdeel:** Balie
+
+![Rollen](img/rollen.png)
+
+**Wat je nu kan doen:**
+
+De Tenantbeheerder beheert organisaties, bestuursorganen, alle gebruikers en onderwerpen, en heeft toegang tot de publicaties van alle organisaties.
+Content- en platformbeheer horen niet meer bij deze rol.
+Met de rol **Platformbeheerder** kan iemand technisch beheer doen, zonder toegang tot publicaties, organisaties of gebruikersbeheer.
+De Platformbeheerder kan bij **Elasticsearch**, **Datacontroles**, **Statistieken**, **Acties op publicaties**, **Acties op zaken** en **Downloadarchieven**, maar kan geen publicaties verwijderen.
+Daarnaast:
+
+- De beheerpagina's hebben duidelijkere namen: **Publicatiebeheer** heet nu **Acties op publicaties**, **Verzoekenbeheer** heet **Acties op zaken** en **Woo-besluiten downloads** heet **Downloadarchieven**.
+- Een Contentbeheerder kan nu de landingspagina's van alle bestuursorganen bewerken. Een Organisatiebeheerder kan de landingspagina's van de eigen bestuursorganen blijven bewerken.
+- De statistieken zijn ondergebracht bij de Platformbeheerder.
+
+Zie [Rollen en rechten](/werking/rollen-en-rechten.md) en [Rollen](/naslag/rollen.md).
+
+**Zo gebruik je het:** Open als Tenantbeheerder **Gebruikers** en ken de rol **Platformbeheerder** toe aan de gebruiker die het technisch beheer doet.
+
+### In gebruikersbeheer zien voor welke organisatie een rol geldt
+
+**Samenvatting:** In het gebruikersbeheer van de Balie is nu te zien of een rol voor één organisatie geldt of voor het hele platform.
+
+**Onderdeel:** Balie
+
+![Gebruikersbeheer](img/gebruikersbeheer.png)
+
+**Wat je nu kan doen:**
+
+Rollen zijn organisatiegebonden (Organisatiebeheerder, Publicatiebeheerder, Alleen lezen) of sitebreed (Tenantbeheerder, Contentbeheerder, Platformbeheerder).
+Sitebrede rollen worden groen getoond, organisatiegebonden rollen grijs.
+Bij het aanmaken of bewerken van een gebruiker staan de rollen in twee blokken. Het veld voor de organisatie verschijnt zodra je een organisatiegebonden rol kiest.
+Sitebrede rollen worden toegekend en ingetrokken door de Tenantbeheerder.
+
+Zie [Gebruikersbeheer](/balie/gebruikersbeheer/index.md).
+
+**Zo gebruik je het:** Open **Gebruikers** in het menu van de Balie.
+
+### Nieuw menu aan de linkerkant en een startpagina
+
+**Samenvatting:** Het menu van de Balie staat nu verticaal aan de linkerkant, gegroepeerd per beheergebied, en na het inloggen kom je op een nieuwe startpagina.
+
+**Onderdeel:** Balie
+
+![Balie menu](img/balie-menu-links.png)
+
+**Wat je nu kan doen:**
+
+Bovenaan het menu staat een kader met **Publicaties**, **Zaken** en **Onderwerpen**: de onderdelen waarop de gekozen organisatie van invloed is.
+Daaronder staan de groepen **Beheer**, **Content** en **Platformbeheer**. Je ziet alleen de groepen en onderdelen waarvoor je rechten hebt.
+De aparte beheerpagina is verdwenen; de onderdelen daarvan staan nu in het menu.
+Na het inloggen kom je op een startpagina. Gebruikers met alleen een sitebrede rol, zoals Contentbeheerder of Platformbeheerder, krijgen daardoor geen foutmelding meer na het inloggen.
+
+Zie [Werken in de Balie](/balie/index.md).
+
+### Publicaties uit de Publication API bekijken in de Balie
+
+**Samenvatting:** Publicaties die via de Publication API zijn aangemaakt, krijgen in de Balie het label **Beheerd via API**; je kunt ze bekijken, maar niet wijzigen of verwijderen.
+
+**Onderdeel:** Balie
+
+**Wat je nu kan doen:**
+
+Een publicatie die via de API is aangemaakt, wordt via de API beheerd.
+In de Balie worden de knoppen om zo'n publicatie te wijzigen of te verwijderen niet getoond, ook niet als het nog een concept is.
+Je kunt wel controleren wat er via de API is aangeleverd:
+vanaf de detailpagina van de publicatie ga je met **Naar documenten** naar het documentenoverzicht, en van daaruit naar de detailpagina van elk document.
+
+Zie [Publiceren via de Balie of de Publication API](/werking/balie-en-api.md).
+
+**Zo gebruik je het:** Open een publicatie met het label **Beheerd via API** en klik op **Naar documenten**.
+
+### Publieke link verplicht bij documenten die al openbaar zijn
+
+**Samenvatting:** Een nieuw document met de beoordeling **Reeds openbaar** wordt alleen nog geaccepteerd als er een geldige publieke link bij staat.
+
+**Onderdeel:** Balie, Publication API
+
+**Wat je nu kan doen:**
+
+Bij een document dat al openbaar is, moet worden verwezen naar de plek waar het te vinden is.
+Een document met de beoordeling **Reeds openbaar** zonder publieke link, of met een publieke link die geen geldige URL is,
+wordt geweigerd bij het inlezen van het productierapport en via de Publication API.
+Je krijgt dan een foutmelding.
+Dit geldt voor documenten die vanaf deze release worden toegevoegd, ook in een bestaande publicatie.
+Documenten die al in het platform stonden, blijven vrijgesteld, ook als je ze later wijzigt.
+
+Zie [Productierapport](/naslag/productierapport.md).
+
+**Zo gebruik je het:** Vul in het productierapport de kolom **Publieke Link** in bij elk document met de beoordeling **Reeds openbaar**.
+
+### Publicaties sneller vinden in de Balie
+
+**Samenvatting:** In de Balie vind je publicaties en documenten nu ook door een deel van het referentienummer, documentnummer, zaaknummer of de bestandsnaam in te voeren, en kun je publicaties filteren op **Actie vereist**.
+
+**Onderdeel:** Balie
+
+**Wat je nu kan doen:**
+
+Je hoeft niet meer de volledige waarde in te typen: zoek je op `123`, dan vind je bijvoorbeeld ook een publicatie met het referentienummer `woo-2025-0123`.
+Hoofdletters en kleine letters maken niet uit. Resultaten die volledig overeenkomen, staan boven resultaten die gedeeltelijk overeenkomen.
+In het publicatieoverzicht kun je filteren op **Actie vereist**, met de opties upload vereist, incompleet, ingetrokken en opgeschort.
+
+**Zo gebruik je het:** Typ een deel van het nummer of de bestandsnaam in de zoekbalk van de Balie.
+
+### Overige verbeteringen en bugfixes
+
+#### Balie
+
+- **Verbetering:** Klik je in een publicatie op een hoofddocument of bijlage, dan kom je op een detailpagina met de gegevens van dat document. Voorheen werd het bestand direct gedownload.
+- **Verbetering:** Het nummer van een publicatie heet nu overal **referentienummer**, in de Balie en op de publieke website. De termen besluitnummer en dossiernummer worden daarvoor niet meer gebruikt.
+- **Verbetering:** De eerste kolom van het publicatieoverzicht heet nu **Referentie** en toont alleen het referentienummer, zonder prefix.
+- **Verbetering:** De historie van een publicatie toont nu de geplande publicatiedatum en, bij een wijziging, de oude en de nieuwe publicatiedatum.
+- **Verbetering:** Na **Ja, verwerk documenten** zie je direct dat de documenten worden verwerkt. Het tussenscherm met de knop **Terug naar uploaden** is verdwenen.
+- **Verbetering:** Een zaak kan niet meer aan een Woo-besluit als geheel worden gekoppeld; zaken koppel je via de documenten. Bestaande koppelingen blijven behouden.
+- **Verbetering:** Onder **Datacontroles** staan drie nieuwe controles: documenten zonder bestandsnaam, documenten zonder documentdatum en publicaties zonder onderwerp. Conceptpublicaties tellen niet mee.
+- **Verbetering:** De pagina met aantallen per zoekindex toont nu per kolom wat er geteld wordt en wat in de index hoort te staan. Het percentage gaat uit van wat er in de index hoort te staan, zodat een afwijking op een echt probleem wijst.
+- **Verbetering:** De gebruikershandleiding is opnieuw ingedeeld in vier delen: hoe het platform werkt, werken in de Balie, naslag en aansluiten op het platform.
+- **Fixed:** De huidige maand ontbrak meestal in de keuzelijsten voor begin- en eindmaand. De huidige maand is nu altijd te kiezen.
+- **Fixed:** Woo-besluiten die via de Publication API waren aangemaakt, werden als **Incompleet** getoond, ook als alle bestanden waren geüpload. Ze worden nu als compleet getoond.
+- **Fixed:** Bij een gepubliceerde publicatie kon de mededeling niet openbaar worden verwijderd, waardoor de publieke pagina een foutmelding gaf. De mededeling is na publicatie niet meer te verwijderen, alleen nog aan te passen.
+- **Fixed:** Op je profielpagina werd ook het menu-item **Gebruikers** als actief gemarkeerd. Alleen je eigen naam wordt nu gemarkeerd.
+
+#### Publieke website
+
+- **Verbetering:** De verhaallijnen op de landingspagina van een onderwerp zijn standaard ingeklapt. Met de knop **Alles in- of uitklappen** open of sluit je alle onderdelen tegelijk.
+- **Verbetering:** Op de pagina van een document staan publieke links in een eigen veld **Link** of **Links**, los van de **Toelichting**, ongeacht de beoordeling. **Toelichting** wordt niet meer getoond als er geen toelichting is.
+- **Fixed:** In de zoekresultaten stond bij andere bestanden dan PDF's "0 pagina's". Het aantal pagina's wordt niet meer getoond als het onbekend is.
+- **Fixed:** Een publicatie waarvan de mededeling niet openbaar was verwijderd, gaf een foutmelding. De pagina meldt nu dat deze niet gevonden is.
+
+#### Publication API
+
+- **Verbetering:** De foutmelding bij een referentienummer dat al in gebruik is, noemt nu het referentienummer in plaats van het dossiernummer.
+
 ## v3.9.0
 
 _November 2026_
@@ -25,7 +169,7 @@ Bij het uploaden geldt het volgende:
 - Het bestand mag maar één werkblad bevatten en moet een rij met kolomnamen hebben. Is dat niet zo, dan krijg je een melding.
 - Vervang je het bestand, dan wordt de tabel opnieuw opgebouwd.
 
-**Start:** Open een beschikking of klachtoordeel in de Balie en upload een Excel-bestand als hoofddocument.
+**Zo gebruik je het:** Open een beschikking of klachtoordeel in de Balie en upload een Excel-bestand als hoofddocument.
 
 Bij grote bestanden wordt alleen een maximaal 100 rijen en kolommen getoond. Bezoekers krijgen dan een melding en kunnen het bestand downloaden om alle gegevens te bekijken.
 
@@ -41,9 +185,9 @@ Voorheen kon alleen een superbeheerder de content-pagina's aanpassen, zoals Cont
 Een gebruiker met de rol **Contentbeheerder** kan deze pagina's nu bekijken en bewerken via het nieuwe onderdeel **Content** in het hoofdmenu, maar heeft geen toegang tot bijvoorbeeld Elasticsearch-beheer en datachecks.
 Content-pagina's gelden voor alle organisaties, daarom kan alleen een superbeheerder deze rol toekennen. Daarnaast zijn de namen van de rollen in het gebruikersbeheer gelijkgetrokken.
 
-Zie [Rollen](/organisatiebeheer/toegangsbeheer.md#rollen) en [Content paginabeheer](/contentbeheer/contentpaginas.md).
+Zie [Rollen](/naslag/rollen.md) en [Content paginabeheer](/balie/contentbeheer/contentpaginas.md).
 
-**Start:** Als Contentbeheerder, selecteer in het menu de link **Content pagina's** om naar de lijst van aanpasbare content te gaan.
+**Zo gebruik je het:** Als Contentbeheerder, selecteer in het menu de link **Content pagina's** om naar de lijst van aanpasbare content te gaan.
 Klik op **Bewerken** bij het item waarvan je de content wil aanpassen. Gebruik de velden om de tekst op te maken en sla deze na het bewerken op.
 
 ![Contentbeheer](img/contact_content.png)
@@ -101,7 +245,7 @@ Het hoofdmenu gebruikt nu de volledige breedte van het scherm. Daarnaast zijn tw
 
 ![Organisatie beheer](img/org_beheer.png)
 
-**Start:** Open de Balie en selecteer **Organisaties** of **Gebruikers** in het hoofdmenu.
+**Zo gebruik je het:** Open de Balie en selecteer **Organisaties** of **Gebruikers** in het hoofdmenu.
 
 ### Overige verbeteringen en bugfixes
 
@@ -146,7 +290,7 @@ Een landingspagina of verhaallijn met conceptinhoud is vanuit het onderwerpenove
 
 Op de **publieke landingspagina** wordt de inhoud van een gepubliceerde verhaallijn standaard uitgeklapt weergegeven. Ook is de uitlijning van de verschillende onderdelen verbeterd en zijn de kaders rond de onderdelen verwijderd.
 
-**Start:**
+**Zo gebruik je het:**
 Open **Onderwerpen** en bewerk de gewenste landingspagina of gebruik de previewlink om de conceptversie te bekijken.
 
 ### Waarschuwing bij het gebruik van Matter in bestanden
@@ -161,7 +305,7 @@ Balie
 
 **Wat er veranderd is:**
 Vanaf 1 januari 2027 is Publicatiecontext verplicht.
-Meer over de publicatiecontext staat **[hier.](/publiceren/woo-besluit/productierapport.md#documentnummer-en-publicatiecontext)**
+Meer over de publicatiecontext staat **[hier.](/naslag/productierapport.md#documentnummer-en-publicatiecontext)**
 
 Wanneer een productierapport of een bestand voor het koppelen van zaaknummers nog Matter-waarden bevat, krijg je hiervan een melding.
 De Matter-waarden worden bij de verwerking automatisch vervangen door publicatiecontext dus het rapport wordt wel gewoon goed verwerkt.
@@ -196,8 +340,8 @@ Wanneer je met de Tab-toets door de Balie navigeert, is beter zichtbaar welk ele
 
 ### Overige verbeteringen en bugfixes
 
-- **Verbetering:** De documentatie van de Publicatie API beschrijft duidelijker hoe _publicationContext_ moet worden gebruikt. Bekijk de documentatie **[hier.](https://open.minvws.nl/api/#publication-v1)**
-- **Verbetering:** De API-documentatie toont bij _grounds_ welke waarden kunnen worden gebruikt, inclusief de bijbehorende toelichtingen. Bekijk de documentatie **[hier.](https://open.minvws.nl/api/#publication-v1)**
+- **Verbetering:** De documentatie van de Publicatie API beschrijft duidelijker hoe _publicationContext_ moet worden gebruikt. Bekijk de documentatie **{public}`hier. <api/#publication-v1>`**
+- **Verbetering:** De API-documentatie toont bij _grounds_ welke waarden kunnen worden gebruikt, inclusief de bijbehorende toelichtingen. Bekijk de documentatie **{public}`hier. <api/#publication-v1>`**
 - **Verbetering:** Padparameters in de Publicatie API hebben nu consistente omschrijvingen en geven het verwachte formaat van de identifier aan.
 - **Fixed:** De public link van een document in een Woo-besluit verwees naar de algemene dossierpagina. De link verwijst nu naar de detailpagina van het betreffende document.
 - **Verbetering:** Een superuser kan de prefix van een organisatie wijzigen zolang er nog geen dossiers aan die organisatie zijn gekoppeld.
@@ -210,7 +354,7 @@ _September 2026_
 
 Attributen, parameters en endpoints in de API specificatie zijn voorzien van toelichtingen. Hierdoor is de betekenis en het gebruik ervan direct vanuit de API documentatie beter te begrijpen.
 
-Kijk **[hier](https://open.minvws.nl/api/#publication-v1)** om de API specificatie te bekijken.
+Kijk **{public}`hier <api/#publication-v1>`** om de API specificatie te bekijken.
 
 ### Overige verbeteringen
 
@@ -840,7 +984,7 @@ Gebruikers kunnen nu zoeken binnen documenten die naar het huidige document verw
 
 Organisatiebeheerders kunnen nu de landingspagina van de website opmaken met vet, cursief, opsommingen en hyperlinks. Dit maakt het eenvoudiger om heldere en aantrekkelijke teksten te publiceren.
 
-De pagina open.minvws.nl/documentatie is voorzien van het iRealisatie Sphinx theme en sluit nu beter aan op de Rijkshuisstijl.
+De pagina {{ portal_name }}/documentatie is voorzien van het iRealisatie Sphinx theme en sluit nu beter aan op de Rijkshuisstijl.
 
 Net als de balie is ook de publieke website aangepast om VWS-specifieke elementen configureerbaar te maken. Hierdoor is de site eenvoudig aan te passen voor andere ministeries.
 
@@ -1002,7 +1146,7 @@ Vervolgens zie je welke aanpassingen er doorgevoerd gaan worden nadat de documen
 
 #### Toevoeging van de informatiecategorie 'Adviezen'
 
-Adviezen kunnen nu actief openbaar worden gemaakt op open.minvws.nl. Dit omvat:
+Adviezen kunnen nu actief openbaar worden gemaakt op {{ portal_name }}. Dit omvat:
 
 - Uploaden van een advies (hoofddocument) met optionele bijlagen, inclusief adviesaanvragen.
 - Invoeren en bewerken van metadata voor de publicatie, het advies en de bijlagen.
@@ -1020,7 +1164,7 @@ Het is nu mogelijk om informatie openbaar te maken die niet onder een van de ged
 
 #### Link naar documentatie
 
-In de footer is een link naar de gebruikersdocumentatie toegevoegd, zodat gebruikers snel naar open.minvws.nl/documentatie kunnen navigeren.
+In de footer is een link naar de gebruikersdocumentatie toegevoegd, zodat gebruikers snel naar {{ portal_name }}/documentatie kunnen navigeren.
 
 #### Inzicht in ingetrokken/opgeschorte documenten
 

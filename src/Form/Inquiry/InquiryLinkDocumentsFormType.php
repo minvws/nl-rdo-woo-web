@@ -36,15 +36,11 @@ class InquiryLinkDocumentsFormType extends AbstractType
             ])
             ->add('link', SubmitType::class, [
                 'label' => 'global.attach',
-                'attr' => [
-                    'data-first-button' => true,
-                ],
             ])
             ->add('cancel', SubmitType::class, [
                 'label' => 'admin.inquiries.back_to_overview',
                 'attr' => [
                     'class' => 'bhr-btn-bordered-primary',
-                    'data-last-button' => true,
                 ],
             ]);
     }

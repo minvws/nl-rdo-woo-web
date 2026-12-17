@@ -43,6 +43,7 @@ readonly class WooDecisionDocumentSynchronizer
      */
     public function create(WooDecision $wooDecision, array $wooDecisionDocumentRequestDtos): void
     {
+        $this->wooDecisionDocumentValidator->validatePublicLinks($wooDecisionDocumentRequestDtos);
         $documents = $this->getDocuments($wooDecision, $wooDecisionDocumentRequestDtos);
         $this->dossierDocumentValidator->validate($documents, $wooDecision->getStatus());
         $this->addDossierDocuments($wooDecision, $documents);
@@ -55,6 +56,7 @@ readonly class WooDecisionDocumentSynchronizer
      */
     public function update(WooDecision $wooDecision, array $wooDecisionDocumentRequestDtos): void
     {
+        $this->wooDecisionDocumentValidator->validatePublicLinks($wooDecisionDocumentRequestDtos);
         $this->dossierDocumentValidator->assertDocumentSetUnchangedInNonConcept($wooDecision, $wooDecisionDocumentRequestDtos);
 
         $documents = $this->getDocuments($wooDecision, $wooDecisionDocumentRequestDtos);

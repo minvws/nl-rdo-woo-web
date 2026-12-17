@@ -54,15 +54,8 @@ const rewriteParamKeys = (params: URLSearchParams) => {
 };
 
 const rewiteKey = (key: string) => {
-  const regex = /(.+)\[\d+\]$/;
-  const [, matchBeforeBrackets] = key.match(regex) || [];
-
-  if (matchBeforeBrackets) {
-    // This is a key like `dep[0]` or `dep[1]`, rewrite to `dep[]`
-    return `${matchBeforeBrackets}[]`;
-  }
-
-  return key;
+  // Rewrite keys like `dep[0]` or `dep[1]` to `dep[]`
+  return key.replace(/(?<=.)\[\d+\]$/, '[]');
 };
 
 export const deleteFromParams = (

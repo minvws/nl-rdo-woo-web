@@ -12,7 +12,7 @@ use Shared\Controller\Public\Dossier\DossierFileController;
 use Shared\Domain\Publication\Dossier\DossierUrlGenerator;
 use Shared\Domain\Publication\Dossier\FileProvider\DossierFileType;
 use Shared\Domain\Publication\MainDocument\AbstractMainDocument;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 
 readonly class MainDocumentResponseDtoFactory
 {
@@ -20,7 +20,7 @@ readonly class MainDocumentResponseDtoFactory
         private ApiUrlGenerator $apiUrlGenerator,
         private DossierUrlGenerator $dossierUrlGenerator,
         private MainDocumentUploadStatusService $mainDocumentUploadStatusService,
-        private PublicUrlGenerator $publicUrlGenerator,
+        private PublicUrlBuilder $publicUrlBuilder,
     ) {
     }
 
@@ -90,7 +90,7 @@ readonly class MainDocumentResponseDtoFactory
             );
             $linkCollection->set(
                 LinkCollection::FILE,
-                new Link($this->publicUrlGenerator->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
+                new Link($this->publicUrlBuilder->buildUrlFromRoute(DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD, [
                     'documentPrefix' => $dossier->getDocumentPrefix(),
                     'dossierNumber' => $dossier->getDossierNumber(),
                     'type' => DossierFileType::MAIN_DOCUMENT->value,

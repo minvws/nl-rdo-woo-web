@@ -52,7 +52,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testGetAllInvestigationReportAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = InvestigationReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -71,7 +71,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleInvestigationReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = InvestigationReportAttachmentFactory::createOne([
             'dossier' => InvestigationReportFactory::createOne([
@@ -91,7 +91,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingInvestigationReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = InvestigationReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -169,7 +169,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateInvestigationReportAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = InvestigationReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -286,7 +286,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testDeleteInvestigationReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = InvestigationReportAttachmentFactory::createOne([
             'dossier' => InvestigationReportFactory::createOne([
@@ -306,7 +306,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingInvestigationReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = InvestigationReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -321,7 +321,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testUpdateInvestigationReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = InvestigationReportAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -364,7 +364,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingInvestigationReportAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = InvestigationReportFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -384,7 +384,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateInvestigationReportAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = InvestigationReportAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -510,7 +510,7 @@ final class InvestigationReportAttachmentTest extends AdminApiTestCase
 
     public function testUpdateInvestigationReportAttachmentAllowedWhenDossierFromOtherOrganisationWithPermission(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $otherOrganisation = OrganisationFactory::new()->create();
         $attachment = InvestigationReportAttachmentFactory::createOne([
             'dossier' => InvestigationReportFactory::createOne([

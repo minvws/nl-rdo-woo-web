@@ -44,17 +44,26 @@
                     <td>{{ document.entity.judgement | trans }}</td>
                 </tr>
                 {% endif %}
-                {% set documentIsAlreadyPublic = document.entity.judgement is defined and document.entity.judgement.isAlreadyPublic %}
-                {% if document.entity.remark or (document.entity.links | length > 0 and not documentIsAlreadyPublic) %}
+                {% set links = document.entity.links %}
+                {% set hasRemark = document.entity.remark and document.entity.remark != links | first %}
+                {% if hasRemark %}
                 <tr>
                     <th class="woo-table-cell-light" scope="row">{{ 'public.documents.explanation' | trans }}</th>
-                    <td>
-                        {% if document.entity.remark and document.entity.remark != document.entity.links|first  %}{{ document.entity.remark }}{% endif %}
-                        {% if document.entity.links | length > 0 and not documentIsAlreadyPublic %}
-                            {% for link in document.entity.links %}
-                                {% if not loop.first %}, {% endif %}
-                                <a class="woo-a" href="{{ link }}">{{ link }}</a>
-                            {% endfor %}
+                    <td data-e2e-name="remark">{{ document.entity.remark }}</td>
+                </tr>
+                {% endif %}
+                {% if links | length > 0 %}
+                <tr>
+                    <th class="woo-table-cell-light" scope="row">{{ 'public.documents.links' | trans({ count: links | length }) }}</th>
+                    <td data-e2e-name="links">
+                        {% if links | length == 1 %}
+                            <a class="woo-a" href="{{ links | first }}">{{ links | first }}</a>
+                        {% else %}
+                            <ul class="woo-ul">
+                                {% for link in links %}
+                                    <li class="woo-li"><a class="woo-a" href="{{ link }}">{{ link }}</a></li>
+                                {% endfor %}
+                            </ul>
                         {% endif %}
                     </td>
                 </tr>
@@ -66,15 +75,7 @@
                 <tr>
                     <th class="woo-table-cell-light" scope="row">{{ isDownloadable ? 'public.documents.redacted_data' | trans : 'global.grounds' | trans }}</th>
                     <td data-e2e-name="grounds">
-                        {% if hasGrounds %}
-                        <ul>
-                            {% for ground in document.grounds %}
-                                <li class="py-1 leading-none">
-                                    {{ macro.document_ground(ground) }}
-                                </li>
-                            {% endfor %}
-                        </ul>
-                        {% endif %}
+                        {{ macro.document_grounds(document.grounds) }}
 
                         {% if isDownloadable %}
                             {% include 'public/dossier/shared/snippets/redacted-message.html.twig' with {

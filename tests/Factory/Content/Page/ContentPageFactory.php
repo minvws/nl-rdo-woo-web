@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Shared\Tests\Factory\Content\Page;
 
 use DateTimeImmutable;
+use Override;
 use Shared\Domain\Content\Page\ContentPage;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 use function substr;
@@ -34,5 +36,11 @@ final class ContentPageFactory extends PersistentObjectFactory
             'createdAt' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
             'updatedAt' => DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
         ];
+    }
+
+    #[Override]
+    protected function initialize(): static
+    {
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 }

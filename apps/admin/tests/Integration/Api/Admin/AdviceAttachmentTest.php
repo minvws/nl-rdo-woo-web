@@ -51,7 +51,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testGetAllAdviceAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AdviceFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -70,7 +70,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AdviceAttachmentFactory::createOne([
             'dossier' => AdviceFactory::createOne([
@@ -90,7 +90,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AdviceFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -105,7 +105,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testCreateAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = AdviceFactory::createOne(['organisation' => $organisation]);
 
@@ -170,7 +170,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateAdviceAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AdviceFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -273,7 +273,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testDeleteAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AdviceAttachmentFactory::createOne([
             'dossier' => AdviceFactory::createOne([
@@ -293,7 +293,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AdviceFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -308,7 +308,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testUpdateAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AdviceAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -351,7 +351,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingAdviceAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = AdviceFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -371,7 +371,7 @@ final class AdviceAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateAdviceAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = AdviceAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

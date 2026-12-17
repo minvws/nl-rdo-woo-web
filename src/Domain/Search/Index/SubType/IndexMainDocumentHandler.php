@@ -42,6 +42,8 @@ readonly class IndexMainDocumentHandler
                 'uuid' => $command->uuid,
                 'exception' => $e->getMessage(),
             ]);
+
+            throw $e;
         }
     }
 }

@@ -27,8 +27,8 @@
         {% if PIWIK_ANALYTICS_ID %}{% include "shared/piwik-script.html.twig" %}{% endif %}
     </head>
 
-    <body class="antialiased bg-bhr-gray-100 text-bhr-gray-900 flex min-h-screen flex-col text-base">
-        {% set isAuthenticated = app.user and is_granted('ROLE_BALIE') %}
+    <body class="antialiased bg-bhr-gray-100 text-bhr-gray-900 text-base">
+        {% set isAuthenticated = app.user and matrix_has_permission('balie.read') %}
 
         {% macro nav_item(routeName, titleTranslationKey, routePattern = null, e2eName = null) %}
             {% set isCurrentPage = app.current_route is same as (routeName) %}
@@ -45,123 +45,202 @@
             </li>
         {% endmacro %}
 
-        <header class="print:hidden">
-            <div class="bg-bhr-gray-900">
-                <a href="#inhoud" class="bhr-skip-link bhr-skip-link--to-main-content">{{ 'global.skip_link' | trans() }}</a>
+        <div class="min-h-dvh flex flex-col">
+            <a href="#inhoud" id="main-skip-link" class="bhr-skip-link bhr-skip-link--to-main-content">{{ 'global.skip_link' | trans() }}</a>
 
-                {% if isAuthenticated %}
-                    <button class="p-4 lg:hidden js-visibility-toggler" aria-controls="main-nav" aria-expanded="false">
-                        <twig:Admin:Icon color="fill-white" name="hamburger" class="" />
-                        <span class="sr-only">{{ 'global.menu_toggle.label' | trans() }}</span>
-                    </button>
-
-                    <nav class="text-white lg:flex hidden" id="main-nav">
-                        <ul class="grow lg:flex items-center">
-                            {% set organisationSwitcher = get_organisation_switcher() %}
-                            {% if organisationSwitcher.isSwitchAllowed(app.user) %}
-                                {% set activeOrganisation = organisationSwitcher.activeOrganisation(app.user) %}
+            <div class="grow flex flex-col">
+                <header class="print:hidden bg-bhr-gray-900 text-white">
+                    {% if isAuthenticated %}
+                        <div class="flex justify-between">
+                            <ul class="flex">
                                 <li>
-                                    <details class="js-details" data-e2e-name="organisation-switcher">
-                                        <summary
-                                            class="bhr-site-header-nav-item bhr-site-header-nav-item--divider max-h-18 flex items-center focus:outline-white focus:-outline-offset-2"
-                                        >
-                                            <span class="grow">
-                                                <span class="block text-sm font-normal">{{ 'global.organisation' | trans() }}</span>
-                                                <span class="block text-md truncate max-w-[165px]" data-e2e-name="active-organisation">
-                                                    {{ activeOrganisation.name }}
-                                                </span>
-                                            </span>
-                                            <span>
-                                                <twig:Admin:Icon name="chevron-down" color="fill-white" class="ml-2" />
-                                            </span>
-                                        </summary>
-                                        <div class="bhr-overlay-card max-w-sm mt-2 text-black flex flex-col sm:min-w-3xs">
-                                            <ul>
-                                                {% for organisation in organisationSwitcher.organisations(app.user) %}
-                                                    {% set isActiveOrganisation = activeOrganisation == organisation %}
-                                                    <li>
-                                                        <a
-                                                            class="bhr-site-header-sub-nav-item{% if isActiveOrganisation %} bhr-site-header-sub-nav-item--active{% endif %}"
-                                                            href="{{ path('app_admin_switch_organisation', {'id': organisation.id.toRfc4122}) }}"
-                                                        >
-                                                            {% if isActiveOrganisation %}<twig:Admin:Icon name="check" class="mr-1" />{% endif %}
-                                                            {{ organisation.name }}
-                                                        </a>
-                                                    </li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    </details>
+                                    <a class="bhr-site-header-title" href="/balie">Balie</a>
                                 </li>
-                            {% endif %}
 
-                            {% if matrix_has_permission('dossier.read') %}
-                                {{ _self.nav_item('app_admin_dossiers', 'admin.global.label.publications', '/^app_admin_dossier/', 'nav-publications') }}
-                            {% endif %}
+                                <li>
+                                    <a class="flex items-center p-4 text-gray-200 focus:-outline-offset-2 focus:outline-white transition-colors hover-focus:text-white" href="{{ PUBLIC_BASE_URL }}" target="_blank">
+                                        {{ PUBLIC_HOST }}
 
-                            {% if matrix_has_permission('inquiry.read') %}
-                                {{ _self.nav_item('app_admin_inquiries', 'admin.global.label.inquiries', '/^app_admin_inquiries/', 'nav-inquiries') }}
-                            {% endif %}
+                                        <span class="ml-2 -mt-0.5">
+                                            <twig:Admin:Icon color="fill-current" name="outgoing" size="16" />
+                                        </span>
+                                    </a>
+                                </li>
+                            </ul>
 
-                            {% if matrix_has_permission('department.read') %}
-                                {{ _self.nav_item('app_admin_departments', 'admin.global.label.departments', '/^app_admin_department/', 'nav-departments') }}
-                            {% endif %}
-
-                            {% if matrix_has_permission('subject.read') %}
-                                {{ _self.nav_item('app_admin_subjects', 'admin.global.label.subjects', '/^app_admin_subject/', 'nav-subjects') }}
-                            {% endif %}
-
-                            {% if matrix_has_permission('organisation.read') %}
-                                {{ _self.nav_item('app_admin_organisation', 'admin.global.label.organisations', '/^app_admin_organisation/', 'nav-organisations') }}
-                            {% endif %}
-
-                            {% if matrix_has_permission('content_page.read') %}
-                                {{ _self.nav_item('app_admin_content_pages', 'admin.content_pages.manage', '/^app_admin_content_page/', 'nav-content-pages') }}
-                            {% endif %}
-
-                            {% if matrix_has_permission('user.read') %}
-                                {{ _self.nav_item('app_admin_users', 'admin.global.label.users', '/^app_admin_user/', 'nav-access-control') }}
-                            {% endif %}
-                        </ul>
-
-                        <ul class="lg:flex items-center">
-                            {{ _self.nav_item('app_admin_user_profile', app.user.name|default("unknown user")) }}
-                            {{ _self.nav_item('app_logout', 'global.logout', null, 'logout-link') }}
-                        </ul>
-                    </nav>
+                            <nav>
+                                <ul class="flex">
+                                    <li class="bhr-site-header-user-list-item">
+                                        <a class="bhr-site-header-user-item" data-e2e-name="profile-link" href="{{ path('app_admin_profile') }}">
+                                            {{ app.user.name|default("unknown user") }}
+                                        </a>
+                                    </li>
+                                    <li class="bhr-site-header-user-list-item">
+                                        <a class="bhr-site-header-user-item" data-e2e-name="logout-link" href="{{ path('app_logout') }}">
+                                            <twig:Admin:Icon color="fill-current" name="off" size="20" />
+                                            <span class="sr-only">{{ 'global.logout' | trans }}</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
                     {% else %}
-                    <div class="text-center text-white py-3">
-                        <div><strong class="text-2xl">{{ SITE_NAME }}</strong></div>
-                        <em>Publicatie/document management</em>
+                        <div class="w-full text-center py-3">
+                            <div><strong class="text-2xl">{{ SITE_NAME }}</strong></div>
+                            <em>Publicatie/document management</em>
+                        </div>
+                    {% endif %}
+                </header>
+
+                <div class="grow flex {{ isAuthenticated ? 'flex-row' : 'flex-col' }}">
+                    {% if isAuthenticated %}
+                        <header class="print:hidden bg-bhr-gray-800 text-white pb-2" data-e2e-name="main-nav">
+                            {% set organisationSwitcher = get_organisation_switcher() %}
+                            {% set isOrganisationSwitchAllowed = organisationSwitcher.isSwitchAllowed(app.user) %}
+                            {% if isOrganisationSwitchAllowed or matrix_has_permission('dossier.read') or matrix_has_permission('inquiry.read') or matrix_has_permission('subject.read') %}
+                                <div class="{{ isOrganisationSwitchAllowed ? 'mx-3 bg-bhr-gray-900/90 border border-white/60 rounded mt-4' : '' }}">
+                                    {% if not isOrganisationSwitchAllowed %}
+                                        <p class="bhr-site-header-nav-list-title" id="main-nav-list-title-organisation">{{ 'admin.navigation.list_title.organisation' | trans }}</p>
+                                    {% endif %}
+                                    <ul aria-labelledby="main-nav-list-title-organisation" class="[&_.bhr-site-header-nav-item]:pl-4">
+                                        {% if isOrganisationSwitchAllowed %}
+                                            {% set activeOrganisation = organisationSwitcher.activeOrganisation(app.user) %}
+                                            <li>
+                                                <details data-e2e-name="organisation-switcher">
+                                                    <summary
+                                                        class="bhr-site-header-nav-item bhr-site-header-nav-item--divider max-h-18 flex items-center focus:outline-white focus:-outline-offset-2"
+                                                    >
+                                                        <span class="grow">
+                                                            <p class="bhr-site-header-nav-list-title mt-0 pl-0 mb-1 font-normal" id="main-nav-list-title-organisation">{{ 'admin.navigation.list_title.organisation' | trans }}</p>
+                                                            <span class="block text-md truncate max-w-41.25" data-e2e-name="active-organisation">
+                                                                {{ activeOrganisation.name }}
+                                                            </span>
+                                                        </span>
+                                                        <span>
+                                                            <twig:Admin:Icon name="chevron-down" color="fill-white" class="ml-2" />
+                                                        </span>
+                                                    </summary>
+                                                    <div class="bg-bhr-gray-800">
+                                                        <ul>
+                                                            {% for organisation in organisationSwitcher.organisations(app.user) %}
+                                                                {% set isActiveOrganisation = activeOrganisation == organisation %}
+                                                                <li>
+                                                                    <a
+                                                                        class="bhr-site-header-sub-nav-item{% if isActiveOrganisation %} bhr-site-header-sub-nav-item--active{% endif %}"
+                                                                        href="{{ path('app_admin_switch_organisation', {'id': organisation.id.toRfc4122}) }}"
+                                                                    >
+                                                                        {% if isActiveOrganisation %}<twig:Admin:Icon color="fill-current" name="check" class="mr-1" />{% endif %}
+                                                                        {{ organisation.name }}
+                                                                    </a>
+                                                                </li>
+                                                            {% endfor %}
+                                                        </ul>
+                                                    </div>
+                                                </details>
+                                            </li>
+                                        {% endif %}
+
+                                        {% if matrix_has_permission('dossier.read') %}
+                                            {# The administration and downloads routes also start with app_admin_dossier, but have their own items under platform management. #}
+                                            {{ _self.nav_item('app_admin_dossiers', 'admin.global.label.publications', '/^app_admin_dossier(?!_administration|_downloads)/', 'nav-publications') }}
+                                        {% endif %}
+
+                                        {% if matrix_has_permission('inquiry.read') %}
+                                            {{ _self.nav_item('app_admin_inquiries', 'admin.global.label.inquiries', '/^app_admin_inquiries/', 'nav-inquiries') }}
+                                        {% endif %}
+
+                                        {% if matrix_has_permission('subject.read') %}
+                                            {{ _self.nav_item('app_admin_subjects', 'admin.global.label.subjects', '/^app_admin_subject/', 'nav-subjects') }}
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+
+                            {% if matrix_has_permission('user.read') or matrix_has_permission('department.read') or matrix_has_permission('organisation.read') %}
+                                <p class="bhr-site-header-nav-list-title" id="main-nav-list-title-management">{{ 'admin.navigation.list_title.management' | trans }}</p>
+                                <ul aria-labelledby="main-nav-list-title-management">
+                                    {% if matrix_has_permission('user.read') %}
+                                        {{ _self.nav_item('app_admin_users', 'admin.global.label.users', '/^app_admin_user/', 'nav-access-control') }}
+                                    {% endif %}
+
+                                    {# The landing page routes also start with app_admin_department. Only exclude them here when the landing pages item is shown, otherwise both items would be active. #}
+                                    {% set departmentsRoutePattern = matrix_has_permission('department_landing_page.read') ? '/^app_admin_department(?!_landing_page)/' : '/^app_admin_department/' %}
+                                    {% if matrix_has_permission('department.read') %}
+                                        {{ _self.nav_item('app_admin_departments', 'admin.global.label.departments', departmentsRoutePattern, 'nav-departments') }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('organisation.read') %}
+                                        {{ _self.nav_item('app_admin_organisation', 'admin.global.label.organisations', '/^app_admin_organisation/', 'nav-organisations') }}
+                                    {% endif %}
+                                </ul>
+                            {% endif %}
+
+                            {% if matrix_has_permission('content_page.read') or matrix_has_permission('department_landing_page.read') %}
+                                <p class="bhr-site-header-nav-list-title" id="main-nav-list-title-content">{{ 'admin.navigation.list_title.content' | trans }}</p>
+                                <ul aria-labelledby="main-nav-list-title-content">
+                                    {% if matrix_has_permission('content_page.read') %}
+                                        {{ _self.nav_item('app_admin_content_pages', 'admin.content_pages.manage', '/^app_admin_content_page/', 'nav-content-pages') }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('department_landing_page.read') %}
+                                        {{ _self.nav_item('app_admin_department_landing_pages', 'admin.department.landing_pages', '/^app_admin_department_landing_page/', 'nav-department-landing-pages') }}
+                                    {% endif %}
+                                </ul>
+                            {% endif %}
+
+                            {% if matrix_has_permission('dossier.administration') or matrix_has_permission('inquiry.administration') or matrix_has_permission('stat.read') or matrix_has_permission('elastic.read') or matrix_has_permission('data_check.read') %}
+                                <p class="bhr-site-header-nav-list-title" id="main-nav-list-title-platform-management">{{ 'admin.navigation.list_title.platform_management' | trans }}</p>
+                                <ul aria-labelledby="main-nav-list-title-platform-management">
+                                    {% if matrix_has_permission('dossier.administration') %}
+                                        {{ _self.nav_item('app_admin_dossier_administration', 'admin.decisions.manage', '/^app_admin_dossier_administration/', null) }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('inquiry.administration') %}
+                                        {{ _self.nav_item('app_admin_inquiry_administration', 'admin.inquiries.manage', '/^app_admin_inquiry_administration/', null) }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('stat.read') %}
+                                        {{ _self.nav_item('app_admin_stats', 'admin.stats.manage', '/^app_admin_stats/', null) }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('elastic.read') %}
+                                        {{ _self.nav_item('app_admin_elastic', 'admin.elastic.manage', '/^app_admin_elastic/', null) }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('dossier.administration') %}
+                                        {{ _self.nav_item('app_admin_dossier_downloads', 'admin.decisions.downloads', '/^app_admin_dossier_downloads/', null) }}
+                                    {% endif %}
+
+                                    {% if matrix_has_permission('data_check.read') %}
+                                        {{ _self.nav_item('app_admin_data_checks', 'admin.data_checks.manage', '/^app_admin_data_check/', null) }}
+                                    {% endif %}
+                                </ul>
+                            {% endif %}
+                        </header>
+                    {% endif %}
+
+                    <div class="flex flex-col grow">
+                        <main class="grow px-4 pt-4 {{ isAuthenticated ? '' : 'flex items-center' }}" id="inhoud">
+                            {% if wo_breadcrumbs_exists() %}
+                                {{ wo_render_breadcrumbs({viewTemplate: 'admin/layout/breadcrumbs.html.twig' }) }}
+                            {% endif %}
+
+                            {% block body %}{% endblock %}
+                        </main>
+
+                        <footer class="pt-8">
+                            <ul class="flex justify-center">
+                                <li><a class="bhr-site-footer-nav-item" href="{{ path('app_admin_privacy') }}">{{ 'global.footer.label.privacy' | trans() }}</a></li>
+                                <li><a class="bhr-site-footer-nav-item" href="{{ path('app_admin_contact') }}">{{ 'global.footer.label.contact' | trans() }}</a></li>
+                                <li><a class="bhr-site-footer-nav-item" href="{{ PUBLIC_BASE_URL }}/documentatie">{{ 'global.footer.label.documentation' | trans() }}</a></li>
+                                <li><a class="bhr-site-footer-nav-item" href="{{ path('app_admin_accessibility') }}">{{ 'global.footer.label.accessibility' | trans() }}</a></li>
+                                <li><a class="bhr-site-footer-nav-item" href="{{ PUBLIC_BASE_URL }}/">Publieke website</a></li>
+                            </ul>
+                        </footer>
                     </div>
-                {% endif %}
-            </div>
-
-            {% if wo_breadcrumbs_exists() %}
-                {{ wo_render_breadcrumbs({viewTemplate: 'admin/layout/breadcrumbs.html.twig' }) }}
-            {% endif %}
-        </header>
-
-        <main class="grow pt-16 px-4 print:bhr-card" id="inhoud">
-            {% block body %}{% endblock %}
-        </main>
-
-        <footer class="pb-8 pt-16 px-4 two-thirds-one-third print:hidden">
-            {% if isAuthenticated %}
-                <div class="leading-tight pb-4 pt-24 text-center text-bhr-gray-700">
-                    <h2 class="font-bold text-2xl">{{ SITE_NAME }}</h2>
-                    <em>Publicatie/document management</em>
                 </div>
-            {% endif %}
-
-            <ul class="flex justify-center">
-                <li><a class="bhr-site-footer-nav-item" href="{{ path('app_admin_privacy') }}">{{ 'global.footer.label.privacy' | trans() }}</a></li>
-                <li><a class="bhr-site-footer-nav-item" href="{{ path('app_admin_contact') }}">{{ 'global.footer.label.contact' | trans() }}</a></li>
-                <li><a class="bhr-site-footer-nav-item" href="{{ PUBLIC_BASE_URL }}/documentatie">{{ 'global.footer.label.documentation' | trans() }}</a></li>
-                <li><a class="bhr-site-footer-nav-item" href="{{ path('app_admin_accessibility') }}">{{ 'global.footer.label.accessibility' | trans() }}</a></li>
-                <li><a class="bhr-site-footer-nav-item" href="{{ PUBLIC_BASE_URL }}/">Publieke website</a></li>
-            </ul>
-        </footer>
+            </div>
+        </div>
 
         {% if PIWIK_ANALYTICS_ID %}{% include "shared/piwik-noscript.html.twig" %}{% endif %}
     </body>

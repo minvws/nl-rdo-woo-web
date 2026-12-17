@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Shared\Service;
 
+use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 use Shared\Domain\Publication\BatchDownload\BatchDownload;
 use Shared\Domain\Publication\BatchDownload\BatchDownloadStorage;
 use Shared\Domain\Publication\EntityWithFileInfo;
@@ -16,6 +18,8 @@ use function sprintf;
 
 readonly class DownloadResponseHelper
 {
+    private const int CHUNK_SIZE = 65_536;
+
     public function __construct(
         private EntityStorageService $entityStorageService,
         private BatchDownloadStorage $batchDownloadStorage,
@@ -23,33 +27,43 @@ readonly class DownloadResponseHelper
     ) {
     }
 
-    /**
-     * @param resource|false|null $stream
-     */
-    public function getReponseForEntityAndStream(?EntityWithFileInfo $entity, $stream): StreamedResponse
+    public function getReponseForEntityAndStream(?EntityWithFileInfo $entity, ?StreamInterface $stream): StreamedResponse
     {
         if (! $entity instanceof EntityWithFileInfo || ! $entity->getFileInfo()->isUploaded()) {
             throw new NotFoundHttpException('File is not available for download');
         }
 
-        if (! $stream) {
+        if (! $stream instanceof StreamInterface) {
             throw new NotFoundHttpException('File is not available for download');
         }
 
         $filename = $this->filenameGenerator->getFileName($entity);
         $contentDisposition = $entity->getFileInfo()->getMimetype() === 'application/pdf' ? 'inline' : 'attachment';
 
-        $response = new StreamedResponse();
+        $response = $this->createStreamedResponse($stream);
         $response->headers->set('Content-Type', $entity->getFileInfo()->getMimetype());
         $response->headers->set('Content-Length', (string) $entity->getFileInfo()->getSize());
         $response->headers->set('Last-Modified', $entity->getUpdatedAt()->format('D, d M Y H:i:s') . ' GMT');
         $response->headers->set('Content-Disposition', sprintf('%s; filename="%s"', $contentDisposition, $filename));
 
-        $response->setCallback(static function () use ($stream) {
-            fpassthru($stream);
-        });
-
         return $response;
+    }
+
+    public function createStreamedResponse(StreamInterface $stream): StreamedResponse
+    {
+        return new StreamedResponse(static function () use ($stream): void {
+            try {
+                while (($chunk = $stream->read(self::CHUNK_SIZE)) !== '') {
+                    print $chunk;
+                }
+
+                if (! $stream->eof()) {
+                    throw new RuntimeException('Stream stalled before reaching EOF');
+                }
+            } finally {
+                $stream->close();
+            }
+        });
     }
 
     public function getResponseForEntityWithFileInfo(?EntityWithFileInfo $entity): StreamedResponse

@@ -46,8 +46,8 @@ trait IntegrationTestTrait
     {
         $env = $options['environment'] ?? $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? 'test';
         $debug = $options['debug'] ?? (bool) ($_ENV['APP_DEBUG'] ?? $_SERVER['APP_DEBUG'] ?? true);
-        $applicationId = $options['applicationId'] ?? self::getApplicationId();
-        $tenantId = $options['tenantId'] ?? self::getTenantId();
+        $applicationId = $options['applicationId'] ?? static::getApplicationId();
+        $tenantId = $options['tenantId'] ?? static::getTenantId();
 
         Assert::string($env);
 

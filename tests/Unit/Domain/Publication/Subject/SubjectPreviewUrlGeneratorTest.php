@@ -6,7 +6,7 @@ namespace Shared\Tests\Unit\Domain\Publication\Subject;
 
 use Mockery;
 use Shared\Controller\Public\SubjectLandingPageController;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\LandingPageTitle;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Domain\Publication\Subject\SubjectContentTree;
@@ -33,8 +33,8 @@ class SubjectPreviewUrlGeneratorTest extends UnitTestCase
         $previewToken = $subject->getLandingPagePreviewToken();
         $url = Url::create($this->getFaker()->url());
 
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder
             ->expects('buildUrlFromRoute')
             ->with(SubjectLandingPageController::ROUTE_NAME_SUBJECT_LANDING_PAGE_PREVIEW, [
                 'id' => $subject->getId()->toRfc4122(),
@@ -42,7 +42,7 @@ class SubjectPreviewUrlGeneratorTest extends UnitTestCase
             ])
             ->andReturn($url);
 
-        self::assertSame($url, new SubjectPreviewUrlGenerator($publicUrlGenerator)->generatePreviewUrl($subject));
+        self::assertSame($url, new SubjectPreviewUrlGenerator($publicUrlBuilder)->generatePreviewUrl($subject));
     }
 
     public function testReturnsNullForPublishedStatus(): void
@@ -57,7 +57,7 @@ class SubjectPreviewUrlGeneratorTest extends UnitTestCase
             SubjectContentTreeStatus::CONCEPT,
         );
 
-        $generator = new SubjectPreviewUrlGenerator(Mockery::mock(PublicUrlGenerator::class));
+        $generator = new SubjectPreviewUrlGenerator(Mockery::mock(PublicUrlBuilder::class));
 
         self::assertNull($generator->generatePreviewUrl($subject));
     }

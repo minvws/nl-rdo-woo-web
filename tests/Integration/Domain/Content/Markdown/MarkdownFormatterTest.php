@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Shared\Tests\Integration\Domain\Content\Markdown;
 
 use Shared\Domain\Content\Markdown\MarkdownFormatter;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class MarkdownFormatterTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private MarkdownFormatter $markdownFormatter;
 
     protected function setUp(): void

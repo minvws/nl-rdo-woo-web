@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Shared\Controller\Public\Dossier;
 
+use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 use Shared\Controller\Public\Dossier\WooDecision\DocumentController;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
 use Shared\Domain\Publication\Dossier\FileProvider\DossierFileProviderManager;
@@ -21,8 +24,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 use function filesize;
-use function fopen;
-use function fpassthru;
 use function intval;
 use function sprintf;
 
@@ -35,6 +36,7 @@ class DossierFileController extends AbstractController
         private readonly ThumbnailStorageService $thumbnailStorage,
         private readonly DownloadResponseHelper $downloadHelper,
         private readonly DossierFileProviderManager $fileProviderManager,
+        private readonly StreamFactoryInterface $streamFactory,
     ) {
     }
 
@@ -76,22 +78,20 @@ class DossierFileController extends AbstractController
 
         $fileSize = $this->thumbnailStorage->fileSize($entity, intval($pageNr));
         $stream = $this->thumbnailStorage->retrieveResource($entity, intval($pageNr));
-        if ($stream === null) {
+        if (! $stream instanceof StreamInterface) {
             // Display default placeholder thumbnail if we haven't found a thumbnail for given document/pageNr
             $path = sprintf('%s/%s', $this->getParameter('kernel.project_dir') . '/public', 'placeholder.png');
             $fileSize = filesize($path);
-            $stream = fopen($path, 'rb');
-            if ($stream === false) {
+            try {
+                $stream = $this->streamFactory->createStreamFromFile($path, 'rb');
+            } catch (RuntimeException) {
                 throw new NotFoundHttpException();
             }
         }
 
-        $response = new StreamedResponse();
+        $response = $this->downloadHelper->createStreamedResponse($stream);
         $response->headers->set('Content-Type', 'image/png');
         $response->headers->set('Content-Length', (string) $fileSize);
-        $response->setCallback(static function () use ($stream) {
-            fpassthru($stream);
-        });
 
         return $response;
     }

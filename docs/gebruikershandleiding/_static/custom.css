@@ -1,5 +1,63 @@
+/* narrower horizontal padding in the sidebar, so nested items have room */
+main.sidemenu > nav {
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+/* use the full sidebar width on every page, instead of the width of the widest item */
+main.sidemenu > nav .sticky-container {
+    align-self: stretch;
+}
+
+/* the release notes and changelog have their own toctree in index.md (to keep their release headings);
+   join its list to the main list by undoing the container gap (1.5rem) down to the item gap (0.25rem) */
+main.sidemenu > nav .sticky-container > ul + ul {
+    margin-top: -1.25rem;
+}
+
 /* sidebar caption font */
 main.sidemenu p.caption {
     font-weight: bold;
     font-size: 120%;
+}
+
+/* sidebar.js: the arrow of an open item becomes a toggle to close and reopen it */
+main.sidemenu > nav li::before {
+    flex: none;
+}
+
+main.sidemenu > nav li.has-toggle {
+    position: relative;
+}
+
+main.sidemenu > nav li.has-toggle:not(.is-closed)::before {
+    transform: rotate(90deg);
+}
+
+main.sidemenu > nav li.is-closed {
+    padding-bottom: 0.5rem;
+}
+
+main.sidemenu > nav li.is-closed > ul {
+    display: none;
+}
+
+main.sidemenu .sidebar-toggle {
+    position: absolute;
+    top: 0.25rem;
+    left: -0.375rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+/* align the header menu (Home, search) with the breadcrumb and sidebar, which use the full page width,
+   instead of centring it on wide screens */
+body > header nav .content-wrapper {
+    max-width: none;
+    padding-left: 1rem;
+    padding-right: 1rem;
 }

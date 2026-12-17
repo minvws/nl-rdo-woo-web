@@ -1,5 +1,4 @@
 import vuePlugin from '@vitejs/plugin-vue';
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
@@ -22,12 +21,12 @@ export default defineConfig({
     symfonyPlugin({
       stimulus: './assets/js/shared/vue-controllers.json',
     }),
-    moveApiDocsPlugin(),
   ],
 
   define: {
     __GIT_HASH__: JSON.stringify(
-      execSync('git rev-parse HEAD').toString().trim(),
+      process.env.REVISION ||
+        execSync('git rev-parse HEAD').toString().trim(),
     ),
   },
 
@@ -37,7 +36,6 @@ export default defineConfig({
       input: {
         admin: './assets/js/admin/index.ts',
         public: './assets/js/public/index.ts',
-        'api-docs': './assets/api-docs/index.html',
         ...tenantEntries,
       },
       output: {
@@ -86,26 +84,3 @@ export default defineConfig({
     },
   },
 });
-
-function moveApiDocsPlugin() {
-  return {
-    name: 'move-api-docs',
-    closeBundle() {
-      const source = path.resolve(
-        __dirname,
-        'public/build/assets/api-docs/index.html',
-      );
-      const dest = path.resolve(__dirname, 'public/api/index.html');
-
-      if (fs.existsSync(source)) {
-        fs.copyFileSync(source, dest);
-        fs.unlinkSync(source);
-
-        const dir = path.dirname(source);
-        if (fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
-          fs.rmdirSync(dir);
-        }
-      }
-    },
-  };
-}

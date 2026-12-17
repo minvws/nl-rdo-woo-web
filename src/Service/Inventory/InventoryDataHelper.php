@@ -27,7 +27,7 @@ class InventoryDataHelper
      */
     public static function isTrue(?string $value): bool
     {
-        return in_array(strtolower(strval($value)), ['true', 'ja', 'yes', '1', 'y', 'j']);
+        return in_array(strtolower(strval($value)), ['true', 'ja', 'yes', '1', 'y', 'j'], true);
     }
 
     public static function toDateTimeImmutable(string $value): DateTimeImmutable

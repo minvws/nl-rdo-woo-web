@@ -19,9 +19,11 @@
                         <twig:Admin:Button:Icon isRight="{{ true }}" name="download" />
                     </a>
                     {% endif %}
+                    {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                     <a class="bhr-btn-bordered-primary mr-2" href="{{ path('app_admin_dossier_woodecision_documents_edit_replace_inventory', { documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, replace: 1 }) }}" data-e2e-name="replace-report">
                         {{ 'admin.dossiers.replace_report' | trans }}
                     </a>
+                    {% endif %}
 
                     <twig:block name="right">
                         <div {{ vue_component('GenericController', {
@@ -38,12 +40,14 @@
 
 
             {% if dossier.canProvideInventory  %}
-                <div class="mb-6">
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
+                <div class="mb-6" data-e2e-name="replace-documents">
                     <twig:Admin:Publication:WooDecision:ReplaceDocuments
                         dossierId="{{ dossier.id }}"
                         uploadGroupId="{{ uploadGroupId }}"
                     />
                 </div>
+                {% endif %}
 
                 {% if hasDocuments %}
                     <table class="bhr-table" id="resultaten" data-e2e-name="dossier-documents">

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Shared\DependencyInjection;
 
+use Shared\Service\Security\Authorization\AuthorizationMatrixFilter;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+
+use function array_column;
 
 class AuthMatrixConfiguration implements ConfigurationInterface
 {
@@ -17,28 +20,13 @@ class AuthMatrixConfiguration implements ConfigurationInterface
 
         $rootNode
             ->children()
-                ->arrayNode('entries')
+                ->arrayNode('roles')
+                    ->useAttributeAsKey('role')
                     ->arrayPrototype()
-                    ->children()
-                        ->scalarNode('prefix')->end()
-                        ->arrayNode('roles')
-                            ->scalarPrototype()->end()
-                        ->end()
-                        ->arrayNode('permissions')
-                            ->children()
-                                ->scalarNode('create')->defaultFalse()->end()
-                                ->scalarNode('read')->defaultFalse()->end()
-                                ->scalarNode('update')->defaultFalse()->end()
-                                ->scalarNode('delete')->defaultFalse()->end()
-                                ->scalarNode('execute')->defaultFalse()->end()
-                                ->scalarNode('administration')->defaultFalse()->end()
-                            ->end()
-                        ->end()
-                        ->arrayNode('filters')
-                            ->children()
-                                ->scalarNode('organisation_only')->defaultTrue()->end()
-                                ->scalarNode('published_dossiers')->defaultFalse()->end()
-                                ->scalarNode('unpublished_dossiers')->defaultFalse()->end()
+                        ->useAttributeAsKey('permission')
+                        ->arrayPrototype()
+                            ->enumPrototype()
+                                ->values(array_column(AuthorizationMatrixFilter::cases(), 'value'))
                             ->end()
                         ->end()
                     ->end()

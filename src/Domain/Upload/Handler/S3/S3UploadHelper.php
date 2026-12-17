@@ -6,7 +6,7 @@ namespace Shared\Domain\Upload\Handler\S3;
 
 use Aws\S3\S3Client;
 use Aws\S3\S3UriParser;
-use GuzzleHttp\Psr7\Stream;
+use Psr\Http\Message\StreamInterface;
 use Shared\Domain\Upload\StreamUpload;
 use Shared\Domain\Upload\UploadRequest;
 use Webmozart\Assert\Assert;
@@ -126,7 +126,7 @@ readonly class S3UploadHelper
         ]);
     }
 
-    public function readStream(string $uploadId, ?int $limit): Stream
+    public function readStream(string $uploadId, ?int $limit): StreamInterface
     {
         $params = [
             'Bucket' => $this->bucket,
@@ -137,7 +137,9 @@ readonly class S3UploadHelper
             $params['Range'] = 'bytes=0-' . $limit;
         }
 
-        /** @var Stream */
-        return $this->s3Client->getObject($params)->get('Body');
+        $stream = $this->s3Client->getObject($params)->get('Body');
+        Assert::isInstanceOf($stream, StreamInterface::class);
+
+        return $stream;
     }
 }

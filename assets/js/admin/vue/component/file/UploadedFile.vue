@@ -5,7 +5,7 @@ import Icon from '../Icon.vue';
 import MimeTypeIcon from './MimeTypeIcon.vue';
 
 interface Props {
-  canDelete: boolean;
+  canDelete?: boolean;
   fileName: string;
   fileSize?: number;
   mimeType?: string;

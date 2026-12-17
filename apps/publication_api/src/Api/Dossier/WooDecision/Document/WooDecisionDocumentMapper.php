@@ -6,21 +6,14 @@ namespace PublicationApi\Api\Dossier\WooDecision\Document;
 
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
 use Shared\Service\EnumHelper;
-use Shared\ValueObject\DocumentNumber;
 
 class WooDecisionDocumentMapper
 {
     public static function create(
         WooDecisionDocumentRequestDto $wooDecisionDocumentRequestDto,
     ): Document {
-        $documentNumber = DocumentNumber::fromPublicationContextAndDocumentId(
-            $wooDecisionDocumentRequestDto->publicationContext,
-            $wooDecisionDocumentRequestDto->documentId,
-        );
-
         $document = new Document();
         $document->setExternalId($wooDecisionDocumentRequestDto->externalId);
-        $document->setDocumentNumber($documentNumber);
         $document->getFileInfo()->setName($wooDecisionDocumentRequestDto->fileName->toString());
 
         return self::update($document, $wooDecisionDocumentRequestDto);
@@ -30,14 +23,8 @@ class WooDecisionDocumentMapper
         Document $document,
         WooDecisionDocumentRequestDto $wooDecisionDocumentRequestDto,
     ): Document {
-        $documentNumber = DocumentNumber::fromPublicationContextAndDocumentId(
-            $wooDecisionDocumentRequestDto->publicationContext,
-            $wooDecisionDocumentRequestDto->documentId,
-        );
-
         $document->setDocumentDate($wooDecisionDocumentRequestDto->documentDate);
         $document->setDocumentId($wooDecisionDocumentRequestDto->documentId);
-        $document->setDocumentNumber($documentNumber);
         $document->setFamilyId($wooDecisionDocumentRequestDto->familyId);
         $document->setGrounds(EnumHelper::getStringValues($wooDecisionDocumentRequestDto->grounds));
         $document->setJudgement($wooDecisionDocumentRequestDto->judgement);

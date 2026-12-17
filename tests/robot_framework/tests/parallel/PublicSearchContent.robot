@@ -43,6 +43,7 @@ Document Is Found By Its Document Id
 Content Of A Withdrawn Document Is No Longer Found
   Search In Dossier Should Find Document  verdwijnpoffertje  7006
   Go To Admin
+  Click Publications
   Search For A Publication  ${DOSSIER_REFERENCE}
   Click Documents Edit
   Open Document In Dossier  ${DOC_IDS}[7006]

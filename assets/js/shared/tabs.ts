@@ -78,8 +78,8 @@ export const tabs = () => {
           return;
         }
 
-        let tabIndex = tabButtonElements.findIndex(
-          (tabButtonElement) => tabButtonElement === document.activeElement,
+        let tabIndex = tabButtonElements.indexOf(
+          document.activeElement as HTMLButtonElement,
         );
 
         if (isArrowRight) {
@@ -120,7 +120,7 @@ export const tabs = () => {
 
     const tabButtonElement = tabButtonElements.find(
       (currentTabButtonElement) =>
-        currentTabButtonElement.getAttribute('data-tab-target') === hash,
+        currentTabButtonElement.dataset.tabTarget === hash,
     );
 
     if (!tabButtonElement) {

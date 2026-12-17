@@ -8,10 +8,13 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\DocumentFile\Repository\D
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\DocumentFileSetFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\DocumentFileUpdateFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class DocumentFileUpdateRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testHasUpdateForFileSetAndDocument(): void
     {
         $documentFileSet = DocumentFileSetFactory::createOne();

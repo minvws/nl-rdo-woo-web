@@ -7,6 +7,7 @@ namespace Shared\Tests\Factory;
 use DateTimeImmutable;
 use Override;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inquiry\InquiryInventory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
@@ -40,7 +41,7 @@ final class InquiryInventoryFactory extends PersistentObjectFactory
     #[Override]
     protected function initialize(): static
     {
-        return $this;
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
         // ->afterInstantiate(function(InquiryInventory $inquiryInventory): void {})
     }
 }

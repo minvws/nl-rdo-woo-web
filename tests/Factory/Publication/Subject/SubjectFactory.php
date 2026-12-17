@@ -35,7 +35,7 @@ final class SubjectFactory extends PersistentObjectFactory
     ): self {
         return $this->afterInstantiate(static function (Subject $subject) use ($status, $slug): void {
             $subject->setLandingPage(
-                LandingPageSlug::create($slug ?? self::faker()->unique()->slug()),
+                LandingPageSlug::create($slug ?? self::faker()->unique()->slug(2, false)),
                 LandingPageTitle::create(self::faker()->sentence(3)),
                 self::faker()->sentence(),
                 $status,

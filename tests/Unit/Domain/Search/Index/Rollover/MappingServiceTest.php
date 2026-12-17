@@ -40,7 +40,7 @@ class MappingServiceTest extends UnitTestCase
         $metadata = $mapping['_meta'];
         Assert::keyExists($metadata, 'version');
 
-        self::assertSame(33, $metadata['version']);
+        self::assertSame(34, $metadata['version']);
 
         Assert::keyExists($mapping, 'properties');
         Assert::isArray($mapping['properties']);

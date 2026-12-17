@@ -50,6 +50,7 @@ Create Notice Not Public
     VAR  ${PREVIOUS_REQUEST_BODY} =  ${body}  scope=test
   END
   ${response} =  Send Put Request Notice Not Public  ${external_id}  ${body}  ${expected_response_status}
+  VAR  ${PREVIOUS_RESPONSE_BODY} =  ${response}  scope=test
   IF  '${expected_response_status}' == '200'
     FOR  ${attachment}  IN  @{files}[attachments]
       Upload Attachment Document
@@ -111,6 +112,25 @@ Parse Dates
       Parse Text To Date  ${attachment}  formalDate
     END
   END
+
+Replace Notice Not Public With Main Document In Previous Request Body
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  ${main_document} =  Generate Main Document  type=c_d506b718
+  Set To Dictionary  ${PREVIOUS_REQUEST_BODY}  noticeNotPublic  ${NONE}
+  Set To Dictionary  ${PREVIOUS_REQUEST_BODY}  mainDocument  ${main_document}
+
+Update Previous Notice Not Public Field
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  [Arguments]  ${field}  ${value}
+  Set To Dictionary  ${PREVIOUS_REQUEST_BODY}[noticeNotPublic]  ${field}  ${value}
+
+Notice Not Public Explanation Should Be
+  [Documentation]    This is not unused, it's referenced from the YAML file.
+  [Arguments]  ${expected_explanation}
+  ${get_response} =  GET On Session
+  ...  alias=publication_api
+  ...  url=${URL_API}/api/publication/v1/organisation/${ORGANISATION_ID}/dossiers/advice/external/${EXTERNAL_ID}
+  Should Be Equal  ${get_response.json()}[noticeNotPublic][explanation]  ${expected_explanation}
 
 Verify HAL Links Are Reachable For Advice
   [Documentation]    This is not unused, it's referenced from the YAML file.

@@ -14,7 +14,7 @@ use PublicationApi\Api\Subject\SubjectResponseDto;
 use PublicationApi\Api\Subject\SubjectUpdateDto;
 use Shared\Controller\Public\SubjectLandingPageController;
 use Shared\Domain\Organisation\Organisation;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\LandingPageSlug;
 use Shared\Domain\Publication\Subject\LandingPageTitle;
 use Shared\Domain\Publication\Subject\Subject;
@@ -79,15 +79,15 @@ class SubjectMapperTest extends UnitTestCase
         $this->subject->expects('getLandingPagePreviewToken')->andReturn($previewToken);
 
         $previewUrl = $this->getFaker()->url();
-        $publicUrlGenerator = Mockery::mock(PublicUrlGenerator::class);
-        $publicUrlGenerator->expects('buildUrlFromRoute')
+        $publicUrlBuilder = Mockery::mock(PublicUrlBuilder::class);
+        $publicUrlBuilder->expects('buildUrlFromRoute')
             ->with(SubjectLandingPageController::ROUTE_NAME_SUBJECT_LANDING_PAGE_PREVIEW, [
                 'id' => $this->subject->getId()->toRfc4122(),
                 'previewToken' => $previewToken->toRfc4122(),
             ])
             ->andReturn(Url::create($previewUrl));
 
-        $generator = new SubjectPreviewUrlGenerator($publicUrlGenerator);
+        $generator = new SubjectPreviewUrlGenerator($publicUrlBuilder);
 
         $result = SubjectMapper::fromEntityWithDetail($this->subject, $generator);
 
@@ -111,7 +111,7 @@ class SubjectMapperTest extends UnitTestCase
         $this->subject->expects('getLandingPageContentTree')->andReturn(null);
         $this->subject->expects('getLandingPageContentTreeStatus')->andReturn(SubjectContentTreeStatus::CONCEPT);
 
-        $generator = new SubjectPreviewUrlGenerator(Mockery::mock(PublicUrlGenerator::class));
+        $generator = new SubjectPreviewUrlGenerator(Mockery::mock(PublicUrlBuilder::class));
 
         $result = SubjectMapper::fromEntityWithDetail($this->subject, $generator);
 
@@ -142,7 +142,7 @@ class SubjectMapperTest extends UnitTestCase
         $this->subject->expects('getLandingPageContentTree')->andReturn($contentTree);
         $this->subject->expects('getLandingPageContentTreeStatus')->andReturn(SubjectContentTreeStatus::PUBLISHED);
 
-        $generator = new SubjectPreviewUrlGenerator(Mockery::mock(PublicUrlGenerator::class));
+        $generator = new SubjectPreviewUrlGenerator(Mockery::mock(PublicUrlBuilder::class));
 
         $result = SubjectMapper::fromEntityWithDetail($this->subject, $generator);
 

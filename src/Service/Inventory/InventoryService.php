@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Shared\Service\Inventory;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Inventory\Inventory;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\ProductionReport\ProductionReport;
@@ -17,6 +18,7 @@ use Shared\Exception\Import\InventoryCannotBeLoadedFromStorageException;
 use Shared\Service\Inventory\Reader\InventoryReaderFactory;
 use Shared\Service\Inventory\Reader\InventoryReaderInterface;
 use Shared\Service\Storage\EntityStorageService;
+use Webmozart\Assert\Assert;
 
 use function sprintf;
 
@@ -40,12 +42,16 @@ readonly class InventoryService
         }
 
         $stream = $this->entityStorageService->retrieveResourceEntity($run);
-        if ($stream === null) {
+        if (! $stream instanceof StreamInterface) {
             throw new InventoryCannotBeLoadedFromStorageException();
         }
 
+        $resource = $stream->detach();
+        Assert::resource($resource);
+
+        // Not closed here: readers may keep the resource and read it lazily (e.g. CsvReader).
         $inventoryReader = $this->readerFactory->create($run->getFileInfo()->getMimetype() ?? '');
-        $inventoryReader->open($stream);
+        $inventoryReader->open($resource);
 
         return $inventoryReader;
     }

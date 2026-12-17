@@ -14,10 +14,13 @@ use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\InquiryFactory;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class InquiryRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGetDocumentsForBatchDownload(): void
     {
         $wooDecisionA = WooDecisionFactory::createOne();

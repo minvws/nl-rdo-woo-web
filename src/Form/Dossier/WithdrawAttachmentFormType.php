@@ -57,7 +57,6 @@ class WithdrawAttachmentFormType extends AbstractType
                 'label' => 'global.cancel',
                 'attr' => [
                     'class' => 'bhr-btn-bordered-primary',
-                    'data-last-button' => true,
                 ],
             ]);
     }

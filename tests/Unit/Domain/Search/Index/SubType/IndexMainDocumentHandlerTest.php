@@ -57,8 +57,12 @@ class IndexMainDocumentHandlerTest extends UnitTestCase
         $id = Uuid::v6();
         $command = new IndexMainDocumentCommand($id);
 
-        $this->repository->expects('find')->with($id)->andThrow(new RuntimeException('oops'));
+        $exception = new RuntimeException($this->getFaker()->sentence());
+
+        $this->repository->expects('find')->with($id)->andThrow($exception);
         $this->logger->expects('error');
+
+        $this->expectExceptionObject($exception);
 
         $this->handler->__invoke($command);
     }

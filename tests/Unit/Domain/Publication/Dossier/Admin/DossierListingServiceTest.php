@@ -10,6 +10,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Shared\Domain\Department\Department;
 use Shared\Domain\Organisation\Organisation;
+use Shared\Domain\Publication\Dossier\Admin\DossierActionRequiredFilter;
 use Shared\Domain\Publication\Dossier\Admin\DossierFilterParameters;
 use Shared\Domain\Publication\Dossier\Admin\DossierListingService;
 use Shared\Domain\Publication\Dossier\Admin\DossierQueryConditions;
@@ -61,12 +62,12 @@ class DossierListingServiceTest extends UnitTestCase
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $config = Mockery::mock(DossierTypeConfigInterface::class);
@@ -103,12 +104,12 @@ class DossierListingServiceTest extends UnitTestCase
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $config = Mockery::mock(DossierTypeConfigInterface::class);
@@ -145,12 +146,12 @@ class DossierListingServiceTest extends UnitTestCase
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $config = Mockery::mock(DossierTypeConfigInterface::class);
@@ -175,12 +176,17 @@ class DossierListingServiceTest extends UnitTestCase
 
         $filterParams = new DossierFilterParameters();
         $filterParams->statuses = [DossierStatus::PREVIEW];
+        $filterParams->actionRequired = [DossierActionRequiredFilter::INCOMPLETE];
         $filterParams->types = [DossierType::WOO_DECISION];
         $filterParams->departments = new ArrayCollection([Mockery::mock(Department::class)]);
 
         $this->queryConditions
             ->expects('filterOnStatuses')
             ->with($queryBuilder, ...$filterParams->statuses);
+
+        $this->queryConditions
+            ->expects('filterOnActionRequired')
+            ->with($queryBuilder, ...$filterParams->actionRequired);
 
         $this->queryConditions
             ->expects('filterOnTypes')
@@ -200,12 +206,12 @@ class DossierListingServiceTest extends UnitTestCase
     {
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnFalse();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnFalse();
 
         self::assertEquals(
@@ -218,12 +224,12 @@ class DossierListingServiceTest extends UnitTestCase
     {
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnFalse();
 
         self::assertEquals(
@@ -236,12 +242,12 @@ class DossierListingServiceTest extends UnitTestCase
     {
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnFalse();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         self::assertEquals(
@@ -254,12 +260,12 @@ class DossierListingServiceTest extends UnitTestCase
     {
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::PUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         $this->authorizationMatrix
             ->expects('hasFilter')
-            ->with(AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
+            ->with('dossier', 'read', AuthorizationMatrixFilter::UNPUBLISHED_DOSSIERS)
             ->andReturnTrue();
 
         self::assertEquals(

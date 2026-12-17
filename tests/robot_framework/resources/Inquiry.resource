@@ -15,12 +15,6 @@ Open Inquiry
   Wait For Load State  networkidle
   Click With Reload Retry  //*[@data-e2e-name="inquiry-list"]//a[contains(.,'${inquiry_id}')]
 
-Verify Inquiry Dossiers
-  [Arguments]  ${dossier_ids}
-  FOR  ${dossier_id}  IN  @{dossier_ids}
-    Get Text  //*[@data-e2e-name="inquiry-dossiers"]  contains  ${dossier_id}
-  END
-
 Verify Inquiry Dossier
   [Arguments]  ${dossier_id}  ${docs}
   Click  //*[@data-e2e-name="inquiry-dossiers"]//tbody//a[contains(.,'${dossier_id}')]
@@ -52,21 +46,6 @@ Verify Inquiry Documents Per Tab
 
 Click Manual Inquiry Linking
   Click  //*[@data-e2e-name="go-to-link-inquires-link"]
-
-Click Manual Woo Document Linking
-  Click  //*[@data-e2e-name="go-to-link-documents-link"]
-
-Click Manual Woo Decision Linking
-  Click  //*[@data-e2e-name="go-to-link-dossiers-link"]
-
-Link Inquiry To Decision
-  [Arguments]  ${inquiry}  ${decision}
-  Fill Text  //input[@id="inquiry_link_dossier_form_map"]  ${inquiry}
-  Click  //*[@data-e2e-name="inquiry-decision-selector"]
-  Fill Text  //input[@data-e2e-name="dossier-search-results"]  ${decision}
-  Click  //div[@data-e2e-name="search-previews-results"]//li[1]
-  Click  //button[@data-e2e-name="link-dossier"]
-  Click  //button[@id="inquiry_link_dossier_form_link"]
 
 Link Inquiry To Documents
   [Arguments]  ${linking_excel}  ${prefix}=E2E-A  ${expect_matter_notice}=${FALSE}

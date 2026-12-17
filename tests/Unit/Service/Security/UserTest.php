@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Service\Security;
 
 use Mockery;
+use ReflectionProperty;
 use Shared\Domain\Organisation\Organisation;
 use Shared\Service\Security\LoginActivity\LoginActivity;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Service\Security\User;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\WooUuid;
@@ -46,20 +47,28 @@ class UserTest extends UnitTestCase
     {
         $user = new User();
         $user->setRoles([
-            Roles::ROLE_DOSSIER_ADMIN,
-            Roles::ROLE_SUPER_ADMIN,
+            Role::DOSSIER_ADMIN->value,
+            Role::TENANT_ADMIN->value,
         ]);
-
-        self::assertTrue($user->hasRole(Roles::ROLE_DOSSIER_ADMIN));
-        self::assertFalse($user->hasRole(Roles::ROLE_ORGANISATION_ADMIN));
 
         self::assertEquals(
             [
-                Roles::ROLE_DOSSIER_ADMIN,
-                Roles::ROLE_SUPER_ADMIN,
+                Role::DOSSIER_ADMIN->value,
+                Role::TENANT_ADMIN->value,
             ],
             $user->getRoles(),
         );
+    }
+
+    public function testGetRolesCanHandleUnknownRoles(): void
+    {
+        $role = $this->getFaker()->randomEnum(Role::class);
+        $unknownRole = $this->getFaker()->word();
+
+        $user = new User();
+        new ReflectionProperty(User::class, 'roles')->setValue($user, [$unknownRole, $role->value]);
+
+        self::assertSame([$role->value], $user->getRoles());
     }
 
     public function testSetAndGetPassword(): void

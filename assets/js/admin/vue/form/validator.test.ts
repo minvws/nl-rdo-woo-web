@@ -43,8 +43,50 @@ describe('the "email" validator', () => {
     expect(email()('@not_an_email_address')).toEqual(expectedError);
   });
 
+  test('should return an email error if the provided value contains more than one "@"', () => {
+    expect(email()('first@second@emailaddress.com')).toEqual({ id: 'email' });
+  });
+
+  test('should return an email error if the local part is invalid', () => {
+    const expectedError = { id: 'email' };
+
+    expect(email()('.local@emailaddress.com')).toEqual(expectedError);
+    expect(email()('local.@emailaddress.com')).toEqual(expectedError);
+    expect(email()('lo..cal@emailaddress.com')).toEqual(expectedError);
+    expect(email()('lo cal@emailaddress.com')).toEqual(expectedError);
+  });
+
+  test('should return an email error if the local part is longer than 64 characters', () => {
+    expect(email()(`${'a'.repeat(65)}@emailaddress.com`)).toEqual({
+      id: 'email',
+    });
+    expect(email()(`${'a'.repeat(64)}@emailaddress.com`)).toBeUndefined();
+  });
+
+  test('should return an email error if the email address is longer than 254 characters', () => {
+    const domain = `${'a'.repeat(60)}.${'b'.repeat(60)}.${'c'.repeat(60)}.${'d'.repeat(60)}`;
+
+    expect(email()(`${'e'.repeat(11)}@${domain}`)).toEqual({ id: 'email' });
+    expect(email()(`${'e'.repeat(10)}@${domain}`)).toBeUndefined();
+  });
+
+  test('should return an email error if a domain label is invalid', () => {
+    const expectedError = { id: 'email' };
+
+    expect(email()('valid@-emailaddress.com')).toEqual(expectedError);
+    expect(email()('valid@emailaddress-.com')).toEqual(expectedError);
+    expect(email()('valid@emailaddress..com')).toEqual(expectedError);
+    expect(email()('valid@emailaddress.com.')).toEqual(expectedError);
+    expect(email()(`valid@${'a'.repeat(64)}.com`)).toEqual(expectedError);
+  });
+
   test('should return undefined if the provided value is an email address', () => {
     expect(email()('valid@emailaddress.com')).toBeUndefined();
+    expect(email()('valid@localhost')).toBeUndefined();
+    expect(
+      email()("first.o'neil+tag@sub-domain.emailaddress.nl"),
+    ).toBeUndefined();
+    expect(email()(`valid@${'a'.repeat(63)}.com`)).toBeUndefined();
   });
 });
 

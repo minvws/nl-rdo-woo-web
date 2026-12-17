@@ -29,8 +29,8 @@ use Shared\Tests\Factory\ProductionReportFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Disposition\DispositionAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\Disposition\DispositionMainDocumentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
-use Shared\ValueObject\DocumentNumber;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -41,6 +41,8 @@ use function sprintf;
 
 final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private EntityManagerInterface $entityManager;
 
     protected function setUp(): void
@@ -129,7 +131,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()->setSourceType(SourceType::UNKNOWN);
@@ -204,7 +206,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $changedDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $changedDocument->getFileInfo()
@@ -281,7 +283,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()
@@ -353,7 +355,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()->setSourceType(SourceType::UNKNOWN);
@@ -425,14 +427,14 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $unknownDocumentDocumentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $unknownDocumentDocumentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()->setSourceType(SourceType::UNKNOWN);
 
         $pdfDocument = DocumentFactory::createOne([
             'documentId' => $pdfDocumentDocumentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $pdfDocumentDocumentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $pdfDocument->getFileInfo()->setSourceType(SourceType::PDF);
@@ -639,7 +641,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()->setSourceType(SourceType::UNKNOWN);
@@ -710,7 +712,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $textDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $textDocument->getFileInfo()
@@ -816,7 +818,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()
@@ -890,7 +892,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()
@@ -962,7 +964,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $textDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $textDocument->getFileInfo()
@@ -1036,7 +1038,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
 
         $missingDocument = DocumentFactory::createOne([
             'documentId' => $missingDocumentDocumentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $missingDocumentDocumentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $missingDocument->getFileInfo()
@@ -1144,7 +1146,7 @@ final class RecalculateFileSourceTypesTest extends SharedWebTestCase
         $productionReport = ProductionReportFactory::createOne(['dossier' => $dossier]);
         $unknownDocument = DocumentFactory::createOne([
             'documentId' => $documentId,
-            'documentNumber' => DocumentNumber::fromPublicationContextAndDocumentId($publicationContext, $documentId),
+            'publicationContext' => $publicationContext,
             'dossiers' => [$dossier],
         ]);
         $unknownDocument->getFileInfo()->setSourceType(SourceType::UNKNOWN);

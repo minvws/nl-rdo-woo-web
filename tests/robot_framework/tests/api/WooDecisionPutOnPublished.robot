@@ -146,7 +146,7 @@ Get WooDecision
   RETURN  ${response.json()}
 
 Build Additional WooDecision Document
-  ${document_id} =  FakerLibrary.Random Int  min=100000  max=999999
+  ${document_id} =  FakerLibrary.Random Int  min=100000000  max=999999999
   ${document_id} =  Convert To String  ${document_id}
   ${document_external_id} =  FakerLibrary.Uuid 4
   ${publication_context} =  Generate Publication Context

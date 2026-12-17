@@ -1,0 +1,49 @@
+{% extends 'admin/base.html.twig' %}
+
+{% set page_title = 'Dossier brondata controle' %}
+
+{% block body %}
+<div class="bhr-container">
+    <h1 class="bhr-title mb-6">Dossier brondata controle</h1>
+
+    <div class="bhr-card">
+        <p class="mb-8">
+            Hieronder staan de dossiers met ontbrekende brondata, per controle. Conceptdossiers tellen niet mee.
+        </p>
+
+        {% for check in checks %}
+            <div class="{{ not loop.first ? 'mt-10' : '' }}">
+                <h2 class="bhr-title-sm mb-2">{{ check.title }}</h2>
+                <p class="mb-2">{{ check.description }}</p>
+                <p class="mb-4 font-bold">Totaal aantal: {{ check.total }}</p>
+
+                {% if check.total == 0 %}
+                    <p>Geen afwijkingen gevonden.</p>
+                {% else %}
+                    <p class="mb-4">In de tabel worden alleen de eerste {{ row_limit }} resultaten getoond.</p>
+
+                    <div class="bhr-responsive-table">
+                        <table class="bhr-table">
+                            <caption class="sr-only">{{ check.title }}</caption>
+                            <thead>
+                                <tr>
+                                    <th class="text-left" scope="col">Dossier</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for dossier in check.rows %}
+                                <tr>
+                                    <td>
+                                        <a class="bhr-a break-all" href="{{ path('app_admin_dossier', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}">{{ dossier.documentPrefix }} {{ dossier.dossierNumber }}</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

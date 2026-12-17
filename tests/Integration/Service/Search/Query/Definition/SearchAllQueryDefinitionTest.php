@@ -10,11 +10,13 @@ use Shared\Domain\Search\Query\SearchParameters;
 use Shared\Service\Search\Query\Definition\SearchAllQueryDefinition;
 use Shared\Service\Search\Query\Sort\SortField;
 use Shared\Service\Search\Query\Sort\SortOrder;
+use Shared\Tests\Integration\PublicApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 #[Group('search')]
 final class SearchAllQueryDefinitionTest extends SharedWebTestCase
 {
+    use PublicApplication;
     use QueryDefinitionTestTrait;
 
     public function testElasticQueryUsesDecisionFunctionScoreRanking(): void

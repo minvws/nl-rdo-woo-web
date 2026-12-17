@@ -6,7 +6,6 @@ namespace Shared\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
-use RuntimeException;
 use SensitiveParameter;
 use Shared\Domain\Publication\BatchDownload\BatchDownload;
 use Shared\Domain\Publication\Dossier\AbstractDossier;
@@ -17,6 +16,8 @@ use Shared\Domain\Publication\Subject\Subject;
 use Shared\Domain\Search\Index\ElasticIndex\ElasticIndexManager;
 use Shared\Domain\Upload\UploadEntity;
 use Shared\Domain\WooIndex\WooIndexSitemapService;
+use Shared\Service\RabbitMq\AmqpDsn;
+use Shared\Service\RabbitMq\RabbitMqManagementClient;
 use Shared\Service\Security\User;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -26,10 +27,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\When;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Webmozart\Assert\Assert;
 
-use function str_replace;
 use function trim;
 
 #[When('dev')]
@@ -43,7 +42,7 @@ class CleanSheet extends Command
         #[SensitiveParameter] private readonly array $queueDsns,
         private readonly EntityManagerInterface $entityManager,
         private readonly ElasticIndexManager $indexService,
-        private readonly HttpClientInterface $httpClient,
+        private readonly RabbitMqManagementClient $rabbitMqManagementClient,
         private readonly WooIndexSitemapService $wooIndexSitemapService,
     ) {
         parent::__construct();
@@ -153,11 +152,8 @@ class CleanSheet extends Command
     {
         try {
             foreach ($this->queueDsns as $queueDsn) {
-                $url = str_replace(['amqp', ':5672'], ['http', ':15672/api/queues'], $queueDsn) . '/contents';
-                $response = $this->httpClient->request('DELETE', $url);
-                if ($response->getStatusCode() !== 204) {
-                    throw new RuntimeException("Purging of queue $queueDsn failed");
-                }
+                $amqpDsn = AmqpDsn::fromString($queueDsn);
+                $this->rabbitMqManagementClient->purgeQueue($amqpDsn->vhost, $amqpDsn->queueName);
             }
         } catch (Exception $exception) {
             $output->writeln('<error>Error while purging the RabbitMQ queues</error>');

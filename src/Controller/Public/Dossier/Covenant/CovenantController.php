@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Shared\Controller\Public\Dossier\Covenant;
 
 use Huluti\BreadcrumbsBundle\Model\Breadcrumbs;
-use InvalidArgumentException;
 use Shared\Domain\Publication\Attachment\ViewModel\AttachmentViewFactory;
 use Shared\Domain\Publication\Dossier\FileProvider\DossierFileType;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
@@ -61,7 +60,7 @@ class CovenantController extends AbstractController
         $noticeNotPublic = $covenant->getNoticeNotPublic();
 
         if (! $document instanceof AbstractMainDocument && ! $noticeNotPublic instanceof NoticeNotPublic) {
-            throw new InvalidArgumentException('either mainDocument or NoticeNotPublic must be set');
+            throw $this->createNotFoundException();
         }
 
         if ($document instanceof AbstractMainDocument) {
@@ -85,6 +84,10 @@ class CovenantController extends AbstractController
         #[ValueResolver('dossierWithAccessCheck')] Covenant $covenant,
         Breadcrumbs $breadcrumbs,
     ): Response {
+        if (! $covenant->getNoticeNotPublic() instanceof NoticeNotPublic) {
+            throw $this->createNotFoundException();
+        }
+
         $breadcrumbs->addRouteItem('global.home', 'app_home');
         $breadcrumbs->addRouteItem($covenant->getType()->getTranslationKey(), 'app_covenant_detail', [
             'documentPrefix' => $covenant->getDocumentPrefix(),

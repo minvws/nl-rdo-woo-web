@@ -13,12 +13,20 @@
         <twig:Admin:DossierStatusBadge status="{{ dossier.status }}" />
     </div>
 
+    {% if dossier.createdByApi %}
+        <div class="mb-4" data-e2e-name="dossier-not-editable">
+            <twig:Admin:Alert type="info">
+                {{ 'admin.dossiers.not_editable' | trans }}
+            </twig:Admin:Alert>
+        </div>
+    {% endif %}
+
     <section class="bhr-card">
         <twig:Admin:LeftAndRight>
             <h2 class="bhr-title">{{ 'admin.dossiers.workflow.details' | trans }}</h2>
 
             <twig:block name="right">
-                {% if matrix_has_permission('dossier.update') %}
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                 <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.detailsPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}">{{ 'admin.global.edit' | trans }} <span class="sr-only">({{ 'admin.dossiers.workflow.details' | trans }})</span></a>
                 {% endif %}
             </twig:block>
@@ -62,7 +70,7 @@
             <h2 class="bhr-title">{{ dossierTypeTitle }}</h2>
 
             <twig:block name="right">
-                {% if matrix_has_permission('dossier.update') %}
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                     {% if workflowStatus.isReadyForDecision %}
                         <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.contentStep.routeName, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}" data-e2e-name="edit-basic-details">{{ 'admin.global.edit' | trans }} <span class="sr-only">({{ dossierTypeTitle }})</span></a>
                     {% endif %}
@@ -84,8 +92,8 @@
 
                 <twig:Admin:Definition term="{{ documentLabel }}">
                     {% if mainDocument is defined and mainDocument is not null %}
-                        <twig:Admin:DownloadFile
-                            href="{{ mainDocument.downloadUrl }}"
+                        <twig:Admin:FileLink
+                            href="{{ path('app_admin_dossier_main_document', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber}) }}"
                             mimeType="{{ mainDocument.mimeType }}"
                             text="{{ mainDocument.name }}"
                         />
@@ -106,8 +114,8 @@
                             <ul>
                                 {% for attachment in attachments %}
                                     <li class="pt-0.5">
-                                        <twig:Admin:DownloadFile
-                                            href="{{ attachment.downloadUrl }}"
+                                        <twig:Admin:FileLink
+                                            href="{{ path('app_admin_dossier_attachment', {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber, attachmentId: attachment.id}) }}"
                                             mimeType="{{ attachment.mimeType }}"
                                             text="{{ attachment.name }}"
                                         />
@@ -132,9 +140,9 @@
             </div>
 
             <twig:block name="right">
-                {% if matrix_has_permission('dossier.update') %}
+                {% if is_granted('AuthMatrix.dossier.update', dossier) %}
                 {% if workflowStatus.isReadyForPublication %}
-                    <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.publicationPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber }) }}">{{ 'admin.global.edit' | trans }} <span class="sr-only">({{ 'admin.global.publication' | trans }})</span></a>
+                    <a class="bhr-btn-bordered-primary" href="{{ path(workflowStatus.publicationPath, {documentPrefix: dossier.documentPrefix, dossierNumber: dossier.dossierNumber }) }}" data-e2e-name="edit-publication">{{ 'admin.global.edit' | trans }} <span class="sr-only">({{ 'admin.global.publication' | trans }})</span></a>
                 {% endif %}
                 {% endif %}
             </twig:block>
@@ -167,7 +175,7 @@
         {% endif %}
     </section>
 
-    {% if matrix_has_permission('dossier.delete') and workflowStatus.isConcept %}
+    {% if is_granted('AuthMatrix.dossier.delete', dossier) and workflowStatus.isConcept %}
         <section class="bhr-card mt-10">
             <h2 class="bhr-title mb-6">{{ 'admin.global.danger_zone' | trans }}</h2>
 

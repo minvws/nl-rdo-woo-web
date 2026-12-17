@@ -55,6 +55,7 @@
 
 @utility bhr-select__select {
   @apply appearance-none bhr-input-text w-auto pr-8 placeholder:text-bhr-gray-700 bg-white;
+  @apply disabled:bg-gray-100/60 disabled:text-gray-700 disabled:border-bhr-gray-500;
 }
 
 @utility bhr-select__select--invalid {

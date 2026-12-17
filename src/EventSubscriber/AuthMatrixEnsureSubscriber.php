@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Shared\EventSubscriber;
 
-use Shared\Service\Security\Authorization\AuthorizationEntryRequestStore;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-use function count;
 use function in_array;
+use function is_string;
 use function str_starts_with;
 
 /**
@@ -19,11 +19,6 @@ use function str_starts_with;
 #[AsEventListener(priority: -10001)]
 readonly class AuthMatrixEnsureSubscriber
 {
-    public function __construct(
-        private AuthorizationEntryRequestStore $entryStore,
-    ) {
-    }
-
     public function __invoke(ControllerArgumentsEvent $event): void
     {
         if (! $event->isMainRequest()) {
@@ -46,7 +41,6 @@ readonly class AuthMatrixEnsureSubscriber
         $allowedRoutes = [
             '/balie',
             '/balie/',
-            '/balie/admin',
             '/balie/2fa',
             '/balie/2fa_check',
             '/balie/contact',
@@ -57,12 +51,16 @@ readonly class AuthMatrixEnsureSubscriber
             '/balie/toegankelijkheid',
             '/balie/api',
         ];
-        if (in_array($uri, $allowedRoutes)) {
+        if (in_array($uri, $allowedRoutes, true)) {
             return;
         }
 
-        if (count($this->entryStore->getEntries()) === 0) {
-            throw new AccessDeniedHttpException('Please add an isGranted attribute using an AuthMatrixPermission on the controller.');
+        foreach ($event->getAttributes(IsGranted::class) as $isGranted) {
+            if (is_string($isGranted->attribute) && str_starts_with($isGranted->attribute, 'AuthMatrix.')) {
+                return;
+            }
         }
+
+        throw new AccessDeniedHttpException('Please add an isGranted attribute using an AuthMatrixPermission on the controller.');
     }
 }

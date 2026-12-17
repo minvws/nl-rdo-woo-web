@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Service\Worker;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Shared\Domain\Ingest\Process\PdfPage\PdfPageException;
 use Shared\Domain\Ingest\Process\PdfPage\PdfPageProcessingContext;
 use Shared\Domain\Publication\EntityWithFileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Service\Worker\Pdf\Extractor\PageExtractor;
 use Shared\Service\Worker\Pdf\Tools\Pdftk\PdftkPageExtractResult;
@@ -42,7 +43,7 @@ final class PageExtractorTest extends UnitTestCase
 
         $pageNr = $this->getFaker()->numberBetween(1, 10);
         $context = new PdfPageProcessingContext($entity, $pageNr);
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = new StreamFactory(new HttpFactory())->createStream();
 
         $entityStorageService = Mockery::mock(EntityStorageService::class);
         $entityStorageService->expects('retrieveResourceEntity')->with($entity)->andReturn($source);
@@ -72,7 +73,7 @@ final class PageExtractorTest extends UnitTestCase
         $pageNr = $this->getFaker()->numberBetween(1, 10);
         $pageContents = $this->getFaker()->sha256();
         $context = new PdfPageProcessingContext($entity, $pageNr);
-        $source = Utils::tryFopen('php://memory', 'r');
+        $source = new StreamFactory(new HttpFactory())->createStream();
 
         $entityStorageService = Mockery::mock(EntityStorageService::class);
         $entityStorageService->expects('retrieveResourceEntity')->with($entity)->andReturn($source);

@@ -6,7 +6,7 @@ namespace Admin\Tests\Integration\Controller;
 
 use Admin\Tests\Integration\AdminWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Shared\Service\Security\Roles;
+use Shared\Service\Security\Role;
 use Shared\Tests\Factory\UserFactory;
 
 final class ContentPageControllerTest extends AdminWebTestCase
@@ -33,16 +33,16 @@ final class ContentPageControllerTest extends AdminWebTestCase
     public static function contentPagesResponseCodeData(): array
     {
         return [
-            Roles::ROLE_SUPER_ADMIN => ['role' => Roles::ROLE_SUPER_ADMIN, 'expectedResponseCode' => 200],
-            Roles::ROLE_CONTENT_ADMIN => ['role' => Roles::ROLE_CONTENT_ADMIN, 'expectedResponseCode' => 200],
-            Roles::ROLE_ORGANISATION_ADMIN => ['role' => Roles::ROLE_ORGANISATION_ADMIN, 'expectedResponseCode' => 403],
-            Roles::ROLE_DOSSIER_ADMIN => ['role' => Roles::ROLE_DOSSIER_ADMIN, 'expectedResponseCode' => 403],
-            Roles::ROLE_VIEW_ACCESS => ['role' => Roles::ROLE_VIEW_ACCESS, 'expectedResponseCode' => 403],
+            Role::TENANT_ADMIN->value => ['role' => Role::TENANT_ADMIN->value, 'expectedResponseCode' => 403],
+            Role::CONTENT_ADMIN->value => ['role' => Role::CONTENT_ADMIN->value, 'expectedResponseCode' => 200],
+            Role::ORGANISATION_ADMIN->value => ['role' => Role::ORGANISATION_ADMIN->value, 'expectedResponseCode' => 403],
+            Role::DOSSIER_ADMIN->value => ['role' => Role::DOSSIER_ADMIN->value, 'expectedResponseCode' => 403],
+            Role::VIEW_ACCESS->value => ['role' => Role::VIEW_ACCESS->value, 'expectedResponseCode' => 403],
         ];
     }
 
-    #[DataProvider('superAdminOnlyPathData')]
-    public function testContentAdminCannotAccessSuperAdminFunctionality(string $path): void
+    #[DataProvider('platformAdminOnlyPathData')]
+    public function testContentAdminCannotAccessPlatformAdminFunctionality(string $path): void
     {
         $client = static::createClient();
 
@@ -61,10 +61,9 @@ final class ContentPageControllerTest extends AdminWebTestCase
     /**
      * @return array<string,array{path:string}>
      */
-    public static function superAdminOnlyPathData(): array
+    public static function platformAdminOnlyPathData(): array
     {
         return [
-            'admin' => ['path' => '/balie/admin'],
             'elastic' => ['path' => '/balie/elastic'],
             'data-checks' => ['path' => '/balie/data-checks'],
         ];

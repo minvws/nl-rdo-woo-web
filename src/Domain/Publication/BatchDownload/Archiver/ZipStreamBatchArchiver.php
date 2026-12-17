@@ -11,7 +11,7 @@ use Psr\Log\LoggerInterface;
 use Shared\Domain\Publication\BatchDownload\BatchDownload;
 use Shared\Domain\Publication\BatchDownload\Type\BatchDownloadTypeInterface;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\Document;
-use Shared\Domain\S3\StreamFactory;
+use Shared\Domain\S3\S3ObjectStreamFactory;
 use Shared\Service\DownloadFilenameGenerator;
 use Throwable;
 use Webmozart\Assert\Assert;
@@ -34,7 +34,7 @@ final class ZipStreamBatchArchiver implements BatchArchiver
         private readonly ZipStreamFactory $zipStreamFactory,
         private readonly DownloadFilenameGenerator $filenameGenerator,
         private readonly LoggerInterface $logger,
-        private readonly StreamFactory $streamFactory,
+        private readonly S3ObjectStreamFactory $streamFactory,
     ) {
     }
 

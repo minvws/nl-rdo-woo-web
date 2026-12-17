@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Domain\Upload\Handler\S3;
 
-use GuzzleHttp\Psr7\Stream;
 use League\Flysystem\FilesystemOperator;
 use Mockery;
 use Mockery\MockInterface;
@@ -203,7 +202,7 @@ class S3UploadHandlerTest extends UnitTestCase
         $path = 'foo/bar.baz';
         $writeStream = fopen('php://temp', 'r+');
         Assert::notFalse($writeStream);
-        $stream = Mockery::mock(Stream::class);
+        $stream = Mockery::mock(StreamInterface::class);
         $stream->expects('detach')->andReturn($writeStream);
 
         $this->s3uploadHelper->expects('readStream')->with($uploadId, $limit)->andReturn($stream);

@@ -23,7 +23,23 @@ if (! is_file(dirname(__DIR__) . '/vendor/autoload_runtime.php')) {
 require_once dirname(__DIR__) . '/vendor/autoload_runtime.php';
 
 return static function (InputInterface $input, array $context) {
-    $applicationId = ApplicationId::fromString($input->getParameterOption(['--id', '-i'], $context['APP_ID'] ?? null));
+    $applicationIdValue = $input->getParameterOption(['--id', '-i'], $context['APP_ID'] ?? null);
+
+    if ($applicationIdValue === null || $applicationIdValue === '') {
+        $io = new SymfonyStyle($input, new ConsoleOutput());
+        $io->error('The --id (-i) option is required.');
+        $io->note(sprintf('Valid values are: %s', ApplicationId::asString()));
+        exit(1); // @phpcs:ignore Generic.PHP.ForbiddenFunctions.Found
+    }
+
+    $applicationId = ApplicationId::tryFrom(strtolower($applicationIdValue));
+
+    if ($applicationId === null) {
+        $io = new SymfonyStyle($input, new ConsoleOutput());
+        $io->error(sprintf('Invalid application ID "%s". Valid values are: %s', $applicationIdValue, ApplicationId::asString()));
+        exit(1); // @phpcs:ignore Generic.PHP.ForbiddenFunctions.Found
+    }
+
     $tenantValue = $input->getParameterOption(['--tenant', '-T'], $context['TENANT_ID'] ?? null);
 
     if ($tenantValue === null) {

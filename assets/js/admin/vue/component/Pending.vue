@@ -2,7 +2,7 @@
 import Spinner from './Spinner.vue';
 
 interface Props {
-  isPending: boolean;
+  isPending?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {

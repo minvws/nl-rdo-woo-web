@@ -12,8 +12,8 @@ use PublicationApi\Domain\Upload\MainDocumentUploadStatusService;
 use PublicationApi\Domain\Upload\UploadValidationService;
 use PublicationApi\Tests\Integration\PublicationApiTestCase;
 use Shared\Domain\Publication\MainDocument\Command\UpdateMainDocumentCommand;
+use Shared\Domain\Stream\StreamHasher;
 use Shared\Domain\Upload\UploadService;
-use Shared\Service\Storage\FileHashService;
 use Shared\Tests\Factory\FileInfoFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionMainDocumentFactory;
@@ -47,6 +47,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
 
         $mainDocumentUploadProcessor = new MainDocumentUploadProcessor(
             $mainDocumentUploadStatusService,
+            self::fromContainer(StreamHasher::class),
             $uploadValidationService,
             $uploadService,
             $messageBus,
@@ -79,6 +80,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
 
         $mainDocumentUploadProcessor = new MainDocumentUploadProcessor(
             $mainDocumentUploadStatusService,
+            self::fromContainer(StreamHasher::class),
             $uploadValidationService,
             $uploadService,
             $messageBus,
@@ -94,7 +96,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
         $stream = Utils::streamFor($content);
         $mainDocument = WooDecisionMainDocumentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
-                'hash' => hash(FileHashService::HASH_ALGORITHM, $content),
+                'hash' => hash(StreamHasher::ALGORITHM, $content),
                 'uploaded' => false,
             ]),
         ]);
@@ -113,6 +115,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
 
         $mainDocumentUploadProcessor = new MainDocumentUploadProcessor(
             $mainDocumentUploadStatusService,
+            self::fromContainer(StreamHasher::class),
             $uploadValidationService,
             $uploadService,
             $messageBus,
@@ -128,7 +131,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
         $stream = Utils::streamFor($content);
         $mainDocument = WooDecisionMainDocumentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
-                'hash' => hash(FileHashService::HASH_ALGORITHM, $content),
+                'hash' => hash(StreamHasher::ALGORITHM, $content),
             ]),
         ]);
 
@@ -146,6 +149,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
 
         $mainDocumentUploadProcessor = new MainDocumentUploadProcessor(
             $mainDocumentUploadStatusService,
+            self::fromContainer(StreamHasher::class),
             $uploadValidationService,
             $uploadService,
             $messageBus,
@@ -208,6 +212,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
 
         return new MainDocumentUploadProcessor(
             self::fromContainer(MainDocumentUploadStatusService::class),
+            self::fromContainer(StreamHasher::class),
             $uploadValidationService,
             $uploadService,
             $messageBus,
@@ -235,6 +240,7 @@ class MainDocumentUploadProcessorTest extends PublicationApiTestCase
 
         $mainDocumentUploadProcessor = new MainDocumentUploadProcessor(
             $mainDocumentUploadStatusService,
+            self::fromContainer(StreamHasher::class),
             $uploadValidationService,
             $uploadService,
             $messageBus,

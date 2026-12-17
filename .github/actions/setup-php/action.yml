@@ -26,11 +26,19 @@ runs:
 
     - name: Restore Composer cache
       id: composer-cache
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: ${{ steps.composer-cache-dir.outputs.dir }}
         key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
         restore-keys: ${{ runner.os }}-composer-
+
+    - name: Read Composer version from the PHP image
+      id: composer-version
+      shell: bash
+      run: |
+        version="$(sed -nE 's#^FROM composer/composer:([0-9.]+)-bin .*#\1#p' docker/php/Dockerfile)"
+        test -n "$version" || { echo "::error::No composer/composer version found in docker/php/Dockerfile"; exit 1; }
+        echo "version=$version" >> "$GITHUB_OUTPUT"
 
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
@@ -39,6 +47,7 @@ runs:
         coverage: ${{ inputs.coverage }}
         extensions: ${{ inputs.extensions }}
         github-token: ${{ inputs.github-token }}
+        tools: composer:${{ steps.composer-version.outputs.version }}
 
     - name: Install dependencies
       shell: bash
@@ -46,7 +55,7 @@ runs:
 
     - name: Save Composer cache
       if: ${{ always() && steps.composer-cache.outputs.cache-hit != 'true' }}
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: ${{ steps.composer-cache-dir.outputs.dir }}
         key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}

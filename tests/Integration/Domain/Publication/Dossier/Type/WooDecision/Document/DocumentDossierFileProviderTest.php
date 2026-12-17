@@ -9,6 +9,7 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Document\DocumentDossierF
 use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 final class DocumentDossierFileProviderTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testDocumentIsServedForAdminViaTheConceptWooDecision(): void
     {
         $documentDossierFileProvider = self::fromContainer(DocumentDossierFileProvider::class);

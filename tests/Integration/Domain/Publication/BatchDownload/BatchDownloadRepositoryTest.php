@@ -14,6 +14,7 @@ use Shared\Domain\Publication\BatchDownload\BatchDownloadStatus;
 use Shared\Tests\Factory\InquiryFactory;
 use Shared\Tests\Factory\Publication\BatchDownload\BatchDownloadFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Uid\Uuid;
 use Webmozart\Assert\Assert;
@@ -23,6 +24,8 @@ use function Zenstruck\Foundry\Persistence\save;
 
 class BatchDownloadRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private BatchDownloadRepository $repository;
 
     protected function setUp(): void

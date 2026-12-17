@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Shared\Domain\WooIndex\WooIndexSitemap;
 use Shared\Domain\WooIndex\WooIndexSitemapRepository;
 use Shared\Tests\Integration\SharedWebTestCase;
+use Shared\Tests\Integration\WorkerApplication;
 use Shared\Tests\Story\WooIndexSitemapsStory;
 use Webmozart\Assert\Assert;
 use Zenstruck\Foundry\Attribute\WithStory;
@@ -16,6 +17,8 @@ use function iterator_to_array;
 
 final class WooIndexSitemapRepositoryTest extends SharedWebTestCase
 {
+    use WorkerApplication;
+
     private WooIndexSitemapRepository $wooIndexSitemapRepository;
 
     protected function setUp(): void

@@ -6,7 +6,7 @@ import { ref } from 'vue';
 import UploadDocuments from './UploadDocuments.vue';
 
 interface Props {
-  fileLimits: FileUploadLimit[];
+  fileLimits?: FileUploadLimit[];
   isComplete: boolean;
   confirmEndpoint: string;
   rejectEndpoint: string;

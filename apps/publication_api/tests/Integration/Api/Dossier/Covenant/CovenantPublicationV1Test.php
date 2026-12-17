@@ -29,7 +29,7 @@ use Shared\Domain\Publication\Dossier\Type\Covenant\CovenantAttachment;
 use Shared\Domain\Publication\Dossier\Type\Covenant\CovenantMainDocument;
 use Shared\Domain\Publication\History\History;
 use Shared\Domain\Publication\MainDocument\Event\MainDocumentUpdatedEvent;
-use Shared\Domain\Publication\PublicUrlGenerator;
+use Shared\Domain\Publication\PublicUrlBuilder;
 use Shared\Domain\Publication\Subject\Subject;
 use Shared\Service\HistoryService;
 use Shared\Service\Uploader\UploadGroupId;
@@ -133,7 +133,7 @@ final class CovenantPublicationV1Test extends ApiPublicationV1DossierTestCase
 
         $apiUrlGenerator = $this->fromContainer(ApiUrlGenerator::class);
         $dossierUrlGenerator = $this->fromContainer(DossierUrlGenerator::class);
-        $publicUrlGenerator = $this->fromContainer(PublicUrlGenerator::class);
+        $publicUrlBuilder = $this->fromContainer(PublicUrlBuilder::class);
         $expectedResponse = [
             'id' => (string) $covenant->getId(),
             'externalId' => $covenant->getExternalId()?->toString(),
@@ -174,7 +174,7 @@ final class CovenantPublicationV1Test extends ApiPublicationV1DossierTestCase
                     ],
                     'public' => ['href' => $dossierUrlGenerator->documentDetailUrl($covenant)->toString()],
                     'file' => [
-                        'href' => $publicUrlGenerator->buildUrlFromRoute(
+                        'href' => $publicUrlBuilder->buildUrlFromRoute(
                             DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                             [
                                 'documentPrefix' => $covenant->getDocumentPrefix(),
@@ -210,7 +210,7 @@ final class CovenantPublicationV1Test extends ApiPublicationV1DossierTestCase
                         ],
                         'public' => ['href' => $dossierUrlGenerator->attachmentDetailUrl($covenant, $covenantAttachment->getId())->toString()],
                         'file' => [
-                            'href' => $publicUrlGenerator->buildUrlFromRoute(
+                            'href' => $publicUrlBuilder->buildUrlFromRoute(
                                 DossierFileController::ROUTE_NAME_DOSSIER_FILE_DOWNLOAD,
                                 [
                                     'documentPrefix' => $covenant->getDocumentPrefix(),

@@ -83,6 +83,8 @@ class DossierViewParamsBuilder
         $noticeNotPublic = $this->noticeNotPublicRepository->findOneByDossierId($dossier->getId());
         $this->params['noticeNotPublic'] = $noticeNotPublic;
         $this->params['hasNoticeNotPublic'] = $noticeNotPublic instanceof NoticeNotPublic;
+        $this->params['canDeleteNoticeNotPublic'] = $noticeNotPublic instanceof NoticeNotPublic
+            && $this->dossierWorkflowManager->isTransitionAllowed($dossier, DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC);
 
         return $this;
     }

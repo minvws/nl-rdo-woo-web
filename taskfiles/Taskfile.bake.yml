@@ -1,0 +1,183 @@
+# https://taskfile.dev
+version: '3.50.0'
+
+tasks:
+  bake:
+    internal: true
+    env:
+      REVISION:
+        sh: git rev-parse HEAD
+      SOURCE_DATE_EPOCH:
+        sh: git log -1 --pretty=%ct
+      # The committed tag rather than an exported PHP_IMAGE_TAG=dev, which has no cache to pull.
+      PHP_IMAGE_TAG:
+        sh: grep -m1 '^PHP_IMAGE_TAG=' .env | cut -d= -f2-
+      # Bake can't read tenants/tenants.json, and an empty value would replace its default, so always pass the full list.
+      SERVICES: '{{ .SERVICES | default (.APPLICATION_IDS | join ",") }}'
+      TENANTS: '{{ .TENANTS | default (.ALL_TENANTS | join ",") }}'
+      ARTIFACTS_DIR: '{{ .ARTIFACTS_DIR | default "." }}'
+      DOCS_HTML_DEST: '{{ .DOCS_HTML_DEST | default "docs/_build/%s/html" }}'
+      OPENAPI_DEST: '{{ .OPENAPI_DEST | default "var/openapi/%s" }}'
+    cmds:
+      # VERSION and REPO only when given, because an empty value would replace the bake default.
+      - >-
+        {{ with .VERSION }}VERSION={{ . }} {{ end }}{{ with .REPO }}REPO={{ . }} {{ end }}docker buildx bake
+        --file docker/docker-bake.hcl
+        --file docker/docker-bake.artifacts.hcl
+        {{ .BAKE_TARGETS }} {{ .CLI_ARGS }}
+
+  all:
+    desc: Build all images locally
+    cmds:
+      - task: bake
+
+  production:
+    desc: Build the images a production deployment runs (release, docs, api-docs) locally (TENANTS=minvws for a subset)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: production }
+
+  php:
+    desc: Build the PHP image locally
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: php }
+
+  app:
+    desc: Build the production app image locally
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: app }
+
+  release:
+    desc: Build the release images locally (SERVICES=public TENANTS=minvws for a subset)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: release }
+
+  docs:
+    desc: Build the documentation images locally (TENANTS=minfin for a subset)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: docs }
+
+  docs-html:
+    desc: Build the HTML of the documentation images into docs/_build/<tenant>/html/ (TENANTS=minfin for a subset)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: docs-html, TENANTS: '{{ .TENANTS }}', DOCS_HTML_DEST: '{{ .DOCS_HTML_DEST }}' }
+
+  api-docs:
+    desc: Build the API documentation images locally (TENANTS=minvws for a subset)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: api-docs }
+
+  openapi:
+    desc: Export the OpenAPI specs and the Scalar page into var/openapi/<tenant>/ (TENANTS=minvws for a subset)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: openapi, TENANTS: '{{ .TENANTS }}', OPENAPI_DEST: '{{ .OPENAPI_DEST }}' }
+
+  utils:
+    desc: Build the Utils image locally
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: utils }
+
+  clamav:
+    desc: Build the ClamAV image with the Woo configuration locally
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: clamav }
+
+  robot:
+    desc: Build the Robot Framework image locally
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: robot }
+
+  # The local exporter creates a missing destination as 0700, which a container that runs as another user can't read,
+  # so vendor, vendor-dev and node-modules create it first.
+  vendor:
+    desc: Export the Composer dependencies without the dev packages into vendor/
+    cmds:
+      - mkdir -p "{{ .ARTIFACTS_DIR | default "." }}/vendor"
+      - task: bake
+        vars: { BAKE_TARGETS: vendor }
+
+  vendor-dev:
+    desc: Export the Composer dependencies with the dev packages into vendor/
+    cmds:
+      - mkdir -p "{{ .ARTIFACTS_DIR | default "." }}/vendor"
+      - task: bake
+        vars: { BAKE_TARGETS: vendor-dev }
+
+  node-modules:
+    desc: Export the pnpm dependencies into node_modules/
+    cmds:
+      - mkdir -p "{{ .ARTIFACTS_DIR | default "." }}/node_modules"
+      - task: bake
+        vars: { BAKE_TARGETS: node-modules }
+
+  assets:
+    desc: Build the front-end assets into public/build/ and public/api/
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: assets }
+
+  version:
+    desc: Write public/version.json with VERSION and REVISION
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: version }
+
+  bundles:
+    desc: Export the bundle assets of the admin release image into public/bundles/
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: bundles }
+
+  package:
+    desc: Build the release package with the user guide of every tenant into var/package/woo-web_<version>.tar.gz
+    vars:
+      PACKAGE_DIR: var/package
+      FILES_DIR: '{{ .PACKAGE_DIR }}/woo-web'
+      SOURCE_DATE_EPOCH:
+        sh: git log -1 --pretty=%ct
+    cmds:
+      - rm -rf "{{ .PACKAGE_DIR }}"
+      - mkdir -p "{{ .FILES_DIR }}/var/cache" "{{ .FILES_DIR }}/var/log"
+      # Only committed files, so files generated into public/ by local development don't end up in the package.
+      - git archive --format=tar HEAD .db_requirements apps bin/console config public src templates tenants translations
+        | tar -x -C "{{ .FILES_DIR }}"
+      # docs-html needs every tenant, so openapi-minvws picks the one tenant whose specs Composer's post-install scripts
+      # used to export into public/api/.
+      - task: bake
+        vars:
+          BAKE_TARGETS: vendor assets version bundles docs-html openapi-minvws
+          ARTIFACTS_DIR: '{{ .FILES_DIR }}'
+          OPENAPI_DEST: public/api
+      # Sorted, with fixed times and owners, so the same commit gives the same tarball. The local exporter creates its
+      # destination directories as 0700, hence --mode.
+      - task: :dc:run:utils
+        vars:
+          SUB_CMD: >-
+            tar --create --file="{{ .PACKAGE_DIR }}/woo-web_{{ .VERSION | default "dev" }}.tar.gz"
+            --use-compress-program="gzip -n" --format=gnu --sort=name --mtime="@{{ .SOURCE_DATE_EPOCH }}"
+            --owner=0 --group=0 --numeric-owner --mode=go+rX --directory="{{ .FILES_DIR }}"
+            ./apps ./tenants ./config ./public ./docs/_build ./src ./templates ./translations ./vendor ./.db_requirements
+            ./var/cache ./var/log ./bin/console
+      - rm -rf "{{ .FILES_DIR }}"
+
+  certs:
+    desc: Generate the local mTLS PKI into docker/certs/generated/ and the client certificates into certs/dev/
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: certs certs-dev }
+
+  print:
+    desc: Print the resolved bake definition with every tag, label and annotation (`-- php` for one target)
+    cmds:
+      - task: bake
+        vars: { BAKE_TARGETS: --print }

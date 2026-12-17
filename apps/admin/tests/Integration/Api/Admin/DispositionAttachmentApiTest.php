@@ -51,7 +51,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testGetAllDispositionAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DispositionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -70,7 +70,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testGetSingleDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DispositionAttachmentFactory::createOne([
             'dossier' => DispositionFactory::createOne([
@@ -90,7 +90,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DispositionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -105,7 +105,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testCreateDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = DispositionFactory::createOne(['organisation' => $organisation]);
 
@@ -170,7 +170,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateDispositionAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DispositionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -301,7 +301,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testDeleteDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DispositionAttachmentFactory::createOne([
             'dossier' => DispositionFactory::createOne([
@@ -321,7 +321,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testDeleteNonExistingDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DispositionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -336,7 +336,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testUpdateDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DispositionAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -379,7 +379,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
 
     public function testUpdateNonExistingDispositionAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = DispositionFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -399,7 +399,7 @@ final class DispositionAttachmentApiTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateDispositionAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = DispositionAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

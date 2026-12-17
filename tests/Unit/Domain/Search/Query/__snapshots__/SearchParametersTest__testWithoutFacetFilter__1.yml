@@ -35,6 +35,5 @@ applicationId:
     public: true
     publicationApi: false
     worker: false
-    shared: false
     name: PUBLIC
     value: public

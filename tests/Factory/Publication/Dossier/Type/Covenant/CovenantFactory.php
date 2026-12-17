@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Factory\Publication\Dossier\Type\Covenant;
 
+use Override;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Domain\Publication\Dossier\Type\Covenant\Covenant;
 use Shared\Tests\Factory\OrganisationFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Shared\ValueObject\DossierTitle;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
@@ -32,6 +34,12 @@ final class CovenantFactory extends PersistentObjectFactory
             'organisation' => OrganisationFactory::new(),
             'publicationDate' => $publicationDate,
         ];
+    }
+
+    #[Override]
+    protected function initialize(): static
+    {
+        return $this->instantiateWith(TimestampableInstantiator::withCreatedAt());
     }
 
     public function concept(): self

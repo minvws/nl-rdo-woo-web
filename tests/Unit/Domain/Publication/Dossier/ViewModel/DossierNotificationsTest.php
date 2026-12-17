@@ -27,6 +27,12 @@ class DossierNotificationsTest extends UnitTestCase
         self::assertTrue($notifications->hasAnyDocumentNotifications());
     }
 
+    public function testGetDossierNotificationsForMissingUploads(): void
+    {
+        $notifications = new DossierNotifications(false, 1, 0, 0);
+        self::assertSame(['upload_required'], $notifications->getDossierNotifications());
+    }
+
     public function testGetDossierNotificationsForIncompleteDossier(): void
     {
         $notifications = new DossierNotifications(true, 1, 2, 3);

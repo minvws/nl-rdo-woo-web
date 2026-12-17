@@ -132,7 +132,6 @@ readonly class InventoryUpdater
         $document = $this->documentRepository->findByDocumentNumber($documentNumber);
         if ($documentChangeStatus === InventoryChangeset::ADDED && ! $document instanceof Document) {
             $document = new Document();
-            $document->setDocumentNumber($documentNumber);
 
             $this->applyDocumentUpdate($documentMetadata, $dossier, $document, $inquiryChangeset);
 

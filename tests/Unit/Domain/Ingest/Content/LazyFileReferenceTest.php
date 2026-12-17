@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Shared\Tests\Unit\Domain\Ingest\Content;
 
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Shared\Domain\Ingest\Content\ContentExtractException;
 use Shared\Domain\Ingest\Content\ContentExtractOptions;
 use Shared\Domain\Ingest\Content\LazyFileReference;
 use Shared\Domain\Publication\EntityWithFileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -19,7 +20,7 @@ class LazyFileReferenceTest extends UnitTestCase
     public function testGetStream(): void
     {
         $entity = Mockery::mock(EntityWithFileInfo::class);
-        $stream = Utils::tryFopen('php://memory', 'r');
+        $stream = new StreamFactory(new HttpFactory())->createStream();
 
         $entityStorageService = Mockery::mock(EntityStorageService::class);
         $entityStorageService->expects('retrieveResourceEntity')->with($entity)->andReturn($stream);

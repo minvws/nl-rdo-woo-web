@@ -6,7 +6,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": "^8.4.1",
+        "php": "~8.4.1",
         "ext-ctype": "*",
         "ext-fileinfo": "*",
         "ext-iconv": "*",
@@ -21,7 +21,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0.0",
         "doctrine/orm": "^3.0",
         "elasticsearch/elasticsearch": "^8.19",
-        "endroid/qr-code": "^6.0.5",
+        "endroid/qr-code": "~6.1.3",
         "erichard/elasticsearch-query-builder": "^3.0.3-beta",
         "gemorroj/archive7z": "^5.6",
         "guzzlehttp/guzzle": "^7.10",
@@ -121,6 +121,13 @@
             "symfony/flex": true,
             "symfony/runtime": true
         },
+        "policy": {
+            "abandoned": {
+                "ignore": [
+                    "doctrine/common"
+                ]
+            }
+        },
         "sort-packages": true
     },
     "autoload": {
@@ -159,7 +166,6 @@
     "scripts": {
         "pre-autoload-dump": "Aws\\Script\\Composer\\Composer::removeUnusedServices",
         "auto-scripts": {
-            "XDEBUG_MODE=off bin/console cache:clear --tenant=minvws --id=shared": "script",
             "XDEBUG_MODE=off bin/console cache:clear --tenant=minvws --id=admin": "script",
             "XDEBUG_MODE=off bin/console cache:clear --tenant=minvws --id=public": "script",
             "XDEBUG_MODE=off bin/console cache:clear --tenant=minvws --id=publication_api": "script",
@@ -184,17 +190,17 @@
             "XDEBUG_MODE=off php-cs-fixer fix --diff"
         ],
         "checktype": [
-            "XDEBUG_MODE=off bin/console --tenant=minvws cache:warmup --no-optional-warmers",
+            "XDEBUG_MODE=off bin/console --tenant=minvws --id=admin cache:warmup --no-optional-warmers",
             "XDEBUG_MODE=off phpstan analyse --memory-limit=-1"
         ],
         "update-type-baseline": [
-            "XDEBUG_MODE=off bin/console --tenant=minvws cache:warmup --no-optional-warmers",
+            "XDEBUG_MODE=off bin/console --tenant=minvws --id=admin cache:warmup --no-optional-warmers",
             "XDEBUG_MODE=off phpstan --generate-baseline"
         ],
-        "checktranslations": "XDEBUG_MODE=off bin/console --tenant=minvws lint:yaml translations",
+        "checktranslations": "XDEBUG_MODE=off bin/console --tenant=minvws --id=admin lint:yaml translations",
         "checktemplates": [
-            "XDEBUG_MODE=off APP_DEBUG=false php bin/console --tenant=minvws cache:clear",
-            "XDEBUG_MODE=off APP_DEBUG=false php bin/console --tenant=minvws lint:twig templates"
+            "XDEBUG_MODE=off APP_DEBUG=false php bin/console --tenant=minvws --id=admin cache:clear",
+            "XDEBUG_MODE=off APP_DEBUG=false php bin/console --tenant=minvws --id=admin lint:twig templates"
         ],
         "checkall": [
             "@checkstyle",

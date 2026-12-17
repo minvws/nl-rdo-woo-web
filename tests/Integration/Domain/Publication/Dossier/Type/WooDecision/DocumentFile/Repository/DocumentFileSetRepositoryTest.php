@@ -13,10 +13,13 @@ use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\DocumentFileSetFac
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\DocumentFileUpdateFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\DocumentFileUploadFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 
 final class DocumentFileSetRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testSaveAndRemove(): void
     {
         $dossier = WooDecisionFactory::createOne();

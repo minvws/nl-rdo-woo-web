@@ -18,7 +18,7 @@ class Alert
     public function mount(string $type): void
     {
         $validTypes = ['danger', 'info', 'success', 'warning'];
-        $this->type = in_array($type, $validTypes) ? $type : 'success';
+        $this->type = in_array($type, $validTypes, true) ? $type : 'success';
     }
 
     public function getIconName(): string

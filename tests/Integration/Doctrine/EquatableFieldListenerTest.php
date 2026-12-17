@@ -14,6 +14,7 @@ use Shared\Domain\Publication\Subject\SubjectContentNode;
 use Shared\Domain\Publication\Subject\SubjectContentTree;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
 use Shared\Tests\Factory\Publication\Subject\SubjectFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\DossierTitle;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -21,6 +22,8 @@ use Webmozart\Assert\Assert;
 
 final class EquatableFieldListenerTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private EntityManagerInterface $entityManager;
 
     /** @var list<DossierTitleChangedEvent> */

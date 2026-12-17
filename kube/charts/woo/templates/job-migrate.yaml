@@ -1,0 +1,8 @@
+{{- if .Values.migrations.enabled }}
+{{- $script := "bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration" }}
+{{- if .Values.migrations.createDatabase }}
+{{- $script = printf "bin/console doctrine:database:create --if-not-exists\n%s" $script }}
+{{- end }}
+# Before the Deployments change, after the ConfigMap and Secret (weight -10). Both commands are idempotent.
+{{ include "woo.hookJob" (dict "root" $ "name" "migrate" "component" "admin" "hook" "pre-install,pre-upgrade" "weight" 0 "script" $script) }}
+{{- end }}

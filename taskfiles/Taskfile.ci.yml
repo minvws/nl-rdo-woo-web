@@ -32,3 +32,38 @@ tasks:
       - task: :console:migrate:test
         vars: { TENANT: '{{ .ITEM }}' }
         for: { var: LOCAL_TENANTS }
+
+  e2e:up:
+    desc: Start the E2E environment (DOCS=false skips building the documentation)
+    vars:
+      DOCS: '{{ .DOCS | default "true" }}'
+    cmds:
+      - task: :d:create-cache-volumes
+      - task: :env
+      - task: :dc
+        vars: { SUB_CMD: '--profile run-only pull --include-deps --policy missing' }
+      - task: :certs:gen
+      - task: :composer:install
+      - task: :dc
+        vars: { SUB_CMD: 'up -d' }
+      - task: :dc:exec:admin
+        vars: { SUB_CMD: 'bash -c "wait-for-it postgres:5432 --timeout=180 --strict -- wait-for-it rabbitmq:5672 --timeout=180 --strict -- wait-for-it elasticsearch:9200 --timeout=180 --strict -- echo \"Done waiting\""' }
+      - task: :s3:create-buckets
+      - task: :console:migrate
+        vars: { TENANT: '{{ .ITEM }}' }
+        for: { var: LOCAL_TENANTS }
+      - task: :console:loadfixtures
+        vars: { TENANT: '{{ .ITEM }}' }
+        for: { var: LOCAL_TENANTS }
+      - task: :dc:run:admin
+        vars: { SUB_CMD: 'bash -c "curl -u elastic:secret -X GET \"elasticsearch:9200/_cluster/health?wait_for_status=yellow&timeout=30s\""' }
+      - task: :dc:run:elasticsearch
+        vars: { SUB_CMD: '/init/init.sh' }
+      - task: :console:cmd:woopie:index:create
+        vars:
+          TENANT: '{{ .ITEM }}'
+          SUB_CMD: '{{ .ITEM }}-initial --read --write'
+        for: { var: LOCAL_TENANTS }
+      - task: :pnpm:build
+      - task: :docs:build
+        if: '[ "{{ .DOCS }}" = "true" ]'

@@ -29,7 +29,7 @@ readonly class WooDecisionDocumentMapper implements ElasticSubTypeMapperInterfac
     }
 
     /**
-     * @param ?array<array-key, string> $metadata
+     * @param ?array<array-key, string|list<string>> $metadata
      * @param array<int, mixed>|null $pages
      */
     public function map(object $entity, ?array $metadata = null, ?array $pages = null): ElasticDocument
@@ -59,7 +59,7 @@ readonly class WooDecisionDocumentMapper implements ElasticSubTypeMapperInterfac
         $fields = [
             ElasticField::TYPE->value => ElasticDocumentType::WOO_DECISION_DOCUMENT->value,
             ElasticField::DOCUMENT_NUMBER->value => $entity->getDocumentNumber()->toString(),
-            ElasticField::PUBLICATION_CONTEXT->value => $entity->getPublicationContext()?->toString(),
+            ElasticField::PUBLICATION_CONTEXT->value => $entity->getPublicationContext()->toString(),
             ElasticField::MIME_TYPE->value => $file->getMimeType(),
             ElasticField::FILE_SIZE->value => $file->getSize(),
             ElasticField::FILE_TYPE->value => $file->getType(),

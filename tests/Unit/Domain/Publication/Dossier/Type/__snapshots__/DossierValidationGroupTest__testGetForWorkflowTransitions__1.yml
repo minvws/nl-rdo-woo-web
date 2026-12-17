@@ -13,5 +13,6 @@ delete: {}
 update_content: {}
 update_main_document: {}
 delete_main_document: {}
+delete_notice_not_public: {}
 update_attachment: {}
 delete_attachment: {}

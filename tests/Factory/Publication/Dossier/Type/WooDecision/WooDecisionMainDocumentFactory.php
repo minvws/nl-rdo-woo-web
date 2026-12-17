@@ -12,6 +12,7 @@ use Shared\Domain\Publication\Attachment\Enum\AttachmentLanguage;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\MainDocument\WooDecisionMainDocument;
 use Shared\Service\Storage\StorageRootPathGenerator;
 use Shared\Tests\Factory\FileInfoFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 use function array_key_exists;
@@ -55,6 +56,7 @@ final class WooDecisionMainDocumentFactory extends PersistentObjectFactory
     protected function initialize(): static
     {
         return $this
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt())
             ->afterInstantiate(function (WooDecisionMainDocument $document, array $attributes): void {
                 $document
                     ->getFileInfo()

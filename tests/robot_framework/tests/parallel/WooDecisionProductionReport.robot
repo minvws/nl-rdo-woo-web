@@ -13,7 +13,8 @@ Test Tags           ci  woodecision
 
 
 *** Variables ***
-${DOSSIER_REFERENCE}    ${EMPTY}
+${DOSSIER_REFERENCE}            ${EMPTY}
+${MISSING_PUBLIC_LINK_ERROR}    Een publieke link is verplicht voor documenten met de beoordeling "Reeds openbaar"
 
 
 *** Test Cases ***
@@ -109,9 +110,7 @@ In A Public Dossier With N Public And M Non-public Documents, Replace The Produc
   Get Text  //div[@data-e2e-name="has-changes"]  contains  0 documenten opnieuw publiceren
   Get Text  //div[@data-e2e-name="has-changes"]  contains  0 documenten vervangen
   Click  //button[@data-e2e-name="confirm-document-processing"]
-  Wait For Elements State  //button[@data-e2e-name="back-to-uploading"]  visible  timeout=120s
-  Click  //button[@data-e2e-name="back-to-uploading"]
-  Wait For Elements State  //button[@data-e2e-name="back-to-uploading"]  detached
+  Wait For Elements State  //div[@data-e2e-name="has-changes"]  detached  timeout=120s
   Wait For Elements State  //div[@data-e2e-name="upload-busy"]  detached  timeout=30s
   Click Publications
   Get Text  //table[@data-e2e-name="dossiers-table"]//tr[contains(.,'${DOSSIER_REFERENCE}')]  not contains  Incompleet
@@ -218,6 +217,67 @@ Public Links From The Production Report Are Shown On The Admin And Public Docume
   Get Text  //*[@data-e2e-name="document-links"]  contains  https://voorbeeld.nl/reeds-openbaar
   Click Public URL
   Verify Notification  https://voorbeeld.nl/reeds-openbaar
+
+Upload A Production Report With An Already Public Document Without A Public Link Should Fail
+  ${prod_report}  ${_}  ${_} =  Randomize Production Report
+  ...  files/woodecision/productierapport - reeds openbaar zonder link.xlsx
+  Click Publications
+  Create New Dossier  woo-decision
+  Fill Out Basic Details
+  Fill Out WooDecision Details  Openbaarmaking
+  Upload Production Report  ${prod_report}  ${TRUE}
+  Verify Production Report Error  Regel 2: ${MISSING_PUBLIC_LINK_ERROR}
+
+Upload A Production Report With An Already Public Document With An Invalid Public Link Should Fail
+  ${prod_report}  ${_}  ${_} =  Randomize Production Report
+  ...  files/woodecision/productierapport - reeds openbaar ongeldige link.xlsx
+  Click Publications
+  Create New Dossier  woo-decision
+  Fill Out Basic Details
+  Fill Out WooDecision Details  Openbaarmaking
+  Upload Production Report  ${prod_report}  ${TRUE}
+  Verify Production Report Error  Regel 2: Ongeldige URL: voorbeeld.nl/document
+
+In A Public Dossier, Removing The Public Link Of An Already Public Document Should Fail And Keep The Link
+  ${prod_report}  ${docs}  ${doc_ids} =  Randomize Production Report
+  ...  files/woodecision/productierapport - reeds openbaar met link.xlsx
+  ...  files/woodecision/documenten - 2.zip
+  ${replacement_report}  ${_}  ${_} =  Randomize Production Report
+  ...  files/woodecision/productierapport - reeds openbaar zonder link.xlsx
+  ...  existing_mapping=${doc_ids}
+  Click Publications
+  Publish Test WooDecision
+  ...  production_report=${prod_report}
+  ...  documents=${docs}
+  ...  number_of_documents=1
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  Click Documents Edit
+  Click Replace Report
+  Upload Production Report  ${replacement_report}  ${TRUE}
+  Verify Production Report Replace  Regel 2: ${MISSING_PUBLIC_LINK_ERROR}
+  Click Publications
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  Click Documents Edit
+  Open Document In Dossier  ${doc_ids}[1002]
+  Get Text  //*[@data-e2e-name="document-links"]  contains  https://voorbeeld.nl/reeds-openbaar
+
+In A Public Dossier, Adding An Already Public Document Without A Public Link Should Fail
+  ${prod_report}  ${docs}  ${doc_ids} =  Randomize Production Report
+  ...  files/woodecision/productierapport - 2 openbaar.xlsx
+  ...  files/woodecision/documenten - 2.zip
+  ${replacement_report}  ${_}  ${_} =  Randomize Production Report
+  ...  files/woodecision/productierapport - 2 openbaar 1 nieuw reeds openbaar zonder link.xlsx
+  ...  existing_mapping=${doc_ids}
+  Click Publications
+  Publish Test WooDecision
+  ...  production_report=${prod_report}
+  ...  documents=${docs}
+  ...  number_of_documents=2
+  Search For A Publication  ${DOSSIER_REFERENCE}
+  Click Documents Edit
+  Click Replace Report
+  Upload Production Report  ${replacement_report}  ${TRUE}
+  Verify Production Report Replace  Regel 3: ${MISSING_PUBLIC_LINK_ERROR}
 
 Upload A Production Report With Both Matter And PublicationContext Columns Should Fail
   Click Publications

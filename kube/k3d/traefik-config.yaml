@@ -1,0 +1,17 @@
+# k3d copies this into the server's manifests directory, so k3s applies it to its bundled Traefik chart.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    providers:
+      kubernetesGateway:
+        enabled: true
+    gateway:
+      listeners:
+        web:
+          # Every tenant release attaches its HTTPRoutes from its own namespace.
+          namespacePolicy:
+            from: All

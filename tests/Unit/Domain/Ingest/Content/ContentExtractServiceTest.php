@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Shared\Tests\Unit\Domain\Ingest\Content;
 
 use Exception;
-use GuzzleHttp\Psr7\Utils;
+use GuzzleHttp\Psr7\HttpFactory;
 use Mockery;
 use Mockery\MockInterface;
 use Psr\Log\LoggerInterface;
@@ -17,6 +17,7 @@ use Shared\Domain\Ingest\Content\Extractor\ContentExtractorKey;
 use Shared\Domain\Ingest\Content\FileReferenceInterface;
 use Shared\Domain\Publication\EntityWithFileInfo;
 use Shared\Domain\Publication\FileInfo;
+use Shared\Domain\Stream\StreamFactory;
 use Shared\Service\Storage\EntityStorageService;
 use Shared\Tests\Unit\UnitTestCase;
 use Symfony\Component\Uid\Uuid;
@@ -31,6 +32,7 @@ class ContentExtractServiceTest extends UnitTestCase
     private LoggerInterface&MockInterface $logger;
     private ContentExtractorInterface&MockInterface $extractorA;
     private ContentExtractorInterface&MockInterface $extractorB;
+    private StreamFactory $streamFactory;
     private ContentExtractService $service;
 
     protected function setUp(): void
@@ -42,6 +44,7 @@ class ContentExtractServiceTest extends UnitTestCase
                 $this->extractorA = Mockery::mock(ContentExtractorInterface::class),
                 $this->extractorB = Mockery::mock(ContentExtractorInterface::class),
             ],
+            $this->streamFactory = new StreamFactory(new HttpFactory()),
         );
 
         parent::setUp();
@@ -77,7 +80,7 @@ class ContentExtractServiceTest extends UnitTestCase
             ->expects('retrieveResourceEntity')
             ->twice()
             ->with($entity)
-            ->andReturn(Utils::tryFopen('php://memory', 'r'), Utils::tryFopen('php://memory', 'r'));
+            ->andReturn($this->streamFactory->createStream(), $this->streamFactory->createStream());
 
         $contentA = "A line1\nA line 2";
         $this->extractorA->expects('getKey')->times(2)->andReturn(ContentExtractorKey::TESSERACT);
@@ -220,6 +223,7 @@ class ContentExtractServiceTest extends UnitTestCase
             [
                 $this->extractorA,
             ],
+            $this->streamFactory,
         );
 
         $extracts = $service->getExtracts(
@@ -284,6 +288,7 @@ class ContentExtractServiceTest extends UnitTestCase
             $entityStorage,
             Mockery::mock(LoggerInterface::class),
             [$extractor],
+            $this->streamFactory,
         );
 
         $extracts = $service->getExtracts(

@@ -37,7 +37,8 @@ Publish Generated Test WooDecision
   [Arguments]
   ...  ${publication_status}=Gepubliceerd
   ...  ${department}=${EMPTY}
-  Generate Test Data Set  woo-decision
+  ...  ${case_id}=${EMPTY}
+  Generate Test Data Set  woo-decision  case_id=${case_id}
   Publish Test WooDecision
   ...  production_report=${PRODUCTION_REPORT}
   ...  documents=${DOCUMENTS}
@@ -111,8 +112,8 @@ Upload And Process Documents
   Wait For Elements State  //*[@data-e2e-name="upload-busy"]  detached
 
 Verify Document Upload Completed
-  Scroll To Element  //*[@id="inhoud"]/div/div[2]
   Wait For Elements State  //*[@data-e2e-name="upload-completed"]  attached
+  Scroll To Element  //*[@data-e2e-name="upload-completed"]
 
 Click Replace Report
   Click  //*[@data-e2e-name="replace-report"]

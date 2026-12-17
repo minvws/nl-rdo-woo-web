@@ -1,0 +1,44 @@
+{{- if .Values.clamav.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+  labels: {{- include "deps.labels" (list $ "clamav") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "clamav") | nindent 4 }}
+  ports:
+    - name: clamd
+      port: 3310
+      targetPort: clamd
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clamav
+  labels: {{- include "deps.labels" (list $ "clamav") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "clamav") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "clamav") | nindent 8 }}
+    spec:
+      containers:
+        - name: clamav
+          image: {{ .Values.clamav.image }}
+          imagePullPolicy: Always
+          ports:
+            - name: clamd
+              containerPort: 3310
+          # clamd only listens once it has loaded the signatures, which takes a few minutes.
+          startupProbe:
+            tcpSocket:
+              port: clamd
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: clamd
+            periodSeconds: 10
+{{- end }}

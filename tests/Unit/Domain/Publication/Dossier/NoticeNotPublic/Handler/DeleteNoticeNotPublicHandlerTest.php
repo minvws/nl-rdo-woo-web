@@ -13,6 +13,9 @@ use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublicNotFoundException;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublicRepository;
 use Shared\Domain\Publication\Dossier\Type\Advice\Advice;
+use Shared\Domain\Publication\Dossier\Workflow\DossierStatusTransition;
+use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflowException;
+use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflowManager;
 use Shared\Domain\Search\SearchDispatcher;
 use Shared\Tests\Unit\UnitTestCase;
 use stdClass;
@@ -49,6 +52,10 @@ class DeleteNoticeNotPublicHandlerTest extends UnitTestCase
             ->with($dossierId)
             ->andReturn($dossier);
 
+        $dossierWorkflowManager = Mockery::mock(DossierWorkflowManager::class);
+        $dossierWorkflowManager->expects('applyTransition')
+            ->with($dossier, DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC);
+
         $repository->expects('remove')
             ->with($notice, true);
 
@@ -63,7 +70,48 @@ class DeleteNoticeNotPublicHandlerTest extends UnitTestCase
             ))
             ->andReturns(new Envelope(new stdClass()));
 
-        $handler = new DeleteNoticeNotPublicHandler($dossierRepository, $messageBus, $repository, $searchDispatcher);
+        $handler = new DeleteNoticeNotPublicHandler(
+            $dossierRepository,
+            $dossierWorkflowManager,
+            $messageBus,
+            $repository,
+            $searchDispatcher,
+        );
+        $handler->__invoke(
+            new DeleteNoticeNotPublicCommand($dossierId),
+        );
+    }
+
+    public function testNoticeIsNotDeletedWhenTheWorkflowTransitionFails(): void
+    {
+        $dossierId = Uuid::v6();
+        $dossier = Mockery::mock(Advice::class);
+        $notice = Mockery::mock(NoticeNotPublic::class);
+
+        $repository = Mockery::mock(NoticeNotPublicRepository::class);
+        $repository->expects('findOneByDossierId')
+            ->with($dossierId)
+            ->andReturn($notice);
+
+        $dossierRepository = Mockery::mock(DossierRepository::class);
+        $dossierRepository->expects('findOneByDossierId')
+            ->with($dossierId)
+            ->andReturn($dossier);
+
+        $dossierWorkflowManager = Mockery::mock(DossierWorkflowManager::class);
+        $dossierWorkflowManager->expects('applyTransition')
+            ->with($dossier, DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC)
+            ->andThrows(new DossierWorkflowException());
+
+        $this->expectException(DossierWorkflowException::class);
+
+        $handler = new DeleteNoticeNotPublicHandler(
+            $dossierRepository,
+            $dossierWorkflowManager,
+            Mockery::mock(MessageBusInterface::class),
+            $repository,
+            Mockery::mock(SearchDispatcher::class),
+        );
         $handler->__invoke(
             new DeleteNoticeNotPublicCommand($dossierId),
         );
@@ -82,6 +130,7 @@ class DeleteNoticeNotPublicHandlerTest extends UnitTestCase
 
         $handler = new DeleteNoticeNotPublicHandler(
             Mockery::mock(DossierRepository::class),
+            Mockery::mock(DossierWorkflowManager::class),
             Mockery::mock(MessageBusInterface::class),
             $repository,
             Mockery::mock(SearchDispatcher::class),

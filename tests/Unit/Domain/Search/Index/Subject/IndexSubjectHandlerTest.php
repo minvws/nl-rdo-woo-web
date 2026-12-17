@@ -80,12 +80,16 @@ class IndexSubjectHandlerTest extends UnitTestCase
     public function testErrorIsLoggedWhenSubjectRetrievalThrows(): void
     {
         $uuid = Uuid::v6();
-        $this->subjectRepository->expects('find')->with($uuid)->andThrow(new RuntimeException('Retrieval failed'));
+        $exception = new RuntimeException('Retrieval failed');
+
+        $this->subjectRepository->expects('find')->with($uuid)->andThrow($exception);
         $this->subjectIndexer->expects('index')->never();
         $this->logger->expects('error')->with('Failed to update subject in elasticsearch', [
             'uuid' => $uuid,
             'exception' => 'Retrieval failed',
         ]);
+
+        $this->expectExceptionObject($exception);
 
         $this->handler->__invoke(new IndexSubjectCommand($uuid));
     }
@@ -97,11 +101,15 @@ class IndexSubjectHandlerTest extends UnitTestCase
         $subject->expects('getLandingPageSlug')->andReturn(Mockery::mock(LandingPageSlug::class));
 
         $this->subjectRepository->expects('find')->with($uuid)->andReturn($subject);
-        $this->subjectIndexer->expects('index')->with($subject)->andThrow(new RuntimeException('Indexing failed'));
+        $exception = new RuntimeException('Indexing failed');
+
+        $this->subjectIndexer->expects('index')->with($subject)->andThrow($exception);
         $this->logger->expects('error')->with('Failed to update subject in elasticsearch', [
             'uuid' => $uuid,
             'exception' => 'Indexing failed',
         ]);
+
+        $this->expectExceptionObject($exception);
 
         $this->handler->__invoke(new IndexSubjectCommand($uuid));
     }

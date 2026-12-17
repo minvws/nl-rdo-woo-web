@@ -50,7 +50,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testGetAllCovenantAttachments(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = CovenantFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -69,7 +69,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = CovenantAttachmentFactory::createOne([
             'dossier' => CovenantFactory::createOne([
@@ -89,7 +89,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testGetSingleNonExistingCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = CovenantFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -104,7 +104,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testCreateCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
         $organisation = $user->getOrganisation();
         $dossier = CovenantFactory::createOne(['organisation' => $organisation]);
 
@@ -169,7 +169,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidCreateRequestData')]
     public function testCreateCovenantAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = CovenantFactory::createOne(['organisation' => $user->getOrganisation()]);
 
@@ -272,7 +272,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testDeleteCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = CovenantAttachmentFactory::createOne([
             'dossier' => CovenantFactory::createOne([
@@ -292,7 +292,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testDeleteNonExistingCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = CovenantFactory::createOne([
             'organisation' => $user->getOrganisation(),
@@ -309,7 +309,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testUpdateCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = CovenantAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([
@@ -352,7 +352,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
 
     public function testUpdateNonExistingCovenantAttachment(): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $dossier = CovenantFactory::createOne([
             'organisation' => $user->getOrganisation(),
@@ -374,7 +374,7 @@ final class CovenantAttachmentTest extends AdminApiTestCase
     #[DataProvider('getInvalidUpdateRequestData')]
     public function testUpdateCovenantAttachmentWithInvalidRequestData(array $input, array $expectedViolations): void
     {
-        $user = UserFactory::new()->asSuperAdmin()->isEnabled()->create();
+        $user = UserFactory::new()->asTenantAdmin()->isEnabled()->create();
 
         $attachment = CovenantAttachmentFactory::createOne([
             'fileInfo' => FileInfoFactory::createOne([

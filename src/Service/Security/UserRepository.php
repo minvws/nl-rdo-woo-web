@@ -11,11 +11,16 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use SensitiveParameter;
 use Shared\Domain\Organisation\Organisation;
+use Shared\Service\EnumHelper;
+use Shared\Service\Security\LoginActivity\LoginActivity;
 use SortDirection;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 
+use function count;
+use function implode;
+use function mb_strtolower;
 use function sprintf;
 
 /**
@@ -62,66 +67,57 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->save($user, true);
     }
 
-    public function findActiveUsersForOrganisationQuery(Organisation $organisation): Query
+    public function findByFilterQuery(UserFilter $filter): Query
     {
         $qb = $this->createQueryBuilder('u');
-        $qb->join('u.organisation', 'o')
-            ->andWhere('o.id = :val')
-            ->andWhere('u.enabled = true')
-            ->andWhere($this->oneOfGivenRolesExpression($qb, [
-                Roles::ROLE_VIEW_ACCESS,
-                Roles::ROLE_DOSSIER_ADMIN,
-                Roles::ROLE_ORGANISATION_ADMIN,
-                Roles::ROLE_CONTENT_ADMIN,
-            ]))
-            ->setParameter('val', $organisation->getId())
-            ->orderBy('u.id', SortDirection::Ascending);
+        $qb->orderBy('u.name', SortDirection::Ascending);
+        $this->addSortColumns($qb);
+
+        if ($filter->search !== null && $filter->search !== '') {
+            $qb->andWhere('LOWER(u.name) LIKE :search OR LOWER(u.email) LIKE :search')
+                ->setParameter('search', '%' . mb_strtolower($filter->search) . '%');
+        }
+
+        if ($filter->organisation instanceof Organisation) {
+            $qb->andWhere('u.organisation = :organisation')
+                ->andWhere($this->oneOfGivenRolesExpression($qb, EnumHelper::getStringValues(Role::organisationRoles())))
+                ->setParameter('organisation', $filter->organisation->getId());
+        }
+
+        if ($filter->onlySitewideRoles) {
+            $qb->andWhere(sprintf('NOT (%s)', $this->oneOfGivenRolesExpression($qb, EnumHelper::getStringValues(Role::organisationRoles()))));
+        }
+
+        if ($filter->role !== null) {
+            $qb->andWhere($this->oneOfGivenRolesExpression($qb, [$filter->role]));
+        }
+
+        if ($filter->isEnabled !== null) {
+            $qb->andWhere('u.enabled = :enabled')
+                ->setParameter('enabled', $filter->isEnabled);
+        }
 
         return $qb->getQuery();
     }
 
-    public function findDeactivatedUsersForOrganisationQuery(Organisation $organisation): Query
+    private function addSortColumns(QueryBuilder $qb): void
     {
-        $qb = $this->createQueryBuilder('u');
-        $qb->join('u.organisation', 'o')
-            ->andWhere('o.id = :val')
-            ->andWhere('u.enabled = false')
-            ->andWhere($this->oneOfGivenRolesExpression($qb, [
-                Roles::ROLE_VIEW_ACCESS,
-                Roles::ROLE_DOSSIER_ADMIN,
-                Roles::ROLE_ORGANISATION_ADMIN,
-                Roles::ROLE_CONTENT_ADMIN,
-            ]))
-            ->setParameter('val', $organisation->getId())
-            ->orderBy('u.id', SortDirection::Ascending);
+        $qb->leftJoin('u.organisation', 'o');
 
-        return $qb->getQuery();
-    }
+        // Sitewide-only users have no visible organisation, so they sort as if it is empty.
+        $qb->addSelect(sprintf(
+            'CASE WHEN %s THEN o.name ELSE \'\' END AS HIDDEN organisation_sort',
+            $this->oneOfGivenRolesExpression($qb, EnumHelper::getStringValues(Role::organisationRoles())),
+        ));
 
-    public function findActiveAdminsQuery(): Query
-    {
-        $qb = $this->createQueryBuilder('u');
-        $qb->join('u.organisation', 'o')
-            ->andWhere('u.enabled = true')
-            ->andWhere($this->oneOfGivenRolesExpression($qb, [
-                Roles::ROLE_SUPER_ADMIN,
-            ]))
-            ->orderBy('u.id', SortDirection::Ascending);
+        // Sort by the most privileged role of the user.
+        $roleRanks = [];
+        foreach ([...Role::sitewideRoles(), ...Role::organisationRoles()] as $rank => $role) {
+            $roleRanks[] = sprintf('WHEN CONTAINS(u.roles, \'"%s"\') = true THEN %d', $role->value, $rank);
+        }
+        $qb->addSelect(sprintf('CASE %s ELSE %d END AS HIDDEN role_sort', implode(' ', $roleRanks), count($roleRanks)));
 
-        return $qb->getQuery();
-    }
-
-    public function findDeactivatedAdminsQuery(): Query
-    {
-        $qb = $this->createQueryBuilder('u');
-        $qb->join('u.organisation', 'o')
-            ->andWhere('u.enabled = false')
-            ->andWhere($this->oneOfGivenRolesExpression($qb, [
-                Roles::ROLE_SUPER_ADMIN,
-            ]))
-            ->orderBy('u.id', SortDirection::Ascending);
-
-        return $qb->getQuery();
+        $qb->addSelect('(SELECT MAX(la.loginAt) FROM ' . LoginActivity::class . ' la WHERE la.account = u) AS HIDDEN last_login_sort');
     }
 
     /**

@@ -9,6 +9,7 @@ use Shared\Domain\Publication\Dossier\Type\Covenant\CovenantMainDocument;
 use Shared\Domain\Publication\Dossier\Type\WooDecision\MainDocument\WooDecisionMainDocument;
 use Shared\Domain\Publication\MainDocument\AbstractMainDocument;
 use Shared\Domain\Publication\MainDocument\MainDocumentRepository;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\Tests\Story\WooIndexAnnualReportStory;
 use Shared\Tests\Story\WooIndexCovenantStory;
@@ -20,6 +21,8 @@ use function iterator_to_array;
 
 final class MainDocumentRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     #[WithStory(WooIndexWooDecisionStory::class)]
     #[WithStory(WooIndexAnnualReportStory::class)]
     #[WithStory(WooIndexCovenantStory::class)]

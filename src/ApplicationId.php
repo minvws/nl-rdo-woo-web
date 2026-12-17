@@ -7,6 +7,8 @@ namespace Shared;
 use Shared\Domain\Publication\Dossier\DossierStatus;
 use Shared\Service\Security\ApplicationId\ApplicationIdException;
 
+use function array_map;
+use function implode;
 use function strtolower;
 
 enum ApplicationId: string
@@ -15,15 +17,17 @@ enum ApplicationId: string
     case PUBLIC = 'public';
     case PUBLICATION_API = 'publication_api';
     case WORKER = 'worker';
-    case SHARED = 'shared';
 
-    public static function fromString(?string $value): self
+    public static function fromString(string $value): self
     {
-        if ($value === null || $value === '') {
-            return ApplicationId::SHARED;
-        }
-
         return self::from(strtolower($value));
+    }
+
+    public static function asString(): string
+    {
+        $list = array_map(static fn (self $applicationId): string => $applicationId->value, self::cases());
+
+        return implode(', ', $list);
     }
 
     /**
@@ -61,10 +65,5 @@ enum ApplicationId: string
     public function isWorker(): bool
     {
         return $this === ApplicationId::WORKER;
-    }
-
-    public function isShared(): bool
-    {
-        return $this === ApplicationId::SHARED;
     }
 }

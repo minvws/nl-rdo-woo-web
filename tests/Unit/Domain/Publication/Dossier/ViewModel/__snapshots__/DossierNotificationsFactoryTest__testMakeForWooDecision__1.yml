@@ -1,6 +1,7 @@
 anyDocumentNotifications: true
 dossierNotifications:
     - incomplete
+    - upload_required
     - suspended
     - withdrawn
 isNotCompleted: true

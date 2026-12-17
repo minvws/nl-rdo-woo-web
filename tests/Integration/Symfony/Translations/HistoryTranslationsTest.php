@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Shared\Tests\Integration\Symfony\Translations;
 
 use Shared\Domain\Publication\Dossier\Type\DossierType;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -15,6 +16,8 @@ use function sprintf;
 
 final class HistoryTranslationsTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     private const array MAIN_DOCUMENT_KEY_SUFFIXES = [
         'main_document_added.private',
         'main_document_updated.private',

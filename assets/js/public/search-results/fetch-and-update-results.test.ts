@@ -77,14 +77,48 @@ describe('The functionality regarding fetching and updating search results', () 
 
     previousActiveElement = await fetchAndUpdateResults(mockedParams);
 
-    expect(previousActiveElement).toBe(null);
+    expect(previousActiveElement).toBeNull();
   });
 
-  it('should not throw an error if the response is not valid JSON', async () => {
-    window.fetch = vi.fn().mockRejectedValue(new Error('Invalid JSON'));
+  describe('when updating the results fails', () => {
+    const reload = vi.fn();
 
-    await expect(
-      fetchAndUpdateResults(getMockedParams()),
-    ).resolves.toBeUndefined();
+    beforeEach(() => {
+      vi.stubGlobal('location', { ...window.location, reload });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      reload.mockReset();
+    });
+
+    it('should reload the page if the fetch request fails', async () => {
+      window.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
+
+      await expect(
+        fetchAndUpdateResults(getMockedParams()),
+      ).resolves.toBeUndefined();
+      expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it('should reload the page and keep the current content if the response is not valid JSON', async () => {
+      getSearchResultsElement()!.innerHTML = '<div>Current results</div>';
+      window.fetch = vi.fn().mockResolvedValue({
+        text: () => Promise.resolve('<html>Internal Server Error</html>'),
+      } as Response);
+
+      await fetchAndUpdateResults(getMockedParams());
+
+      expect(reload).toHaveBeenCalledOnce();
+      expect(getSearchResultsElement()?.innerHTML).toBe(
+        '<div>Current results</div>',
+      );
+    });
+
+    it('should not reload the page if updating the results succeeds', async () => {
+      await fetchAndUpdateResults(getMockedParams());
+
+      expect(reload).not.toHaveBeenCalled();
+    });
   });
 });

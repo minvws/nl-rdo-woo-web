@@ -11,10 +11,12 @@ use Shared\Tests\Factory\DocumentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionAttachmentFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionFactory;
 use Shared\Tests\Factory\Publication\Dossier\Type\WooDecision\WooDecisionMainDocumentFactory;
+use Shared\Tests\Foundry\TimestampableInstantiator;
+use Shared\ValueObject\DocumentId;
 use Shared\ValueObject\PlainDate;
+use Shared\ValueObject\PublicationContext;
 use Symfony\Component\Uid\UuidV1;
 use Symfony\Component\Uid\UuidV6;
-use Zenstruck\Foundry\Object\Instantiator;
 use Zenstruck\Foundry\Story;
 
 use function range;
@@ -72,11 +74,12 @@ final class WooIndexWooDecisionStory extends Story
         $documents = [];
         foreach (range(1, 10) as $i) {
             $documents[] = DocumentFactory::new()
-                ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+                ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
                 ->create([
                     'overwrite_id' => $this->getUniqueUuid(),
                     'documentDate' => PlainDate::createFromFormat('Y-m-d', $dossierDate->setDay($i)->subYear()->subMonths(3)->format('Y-m-d')),
-                    'documentNumber' => sprintf('%04d-%04d', $number, $i),
+                    'publicationContext' => PublicationContext::fromString(sprintf('%04d', $number)),
+                    'documentId' => DocumentId::create(sprintf('%04d', $i)),
                     'dossiers' => [$wooDecision],
                     'judgement' => faker()->randomElement([Judgement::PUBLIC, Judgement::PARTIAL_PUBLIC]),
                     'createdAt' => $dossierDate->setDay($i),
@@ -87,11 +90,12 @@ final class WooIndexWooDecisionStory extends Story
         // Add some documents that should not be processed by WooIndex
         foreach (range(11, 12) as $i) {
             $documents[] = DocumentFactory::new()
-                ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+                ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
                 ->create([
                     'overwrite_id' => $this->getUniqueUuid(),
                     'documentDate' => PlainDate::createFromFormat('Y-m-d', $dossierDate->setDay($i)->subYear()->subMonths(3)->format('Y-m-d')),
-                    'documentNumber' => sprintf('%04d-%04d', $number, $i),
+                    'publicationContext' => PublicationContext::fromString(sprintf('%04d', $number)),
+                    'documentId' => DocumentId::create(sprintf('%04d', $i)),
                     'dossiers' => [$wooDecision],
                     'judgement' => faker()->randomElement([Judgement::ALREADY_PUBLIC, Judgement::NOT_PUBLIC]),
                     'createdAt' => $dossierDate->setDay($i),
@@ -104,7 +108,7 @@ final class WooIndexWooDecisionStory extends Story
         $wooDecisionAttachments = [];
         foreach (range(13, 15) as $i) {
             $wooDecisionAttachments[] = WooDecisionAttachmentFactory::new()
-                ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+                ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
                 ->create([
                     'overwrite_id' => $this->getUniqueUuid(),
                     'formalDate' => PlainDate::create($miscDate->setDay($i)->subDays(10)->startOfDay()->toDateTimeImmutable()->format('Y-m-d')),
@@ -116,7 +120,7 @@ final class WooIndexWooDecisionStory extends Story
         $this->addToPool(sprintf('attachments-%s', $number), $wooDecisionAttachments);
 
         $wooDecisionMainDocument = WooDecisionMainDocumentFactory::new()
-            ->instantiateWith(Instantiator::withConstructor()->allowExtra('overwrite_id'))
+            ->instantiateWith(TimestampableInstantiator::withCreatedAt()->allowExtra('overwrite_id'))
             ->create([
                 'overwrite_id' => $this->getUniqueUuid(),
                 'formalDate' => PlainDate::create($miscDate->subDays(5)->startOfDay()->toDateTimeImmutable()->format('Y-m-d')),

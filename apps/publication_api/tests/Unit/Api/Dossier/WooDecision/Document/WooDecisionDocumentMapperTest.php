@@ -11,7 +11,6 @@ use Shared\Domain\Publication\Dossier\Type\WooDecision\Judgement;
 use Shared\Domain\Publication\SourceType;
 use Shared\Tests\Unit\UnitTestCase;
 use Shared\ValueObject\DocumentId;
-use Shared\ValueObject\DocumentNumber;
 use Shared\ValueObject\ExternalId;
 use Shared\ValueObject\FileName;
 use Shared\ValueObject\PlainDate;
@@ -79,7 +78,8 @@ final class WooDecisionDocumentMapperTest extends UnitTestCase
     {
         $document = new Document();
         $document->setExternalId(ExternalId::create('ext-123'));
-        $document->setDocumentNumber(DocumentNumber::fromString('doc-123'));
+        $document->setPublicationContext(PublicationContext::fromString('doc'));
+        $document->setDocumentId(DocumentId::create('123'));
 
         $fileInfo = $document->getFileInfo();
         $fileInfo->setName('original.pdf');

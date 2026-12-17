@@ -7,11 +7,14 @@ namespace Shared\Tests\Integration\Domain\Publication\Dossier\Type\ComplaintJudg
 use Shared\ApplicationId;
 use Shared\Domain\Publication\Dossier\Type\ComplaintJudgement\ComplaintJudgementRepository;
 use Shared\Tests\Factory\Publication\Dossier\Type\ComplaintJudgement\ComplaintJudgementFactory;
+use Shared\Tests\Integration\AdminApplication;
 use Shared\Tests\Integration\SharedWebTestCase;
 use Shared\ValueObject\PlainDate;
 
 final class ComplaintJudgementRepositoryTest extends SharedWebTestCase
 {
+    use AdminApplication;
+
     public function testGetSearchResultViewModel(): void
     {
         $dossier = ComplaintJudgementFactory::createOne([

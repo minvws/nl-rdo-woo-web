@@ -62,15 +62,7 @@ readonly class ApplicationIdRedirector
             return true;
         }
 
-        if (str_starts_with($path, '/health')) {
-            return true;
-        }
-
-        if ($this->applicationId->isShared()) {
-            return true;
-        }
-
-        return false;
+        return str_starts_with($path, '/health');
     }
 
     private function isSymfonyProfilerRoute(string $path): bool

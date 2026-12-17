@@ -66,20 +66,6 @@ describe('The <GenericController /> component', () => {
     });
   });
 
-  test('should render the <LinkDossiers /> component when the property "componentName" equals "LinkDossiers"', () => {
-    const component = createComponent({
-      componentName: 'LinkDossiers',
-
-      name: 'mocked-name',
-      submitErrors: ['mocked-submit-error-1', 'mocked-submit-error-2'],
-    });
-
-    expect(findComponent('LinkDossiers', component).props()).toMatchObject({
-      name: 'mocked-name',
-      submitErrors: ['mocked-submit-error-1', 'mocked-submit-error-2'],
-    });
-  });
-
   test('should render the <MultiCombobox /> component when the property "componentName" equals "MultiCombobox"', () => {
     const component = createComponent({
       componentName: 'MultiCombobox',

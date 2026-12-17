@@ -1,6 +1,6 @@
 @utility woo-h1 {
   @apply text-2xl sm:text-3xl md:text-[2rem] font-bold leading-tight;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 @utility woo-h2 {

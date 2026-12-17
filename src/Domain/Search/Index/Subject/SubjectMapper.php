@@ -62,7 +62,7 @@ readonly class SubjectMapper
      */
     private function mapContentTree(?SubjectContentTree $contentTree): array
     {
-        if ($contentTree === null) {
+        if (! $contentTree instanceof SubjectContentTree) {
             return [];
         }
 

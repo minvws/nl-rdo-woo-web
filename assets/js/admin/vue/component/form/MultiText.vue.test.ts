@@ -87,6 +87,11 @@ describe('The "<MultiText />" component', () => {
   const getRemovableInputTextComponents = (component: VueWrapper) =>
     component.findAllComponents({ name: 'RemovableInputText' });
 
+  beforeEach(() => {
+    mockedDeleteItem.mockClear();
+    mockedUpdateItem.mockClear();
+  });
+
   test('should display a <MultiInput /> component', async () => {
     const multiInputComponent = getMultiInputComponent(await createComponent());
 
@@ -113,11 +118,6 @@ describe('The "<MultiText />" component', () => {
       value,
     );
   };
-
-  beforeEach(() => {
-    mockedDeleteItem.mockClear();
-    mockedUpdateItem.mockClear();
-  });
 
   test('should display a <RemovableInputText /> component for each of the provided values', async () => {
     const component = await createComponent();

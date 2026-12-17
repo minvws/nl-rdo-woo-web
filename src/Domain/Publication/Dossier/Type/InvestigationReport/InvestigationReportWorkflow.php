@@ -96,6 +96,11 @@ class InvestigationReportWorkflow implements DossierWorkflowConfig
             'from' => DossierStatus::CONCEPT->value,
             'to' => DossierStatus::CONCEPT->value,
         ];
+        $transitions[] = [
+            'name' => DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC->value,
+            'from' => DossierStatus::CONCEPT->value,
+            'to' => DossierStatus::CONCEPT->value,
+        ];
 
         // Non-moving UPDATE_ATTACHMENT transitions
         foreach ([DossierStatus::CONCEPT, DossierStatus::SCHEDULED, DossierStatus::PUBLISHED] as $status) {

@@ -1,0 +1,9 @@
+apiVersion: v2
+name: woo-local-deps
+description: The backing services of Woo for the local k3d cluster, like compose.yml runs them. Never published.
+type: application
+version: 0.0.0-dev
+appVersion: dev
+home: https://github.com/minvws/nl-rdo-woo-web-private
+sources:
+  - https://github.com/minvws/nl-rdo-woo-web-private

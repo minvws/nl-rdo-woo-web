@@ -128,7 +128,9 @@ You can replace `up` with `stop`, `down` and `restart`.
 On a fresh checkout `task up` delegates to `task setup`, which does considerably more than starting containers:
 generates the local mTLS certificates (`task certs:gen`), installs the Composer and pnpm dependencies, creates the S3
 buckets, runs the database migrations and loads the example fixtures for each local tenant, creates the Elasticsearch
-index, builds the front-end assets and builds the user manual. Expect it to take a while the first time.
+index, builds the front-end assets and builds the user manual. Expect it to take a while the first time. The
+certificates, the dependencies, the front-end assets and the manual come from the bake targets in
+`docker/docker-bake.artifacts.hcl`, so they are built the same way as in the images.
 
 This starts the following services:
 
@@ -172,7 +174,7 @@ To set up an initial user, you can use one of the following methods:
 Run this command:
 
 ```shell
-task console:user:create -- "email@example.org" "full name" --super-admin
+task console:user:create -- "email@example.org" "full name" --tenant-admin
 ```
 
 ### b. Using the shell
@@ -183,14 +185,16 @@ example `task shell:worker_minvws`.
 And run the command to add an user:
 
 ```shell
-bin/console --tenant=minvws woopie:user:create "email@example.org" "full name" --super-admin
+bin/console --tenant=minvws woopie:user:create "email@example.org" "full name" --tenant-admin
 ```
 
 This works because `task shell` puts you in the `admin` container, which sets `APP_ID=ADMIN`, and this command belongs to
 the admin application. From another container you would need `--id=admin`; see
 [commands.md](commands.md#selecting-a-tenant-and-an-application).
 
-Both methods will generate a password and a 2FA token with which you can log into the website.
+Both methods will generate a password and a 2FA token with which you can log into the website. To log in without the 2FA
+step, set `TWO_FACTOR_ENABLED=false` in `.env.dev.local`; see
+[environment-settings.md](environment-settings.md#development-settings).
 
 ## Step 6: Browse to the site
 
@@ -239,11 +243,12 @@ This one does need Node and pnpm **on your machine** — `package.json` requires
 dev server binds to `localhost:8010` and the container does not publish that port, so running the watcher inside a
 container leaves it unreachable from the browser.
 
-For a one-off asset build you do not need Node on the host, since the image ships with it:
+For a one-off asset build you do not need Node on the host, since both tasks build with `docker buildx bake` (the
+`node-modules` and `assets` targets in `docker/docker-bake.artifacts.hcl`):
 
 ```shell
 task pnpm:install
-task pnpm:script:build
+task pnpm:build
 ```
 
 ### Tasks

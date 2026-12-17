@@ -1,0 +1,51 @@
+{{- if .Values.postgres.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  labels: {{- include "deps.labels" (list $ "postgres") | nindent 4 }}
+spec:
+  selector: {{- include "deps.selectorLabels" (list $ "postgres") | nindent 4 }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  labels: {{- include "deps.labels" (list $ "postgres") | nindent 4 }}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: {{- include "deps.selectorLabels" (list $ "postgres") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "deps.labels" (list $ "postgres") | nindent 8 }}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          args: [postgres, -c, log_statement=all]
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: postgres
+            # A subdirectory, so initdb finds it empty whatever the volume puts in its root.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          ports:
+            - name: postgres
+              containerPort: 5432
+          readinessProbe:
+            exec:
+              command: [pg_isready, -U, postgres]
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates: {{- include "deps.dataClaim" .Values.postgres.storage | nindent 4 }}
+{{- end }}

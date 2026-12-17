@@ -20,14 +20,21 @@ Click Access Control
 Create New User
   [Documentation]  Creates the user, logs in once to change the temp password and saves the credentials
   ...  in suite vars.
-  [Arguments]  ${role}  ${change_temp_password}=${TRUE}  ${store_creds}=${TRUE}
+  [Arguments]  ${role}  ${organisation}  ${change_temp_password}=${TRUE}  ${store_creds}=${TRUE}
   ${unique_id} =  Generate Random String  3  [NUMBERS][UPPER]
   ${unique_id} =  Convert To Lower Case  ${unique_id}
   VAR  ${name} =  ${role}_${unique_id}
   VAR  ${email} =  ${role}_${unique_id}@test.email
   Click  //*[@data-e2e-name="create-user"]
   Fill Text  id=user_create_form_name  ${name}
-  Check Checkbox  //input[@value="${role}"]
+  Check Checkbox  //input[@value="ROLE_${role.upper()}"]
+  ${org_states} =  Get Element States  id=user_create_form_organisation
+  IF  'disabled' in ${org_states}
+    # Organisation admins can only create users in their own organisation
+    Get Selected Options  id=user_create_form_organisation  text  ==  ${organisation}
+  ELSE
+    Select Options By  id=user_create_form_organisation  text  ${organisation}
+  END
   Fill Text  id=user_create_form_email  ${email}
   Click  id=user_create_form_submit
   Wait For Elements State  //*[@id="user_create_form_email-error"]  detached  timeout=1s
@@ -59,68 +66,58 @@ Edit User
   [Arguments]  ${username}  ${new_username}  ${extra_role}
   Select User  ${username}
   Fill Text  id=user_info_form_name  ${new_username}
-  Check Checkbox  //input[@value="${extra_role}"]
+  Check Checkbox  //input[@value="ROLE_${extra_role.upper()}"]
   Click With CSRF Retry  //button[@id="user_info_form_submit"]
   Success Alert Is Visible  De gebruiker is gewijzigd
 
 Deactivate User
-  [Arguments]  ${username}  ${tab}
-  Select User  ${username}  ${tab}
+  [Arguments]  ${username}
+  Select User  ${username}
   Click With CSRF Retry  //button[@id="disable_user_form_submit"]
   Success Alert Is Visible  Account van ${username} is gedeactiveerd.
-  Select Access Control Tab  Deactivated users
-  Get Text  //div[@data-e2e-name="tabs-gebruikers-content-2"]//tbody//th[contains(.,'${username}')]
+  Filter Users  search=${username}  status=deactivated
+  Get Text  //*[@data-e2e-name="user-table"]//tbody//th[contains(.,'${username}')]
 
 Create Test User
   [Arguments]  ${role}  ${organisation}=E2E Test Organisation
   Login Admin
-  Select Organisation  ${organisation}
   Click Access Control
-  Create New User  ${role}
+  ${name} =  Create New User  ${role}  ${organisation}
+  RETURN  ${name}
 
 Select User
-  [Arguments]  ${username}  ${tab}=Active users
-  Select Access Control Tab  ${tab}
+  [Documentation]  Searches for the user first, so the user is found regardless of pagination.
+  [Arguments]  ${username}
+  Filter Users  search=${username}
   Click With CSRF Retry  //*[@data-e2e-name="user-table"]//a[contains(.,'${username}')]
 
-Get Access Control Tab ID
-  [Arguments]  ${title}
-  IF  '${title}' == 'Active users'
-    RETURN  1
-  ELSE IF  '${title}' == 'Deactivated users'
-    RETURN  2
-  ELSE IF  '${title}' == 'Active admins'
-    RETURN  3
-  ELSE IF  '${title}' == 'Deactivated admins'
-    RETURN  4
-  ELSE
-    Fatal Error  Value '${title}' is not an accepted value.
-  END
+Filter Users
+  [Documentation]  Filters the user overview. The organisation is the label of the option, e.g. an organisation name
+  ...  or "Alleen sitebrede rollen". Role and status are option values, e.g. ROLE_TENANT_ADMIN and deactivated.
+  [Arguments]  ${search}=${EMPTY}  ${organisation}=${EMPTY}  ${role}=${EMPTY}  ${status}=${EMPTY}
+  Click Access Control
+  Fill Text  id=q  ${search}
+  IF  '${organisation}'  Select Options By  id=organisation  label  ${organisation}
+  IF  '${role}'  Select Options By  id=role  value  ${role}
+  IF  '${status}'  Select Options By  id=status  value  ${status}
+  Click  //form[.//input[@id="q"]]//button[@type="submit"]
 
-Select Access Control Tab
-  [Arguments]  ${tab}
-  ${tab_id} =  Get Access Control Tab ID  ${tab}
-  Wait Until Keyword Succeeds  3x  1s  Inner Keyword Select Access Control Tab  ${tab_id}
+Get User Row Xpath
+  [Arguments]  ${username}
+  RETURN  //*[@data-e2e-name="user-table"]//tbody/tr[th[contains(.,'${username}')]]
 
-Inner Keyword Select Access Control Tab
-  [Arguments]  ${tab_id}
-  Click  //*[@data-e2e-name="tabs-gebruikers-button-${tab_id}"]
-  Wait For Elements State  //*[@data-e2e-name="tabs-gebruikers-content-${tab_id}"]  visible
+User Is Listed
+  [Arguments]  ${username}
+  ${row} =  Get User Row Xpath  ${username}
+  Get Element Count  ${row}  should be  1
 
-Access Control Tab Should Not Be Visible
-  [Arguments]  ${tab}
-  ${tab_id} =  Get Access Control Tab ID  ${tab}
-  Get Element States  //*[@data-e2e-name="tabs-gebruikers-button-${tab_id}"]  contains  detached
-
-Get User Name Of User By Org
-  [Documentation]  Returns the first user within that org
-  [Arguments]  ${organisation_name}
-  ${user_name} =  Get Text  (//*[@data-e2e-name="user-table"]//td[contains(.,'${organisation_name}')]/../th/a)[1]
-  ${user_name} =  Strip String  ${user_name}
-  RETURN  ${user_name}
+User Is Not Listed
+  [Arguments]  ${username}
+  ${row} =  Get User Row Xpath  ${username}
+  Get Element Count  ${row}  should be  0
 
 Get Current Logged In Username
-  ${user_name} =  Get Text  //nav[@id="main-nav"]//a[@href='/balie/profiel']
+  ${user_name} =  Get Text  //*[@data-e2e-name="profile-link"]
   RETURN  ${user_name}
 
 Login Admin With Role

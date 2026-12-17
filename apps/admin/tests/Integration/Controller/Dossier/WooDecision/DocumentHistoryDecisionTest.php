@@ -21,7 +21,7 @@ final class DocumentHistoryDecisionTest extends AdminWebTestCase
         $client = static::createClient();
 
         $user = UserFactory::new()
-            ->asSuperAdmin()
+            ->asTenantAdmin()
             ->isEnabled()
             ->create();
 

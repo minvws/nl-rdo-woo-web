@@ -11,6 +11,8 @@ use Shared\Domain\Publication\Dossier\NoticeNotPublic\Event\NoticeNotPublicDelet
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublic;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublicNotFoundException;
 use Shared\Domain\Publication\Dossier\NoticeNotPublic\NoticeNotPublicRepository;
+use Shared\Domain\Publication\Dossier\Workflow\DossierStatusTransition;
+use Shared\Domain\Publication\Dossier\Workflow\DossierWorkflowManager;
 use Shared\Domain\Search\SearchDispatcher;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -21,6 +23,7 @@ readonly class DeleteNoticeNotPublicHandler
 {
     public function __construct(
         private DossierRepository $dossierRepository,
+        private DossierWorkflowManager $dossierWorkflowManager,
         private MessageBusInterface $messageBus,
         private NoticeNotPublicRepository $repository,
         private SearchDispatcher $searchDispatcher,
@@ -36,6 +39,9 @@ readonly class DeleteNoticeNotPublicHandler
 
         $dossier = $this->dossierRepository->findOneByDossierId($command->dossierId);
         Assert::isInstanceOf($dossier, EntityWithNoticeNotPublic::class);
+
+        $this->dossierWorkflowManager->applyTransition($dossier, DossierStatusTransition::DELETE_NOTICE_NOT_PUBLIC);
+
         $dossier->setNoticeNotPublic(null);
 
         $event = NoticeNotPublicDeletedEvent::forNotice($notice);
